@@ -1,6 +1,6 @@
 # Getting started
 
-The same chapters as Help > Getting Started in BurnCraft. In the program, "Show me" points at each button on the screen.
+The same chapters as Help > Getting Started in BurnWorks. In the program, "Show me" points at each button on the screen.
 
 - [1. Safety first](#1-safety-first)
 - [2. Try it with the practice laser](#2-try-it-with-the-practice-laser)
@@ -25,7 +25,7 @@ Before every job:
 - Keep the laser's own power switch or emergency stop within reach.  
 - Never leave a job running alone, and keep a fire extinguisher near.
 
-BurnCraft helps too:  
+BurnWorks helps too:  
 - It never sends more than 100% power.  
 - It checks every job against your design before sending it.  
 - A big red STOP button shows on every screen while the laser runs. F9 always stops; Esc stops while the laser runs.
@@ -34,7 +34,7 @@ A software STOP cannot help if the USB cable or the laser's controller fails. Th
 
 ## 2 Try it with the practice laser
 
-BurnCraft has a pretend laser built in. Everything works with it, but nothing is sent to any hardware, so it is the safe way to learn.
+BurnWorks has a pretend laser built in. Everything works with it, but nothing is sent to any hardware, so it is the safe way to learn.
 
 1. In the Laser panel (lower right), press Connect to PRACTICE laser.  
 2. The status bar at the bottom says PRACTICE LASER.  
@@ -43,12 +43,12 @@ BurnCraft has a pretend laser built in. Everything works with it, but nothing is
 ## 3 Connect your laser
 
 1. Plug in the USB cable and switch the laser on.  
-2. In the Laser panel (lower right), press Connect to real laser. With only one USB device, BurnCraft finds it by itself; with more, choose the laser's port in the list next to Devices first (a laser usually shows as CH340 or CP210x).  
+2. In the Laser panel (lower right), press Connect to real laser. With only one USB device, BurnWorks finds it by itself; with more, choose the laser's port in the list next to Devices first (a laser usually shows as CH340 or CP210x).  
 3. Or open Laser Tools > Manage Devices and press Use and connect next to your laser, or Connect next to its port under Find my laser.  
-4. The Laser panel says Ready. BurnCraft reads the bed size, top speed and the 100% power value from the laser itself; nothing burns until it has them.  
+4. The Laser panel says Ready. BurnWorks reads the bed size, top speed and the 100% power value from the laser itself; nothing burns until it has them.  
 5. Press Home: the head goes to its home corner.
 
-New to BurnCraft? The orange next-step hints point at what to press. Help > Show Next-Step Hints turns them on or off.
+New to BurnWorks? The orange next-step hints point at what to press. Help > Show Next-Step Hints turns them on or off.
 
 ## 4 A tour of the window
 
@@ -141,11 +141,11 @@ Frame moves the head round the outside of the job with the laser off, so you can
 
 Frame (rubber band) follows a tight outline round the shapes instead of a box.
 
-If the frame would leave the bed, BurnCraft says so and sends nothing.
+If the frame would leave the bed, BurnWorks says so and sends nothing.
 
 ## 13 Start, pause and STOP
 
-1. Press Start (Laser panel). BurnCraft makes the job and checks it against your design.  
+1. Press Start (Laser panel). BurnWorks makes the job and checks it against your design.  
 2. The Start window shows the time it will take. Tick the safety checks, then START BURNING.  
 3. While it runs, the status bar, the window title and the box under STOP show how far it is and the time left.
 

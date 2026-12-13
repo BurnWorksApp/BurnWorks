@@ -540,13 +540,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
-name = "burncraft-app"
-version = "0.22.0"
+name = "burnworks-app"
+version = "0.23.0"
 dependencies = [
  "barcoders",
- "burncraft-core",
- "burncraft-job",
- "burncraft-stop",
+ "burnworks-core",
+ "burnworks-job",
+ "burnworks-stop",
  "eframe",
  "egui_dock",
  "flate2",
@@ -564,20 +564,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "burncraft-core"
-version = "0.22.0"
+name = "burnworks-core"
+version = "0.23.0"
 
 [[package]]
-name = "burncraft-job"
-version = "0.22.0"
+name = "burnworks-job"
+version = "0.23.0"
 dependencies = [
- "burncraft-core",
+ "burnworks-core",
  "geo",
 ]
 
 [[package]]
-name = "burncraft-stop"
-version = "0.22.0"
+name = "burnworks-stop"
+version = "0.23.0"
 dependencies = [
  "windows-sys 0.61.2",
 ]

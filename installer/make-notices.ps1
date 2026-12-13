@@ -1,4 +1,4 @@
-# Writes THIRD-PARTY-NOTICES.txt: the license and notice files of every library BurnCraft is built with, taken
+# Writes THIRD-PARTY-NOTICES.txt: the license and notice files of every library BurnWorks is built with, taken
 # from the libraries' own source folders that cargo has already downloaded (nothing is fetched here).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File installer\make-notices.ps1
 $ErrorActionPreference = "Stop"
@@ -15,8 +15,8 @@ try {
     [void]$out.AppendLine("Third-party notices")
     [void]$out.AppendLine("===================")
     [void]$out.AppendLine("")
-    [void]$out.AppendLine("BurnCraft is built with the open-source libraries below. Each keeps its own license, shown with it.")
-    [void]$out.AppendLine("BurnCraft's own license is in the LICENSE file. The Rust standard library is also built in; it is")
+    [void]$out.AppendLine("BurnWorks is built with the open-source libraries below. Each keeps its own license, shown with it.")
+    [void]$out.AppendLine("BurnWorks's own license is in the LICENSE file. The Rust standard library is also built in; it is")
     [void]$out.AppendLine("licensed under MIT OR Apache-2.0 (https://github.com/rust-lang/rust).")
     $missing = @()
     foreach ($p in $pkgs) {

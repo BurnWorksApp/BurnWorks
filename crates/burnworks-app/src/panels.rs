@@ -1,0 +1,431 @@
+//! Material Library, Macros and Variable Text panels, the Settings window, and the files they keep.
+
+use super::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct MatEntry { pub material: String, pub thickness: f64, pub title: String, pub layer: serde_json::Value }
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Macro { pub name: String, pub lines: String }
+/// Preferences remembered between sessions (Edit > Settings).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Prefs {
+    pub jog: f64, pub jog_speed: f64, pub zjog: (f64, f64), pub tab_size: f64, pub filled: bool, pub inner_first: bool, pub reduce_travel: bool, pub text_height: f64, pub text_font: String,
+    /// Rulers along the canvas, numbered every `ruler_step` mm (0: automatic). Fewer numbers are shown when zoomed out.
+    pub rulers: bool, pub ruler_step: f64,
+    /// The grid, `grid_step` mm apart (0: automatic). Fewer lines are drawn when zoomed out.
+    pub grid: bool, pub grid_step: f64,
+    /// Lines across the canvas through the mouse pointer.
+    pub guide: bool,
+    /// New points and moves land on the grid. Off unless chosen.
+    pub snap: bool,
+    /// Getting Started has been shown once (it opens by itself the first time).
+    pub welcomed: bool,
+    /// Speeds shown in mm/s instead of mm/min (display only).
+    pub speed_per_sec: bool,
+    /// Lengths shown in inches (stored and sent in mm).
+    pub inches: bool,
+    /// Arrow-key moves of the selection: Ctrl+Arrow, Arrow, Shift+Arrow (mm).
+    pub move_small: f64, pub move_step: f64, pub move_big: f64,
+    /// Mouse wheel zooms the other way.
+    pub invert_wheel: bool,
+    /// Starting state of Cut Selected Graphics and Use Selection Origin (Laser panel).
+    pub cut_selected: bool, pub use_sel_origin: bool,
+    /// 0 dark, 1 light.
+    pub theme: u8,
+    /// Go back to the Select tool after drawing one shape (off: keep drawing).
+    pub select_after_draw: bool,
+    /// A small cross at the middle of the bed.
+    pub center_cross: bool,
+    /// Send Home once after connecting (Device Settings).
+    pub auto_home: bool,
+    /// Your own Start-window checklist items (Device Settings).
+    pub checklist: Vec<String>,
+    /// The device to use when BurnWorks starts (Devices > Make Default).
+    pub default_device: String,
+    /// Import: select the imported shapes, group them, place them in the middle of the view (else the bed).
+    pub select_imported: bool, pub group_imported: bool, pub center_imported: bool,
+    /// Import: look the drawing over for problems (lines burned twice, gaps and so on) and show what was found.
+    pub checkup_after_import: bool,
+    /// Your own shortcuts: (command, key); an empty key means none.
+    pub hotkeys: Vec<(String, String)>,
+    /// Framing repeats until stopped.
+    pub frame_loop: bool,
+    /// How fast the head goes round the frame (mm/min).
+    pub frame_speed: f64,
+    /// The framing power, remembered only when it is 0.5% or less (higher is used this session only).
+    pub frame_power: f64,
+    /// The tune played when a job finishes (Start window tick box): 0 to 9 built in, 10 your own; and your own tune's notes.
+    pub tune: usize, pub tune_own: String,
+    /// Save Job Log; page tabs above the design; grid line strength (1 low, 2 medium, 3 high).
+    pub job_log: bool, pub page_tabs: bool, pub grid_contrast: u8,
+    /// Minutes between auto-saved copies (0: off).
+    pub autosave_min: u32,
+    /// Import: SVG size without units (0 auto-detect, 1 96 DPI, 2 72 DPI); DXF unit (mm) when the file does not say; trust the unit a DXF names.
+    pub svg_dpi: u8, pub dxf_unit: f64, pub dxf_auto: bool,
+    /// Snap to Objects: points snap to nearby corners, line ends and shape centres.
+    pub snap_objects: bool,
+    /// A tip when BurnWorks starts.
+    pub tips: bool,
+    /// Next-step hints for a first job (Help > Show Next-Step Hints): off, and which steps were done (bits, see coach.rs).
+    pub coach_off: bool, pub coach_seen: u32,
+    /// Look for a new version on GitHub when BurnWorks starts (needs the internet; quietly does nothing without it),
+    /// and a version the user chose to skip.
+    pub update_check: bool, pub update_skip: String,
+    /// The IP address of a network (Ruida) laser, kept for next time.
+    pub ruida_ip: String,
+}
+impl Default for Prefs {
+    fn default() -> Self {
+        Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
+            rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new() }
+    }
+}
+impl Prefs {
+    pub fn valid(&self) -> bool {
+        let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && v >= lo && v <= hi;
+        let step = |v: f64| v == 0.0 || ok(v, 0.1, 1000.0);
+        ok(self.jog, 0.05, 200.0) && ok(self.jog_speed, 10.0, 20000.0) && ok(self.frame_speed, 10.0, 20000.0) && ok(self.frame_power, 0.0, 0.5) && self.tune <= crate::tune::TUNES.len() && self.tune_own.len() <= 2000 && ok(self.zjog.0, 0.01, 50.0) && ok(self.zjog.1, 10.0, 5000.0) && ok(self.tab_size, 0.05, 20.0) && ok(self.text_height, 0.1, 2000.0) && self.text_font.len() < 200
+            && step(self.ruler_step) && step(self.grid_step) && ok(self.move_small, 0.01, 500.0) && ok(self.move_step, 0.01, 500.0) && ok(self.move_big, 0.01, 500.0) && self.theme <= 1 && (1..=3).contains(&self.grid_contrast) && self.autosave_min <= 60 && self.svg_dpi <= 2 && [1.0, 10.0, 25.4, 304.8, 1000.0, 1_000_000.0, 0.001].contains(&self.dxf_unit) && self.hotkeys.len() <= 400 && self.hotkeys.iter().all(|(a, k)| a.len() < 60 && k.len() < 40) && self.checklist.len() <= 10 && self.checklist.iter().all(|c| c.len() <= 120)
+    }
+}
+
+/// Variable Text settings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VarText { pub start: i64, pub end: i64, pub current: i64, pub step: i64, pub auto: bool, pub csv: Vec<Vec<String>>, pub csv_name: String, pub headings: bool }
+impl Default for VarText { fn default() -> Self { VarText { start: 1, end: 999, current: 1, step: 1, auto: false, csv: vec![], csv_name: String::new(), headings: true } } }
+impl VarText {
+    /// The values text uses right now: the serial number and the CSV row it points at (rows count from 1).
+    pub fn vars(&self) -> crate::text::Vars {
+        let skip = if self.headings { 1 } else { 0 };
+        let row = usize::try_from(self.current - 1).ok().and_then(|r| self.csv.get(r + skip)).cloned().unwrap_or_default();
+        crate::text::Vars { serial: self.current, row }
+    }
+    pub fn advance(&mut self, by: i64) { self.current = (self.current + by * self.step).clamp(self.start.min(self.end), self.end.max(self.start)); }
+}
+
+fn data_file(name: &str) -> Option<PathBuf> { crate::data_dir().map(|d| d.join(name)) }
+pub fn load_json<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
+    if cfg!(test) { return T::default(); }
+    // A file saved by Notepad can start with a byte-order mark; it is skipped rather than losing the settings.
+    data_file(name).and_then(|f| std::fs::read(f).ok()).and_then(|d| serde_json::from_slice(d.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&d)).ok()).unwrap_or_default()
+}
+pub fn save_json<T: Serialize>(name: &str, v: &T) {
+    if cfg!(test) { return; }
+    if let (Some(f), Ok(d)) = (data_file(name), serde_json::to_vec_pretty(v)) { let _ = std::fs::create_dir_all(f.parent().unwrap()); let _ = files::write(&f, &d); }
+}
+
+/// How a library entry is named in a layer link.
+pub fn lib_key(e: &MatEntry) -> String { format!("{}|{:.2} mm|{}", e.material, e.thickness, e.title) }
+
+/// Your own starting settings for each layer colour (Layer settings > Make Default). None: the built-in default.
+pub fn layer_defaults() -> Vec<Option<serde_json::Value>> { let mut v: Vec<Option<serde_json::Value>> = load_json("layer-defaults.json"); v.resize(BURN_LAYERS, None); v }
+
+impl App {
+    /// Puts a library entry's settings on layer `i` (keeping the layer's order). Call `keep` first.
+    pub(super) fn apply_entry(&mut self, e: &MatEntry, i: usize) {
+        match files::layer_from_json(e.layer.clone()) {
+            Ok(mut l) => { l.name = format!("{} {:.1} mm {}", e.material, e.thickness, e.title).chars().take(60).collect(); l.priority = self.ed.doc.layers[i].priority; self.ed.doc.layers[i] = l; }
+            Err(err) => self.message = Some(err),
+        }
+    }
+    /// New designs start with your own layer defaults, where you have made any.
+    pub(super) fn apply_layer_defaults(&mut self) {
+        for (i, d) in layer_defaults().into_iter().enumerate().take(BURN_LAYERS) {
+            if let Some(Ok(l)) = d.map(files::layer_from_json) { self.ed.doc.layers[i] = l; }
+        }
+    }
+    /// Layer settings buttons: 1 Reset to Default, 2 Make Default (this layer), 3 Make Default for All.
+    pub(super) fn layer_default_action(&mut self, i: usize, act: u8) {
+        match act {
+            1 => {
+                let l = layer_defaults().get(i).cloned().flatten().and_then(|v| files::layer_from_json(v).ok()).unwrap_or_else(|| crate::doc::default_layers()[i].clone());
+                self.ed.keep(); self.ed.doc.layers[i] = l;
+            }
+            2 => { let mut v = layer_defaults(); v[i] = Some(files::layer_to_json(&self.ed.doc.layers[i])); save_json("layer-defaults.json", &v); }
+            3 => {
+                let mut v = layer_defaults();
+                for (k, slot) in v.iter_mut().enumerate() { let mut l = self.ed.doc.layers[i].clone(); l.name = crate::doc::default_layers()[k].name.clone(); *slot = Some(files::layer_to_json(&l)); }
+                save_json("layer-defaults.json", &v);
+            }
+            _ => {}
+        }
+    }
+    /// Shape Properties: the settings of the one selected shape.
+    pub(super) fn shape_panel(&mut self, ui: &mut egui::Ui) {
+        if self.ed.sel.len() != 1 { ui.weak("Select one shape to see its properties."); return; }
+        let i = self.ed.sel[0];
+        let o = self.ed.doc.objs[i].clone();
+        let b = o.bounds();
+        let (w, h) = (b[2] - b[0], b[3] - b[1]);
+        egui::Grid::new("shape-props").num_columns(2).show(ui, |ui| {
+            let mut locked = o.locked;
+            ui.label("Locked"); if ui.checkbox(&mut locked, "").on_hover_text("Stops the shape being moved, sized or changed").changed() { self.ed.set_lock(locked); } ui.end_row();
+            let (mut nw, mut nh) = (w, h);
+            ui.label("Width"); let cw = ui.add_enabled(!o.locked && w > 1e-6, egui::DragValue::new(&mut nw).range(0.01..=10000.0).speed(0.1).max_decimals(3).len_unit()).changed(); ui.end_row();
+            ui.label("Height"); let ch = ui.add_enabled(!o.locked && h > 1e-6, egui::DragValue::new(&mut nh).range(0.01..=10000.0).speed(0.1).max_decimals(3).len_unit()).changed(); ui.end_row();
+            if (cw || ch) && w > 1e-6 && h > 1e-6 {
+                let (sx, sy) = (nw / w, nh / h);
+                let (cx, cy) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
+                self.ed.keep(); self.ed.transform(&[sx, 0.0, 0.0, sy, cx - sx * cx, cy - sy * cy]);
+            }
+            if let Kind::Rect { r, .. } = o.kind {
+                let mut nr = r;
+                ui.label("Corner Radius");
+                if ui.add_enabled(!o.locked, egui::DragValue::new(&mut nr).range(0.0..=1000.0).speed(0.1).max_decimals(3).len_unit()).on_hover_text("Rounds the corners of a rectangle").changed() {
+                    self.ed.keep(); if let Kind::Rect { r, .. } = &mut self.ed.doc.objs[i].kind { *r = nr; }
+                }
+                ui.end_row();
+            }
+            let mut op = o.opts;
+            ui.label("Cut Order Priority");
+            let r1 = ui.add_enabled(!o.locked, egui::DragValue::new(&mut op.priority).range(-1000..=1000)).on_hover_text("Within its layer's turn, shapes burn in this order: lower first (ordinary shapes are 0). For example -1 to cut inner parts before the outline.");
+            ui.end_row();
+            ui.label("Power Scale");
+            let r2 = ui.add_enabled(!o.locked, egui::DragValue::new(&mut op.power_scale).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Burn this shape at this share of its layer's power (never more than 100%).");
+            ui.end_row();
+            if op != o.opts && op.valid() {
+                // One undo step per drag or typed change.
+                if !(r1.dragged() || r2.dragged()) || r1.drag_started() || r2.drag_started() { self.ed.keep(); }
+                self.ed.doc.objs[i].opts = op;
+                self.ed.changed = true;
+            }
+        });
+    }
+    /// Material Library: saved layer settings for each material and thickness.
+    pub(super) fn material_panel(&mut self, ui: &mut egui::Ui) {
+        ui.label("Saved settings for each material. Pick one, then Assign it to the current layer.");
+        let mut mats: Vec<String> = self.library.iter().map(|e| e.material.clone()).collect();
+        mats.sort_by_key(|m| m.to_lowercase()); mats.dedup();
+        egui::ScrollArea::vertical().id_salt("lib").max_height(200.0).show(ui, |ui| {
+            if self.library.is_empty() { ui.weak("The library is empty. Set up a layer, then use Create new from layer."); }
+            for m in &mats {
+                egui::CollapsingHeader::new(m.as_str()).default_open(true).show(ui, |ui| {
+                    for (i, e) in self.library.iter().enumerate().filter(|(_, e)| &e.material == m) {
+                        if ui.selectable_label(self.lib_sel == Some(i), format!("{:.1} mm  {}", e.thickness, e.title)).clicked() { self.lib_sel = Some(i); self.lib_form = (e.material.clone(), e.thickness, e.title.clone()); }
+                    }
+                });
+            }
+        });
+        ui.separator();
+        egui::Grid::new("libform").num_columns(2).show(ui, |ui| {
+            ui.label("Material"); ui.text_edit_singleline(&mut self.lib_form.0); ui.end_row();
+            ui.label("Thickness"); ui.add(egui::DragValue::new(&mut self.lib_form.1).range(0.0..=500.0).speed(0.1).len_unit()); ui.end_row();
+            ui.label("Description"); ui.text_edit_singleline(&mut self.lib_form.2); ui.end_row();
+        });
+        let cur = self.layer.min(BURN_LAYERS - 1);
+        let named = !self.lib_form.0.trim().is_empty() && !self.lib_form.2.trim().is_empty();
+        let mut changed = false;
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(self.lib_sel.is_some(), egui::Button::new("Assign")).on_hover_text(format!("Copy the settings to layer {cur:02}")).clicked() {
+                if let Some(e) = self.lib_sel.and_then(|i| self.library.get(i)).cloned() { self.ed.keep(); self.apply_entry(&e, cur); self.ed.doc.lib_links.retain(|(l, _)| *l != cur); }
+            }
+            if ui.add_enabled(self.lib_sel.is_some(), egui::Button::new("Link")).on_hover_text(format!("Copy the settings to layer {cur:02} and keep it linked: when this entry is updated, the layer changes too")).clicked() {
+                if let Some(e) = self.lib_sel.and_then(|i| self.library.get(i)).cloned() { self.ed.keep(); self.apply_entry(&e, cur); self.ed.doc.lib_links.retain(|(l, _)| *l != cur); self.ed.doc.lib_links.push((cur, lib_key(&e))); }
+            }
+            if ui.add_enabled(named, egui::Button::new("Create new from layer")).clicked() {
+                self.library.push(MatEntry { material: self.lib_form.0.trim().into(), thickness: self.lib_form.1, title: self.lib_form.2.trim().into(), layer: files::layer_to_json(&self.ed.doc.layers[cur]) });
+                self.lib_sel = Some(self.library.len() - 1); changed = true;
+            }
+            if ui.add_enabled(self.lib_sel.is_some(), egui::Button::new("Update")).on_hover_text("Replace the chosen entry with the current layer's settings and the names above").clicked() {
+                if let Some(i) = self.lib_sel.filter(|i| *i < self.library.len()) {
+                    let old = lib_key(&self.library[i]);
+                    let e = MatEntry { material: self.lib_form.0.trim().into(), thickness: self.lib_form.1, title: self.lib_form.2.trim().into(), layer: files::layer_to_json(&self.ed.doc.layers[cur]) };
+                    self.library[i] = e.clone(); changed = true;
+                    // Linked layers follow the entry.
+                    let linked: Vec<usize> = self.ed.doc.lib_links.iter().filter(|(_, k)| *k == old).map(|x| x.0).collect();
+                    if !linked.is_empty() { self.ed.keep(); }
+                    for l in linked { self.apply_entry(&e, l); }
+                    for x in self.ed.doc.lib_links.iter_mut().filter(|(_, k)| *k == old) { x.1 = lib_key(&e); }
+                }
+            }
+            if ui.add_enabled(self.lib_sel.is_some() && named, egui::Button::new("Edit Desc")).on_hover_text("Change only the material, thickness and description of the chosen entry (its settings stay as they are)").clicked() {
+                if let Some(e) = self.lib_sel.and_then(|i| self.library.get_mut(i)) { e.material = self.lib_form.0.trim().into(); e.thickness = self.lib_form.1; e.title = self.lib_form.2.trim().into(); changed = true; }
+            }
+            if ui.add_enabled(self.lib_sel.is_some(), egui::Button::new("Duplicate")).clicked() { if let Some(e) = self.lib_sel.and_then(|i| self.library.get(i)).cloned() { self.library.push(e); changed = true; } }
+            if ui.add_enabled(self.lib_sel.is_some(), egui::Button::new("Delete")).clicked() { if let Some(i) = self.lib_sel.take() { if i < self.library.len() { self.library.remove(i); changed = true; } } }
+        });
+        if let Some(k) = self.ed.doc.lib_links.iter().find(|(l, _)| *l == cur).map(|x| x.1.clone()) {
+            ui.horizontal(|ui| { ui.weak(format!("Layer {cur:02} is linked to {}", k.replace('|', " / "))); if ui.small_button("Unlink").on_hover_text("Keep the settings, but stop following the library entry").clicked() { self.ed.doc.lib_links.retain(|(l, _)| *l != cur); } });
+        }
+        ui.horizontal(|ui| {
+            if ui.button("Save library as...").clicked() { self.browse(Do::LibSave, None); }
+            if ui.button("Load library...").clicked() { self.browse(Do::LibOpen, None); }
+        });
+        if changed { save_json("materials.json", &self.library); }
+    }
+
+    /// Macros: buttons that send your own saved commands. Every line passes the same safety gate as jobs.
+    pub(super) fn macro_panel(&mut self, ui: &mut egui::Ui, s: &Snap) {
+        let ok = self.idle(s);
+        ui.horizontal_wrapped(|ui| {
+            for m in self.macros.clone() {
+                if ui.add_enabled(ok, egui::Button::new(&m.name)).on_hover_text(&m.lines).on_disabled_hover_text("Connect the laser (and let it finish) first").clicked() {
+                    if let Some(l) = &self.laser { for line in m.lines.lines().map(str::trim).filter(|l| !l.is_empty()).take(500) { l.send(line.to_string()); } }
+                }
+            }
+        });
+        if self.macros.is_empty() { ui.weak("No macros yet."); }
+        ui.separator();
+        ui.collapsing("Manage", |ui| {
+            let mut changed = false;
+            let mut gone = None;
+            for (i, m) in self.macros.iter_mut().enumerate() {
+                ui.horizontal(|ui| { changed |= ui.text_edit_singleline(&mut m.name).changed(); if ui.small_button("Delete").clicked() { gone = Some(i); } });
+                changed |= ui.add(egui::TextEdit::multiline(&mut m.lines).desired_rows(2).hint_text("One command per line, e.g. $H")).changed();
+            }
+            if let Some(i) = gone { self.macros.remove(i); changed = true; }
+            if ui.button("Add macro").clicked() { self.macros.push(Macro { name: format!("Macro {}", self.macros.len() + 1), lines: String::new() }); changed = true; }
+            ui.weak("Each line goes through the safety gate: never above 100% power, laser off when travelling, refused while stopped.");
+            if changed { save_json("macros.json", &self.macros); }
+        });
+    }
+
+    /// Variable Text: serial numbers, dates and CSV rows inside text.
+    pub(super) fn vartext_panel(&mut self, ui: &mut egui::Ui) {
+        let v = &mut self.vt;
+        let before = v.clone();
+        ui.label("In any text, {serial} (or {serial:0000}), {date}, {time} and {csv1}, {csv2}... are filled in.");
+        egui::Grid::new("vt").num_columns(4).show(ui, |ui| {
+            ui.label("Start:"); ui.add(egui::DragValue::new(&mut v.start)); ui.label("End:"); ui.add(egui::DragValue::new(&mut v.end)); ui.end_row();
+            ui.label("Current:"); ui.add(egui::DragValue::new(&mut v.current)); ui.label("Advance by:"); ui.add(egui::DragValue::new(&mut v.step).range(1..=1000)); ui.end_row();
+        });
+        ui.horizontal(|ui| {
+            if ui.button("Previous").clicked() { v.advance(-1); }
+            if ui.button("Next").clicked() { v.advance(1); }
+            if ui.button("Reset").clicked() { v.current = v.start; }
+            ui.checkbox(&mut v.auto, "Auto-Advance").on_hover_text("Move on after each job is started");
+        });
+        ui.group(|ui| {
+            ui.label(if v.csv.is_empty() { "CSV File: none".to_string() } else { format!("CSV File: {} ({} rows)", v.csv_name, v.csv.len()) });
+            ui.checkbox(&mut v.headings, "First row is headings");
+            ui.horizontal(|ui| { if ui.button("Browse").clicked() { self.browser_csv = true; } if ui.button("Clear").clicked() { v.csv.clear(); v.csv_name.clear(); } });
+        });
+        let selected_text: Vec<usize> = self.ed.sel.iter().copied().filter(|&i| matches!(self.ed.doc.objs[i].kind, Kind::Text { .. })).collect();
+        if let Some(Kind::Text { style }) = selected_text.first().map(|&i| &self.ed.doc.objs[i].kind) { ui.label(format!("Test: \"{}\"", crate::text::expand(&style.text))); }
+        if ui.add_enabled(!selected_text.is_empty(), egui::Button::new("Bake")).on_hover_text("Replace the codes in the selected text with their current values, for good").clicked() {
+            self.ed.keep();
+            for &i in &selected_text { if self.ed.doc.objs[i].locked { continue; } if let Kind::Text { style } = &mut self.ed.doc.objs[i].kind { style.text = crate::text::expand(&style.text); } }
+        }
+        if self.browser_csv { self.browser_csv = false; self.browse(Do::Csv, None); }
+        if self.vt != before { crate::text::set_vars(self.vt.vars()); }
+    }
+
+    /// The page tabs above the canvas: click to switch, + to add, ... for options, - to remove.
+    pub(super) fn page_tabs(&mut self, ui: &mut egui::Ui) {
+        if !self.prefs.page_tabs { return; }
+        ui.horizontal(|ui| {
+            let names = self.ed.page_names();
+            for (k, n) in names.iter().enumerate() { if ui.selectable_label(k == self.ed.doc.page, n).clicked() { self.ed.go_page(k); } }
+            if ui.small_button("+").on_hover_text("Add a page").clicked() { self.ed.add_page(false); }
+            let r = ui.small_button("...").on_hover_text("Page options");
+            egui::Popup::menu(&r).show(|ui| {
+                ui.horizontal(|ui| { ui.label("Name"); ui.text_edit_singleline(&mut self.page_name); });
+                if ui.button("Rename this page").clicked() { let n = self.page_name.clone(); self.ed.rename_page(&n); }
+                if ui.button("Duplicate this page").clicked() { self.ed.add_page(true); }
+            });
+            if ui.add_enabled(names.len() > 1, egui::Button::new("-").small()).on_hover_text("Remove this page (Undo brings it back)").clicked() { self.ed.remove_page(); }
+        });
+    }
+
+    /// Pages panel: the same pages as a list.
+    pub(super) fn pages_panel(&mut self, ui: &mut egui::Ui) {
+        ui.label("Each page is its own design in this project. Only the page you are on burns.");
+        for (k, n) in self.ed.page_names().iter().enumerate() { if ui.selectable_label(k == self.ed.doc.page, n).clicked() { self.ed.go_page(k); } }
+        ui.horizontal(|ui| {
+            if ui.button("Add").clicked() { self.ed.add_page(false); }
+            if ui.button("Duplicate").clicked() { self.ed.add_page(true); }
+            if ui.add_enabled(self.ed.doc.pages.len() > 1, egui::Button::new("Remove")).clicked() { self.ed.remove_page(); }
+        });
+        ui.horizontal(|ui| { ui.text_edit_singleline(&mut self.page_name); if ui.button("Rename").clicked() { let n = self.page_name.clone(); self.ed.rename_page(&n); } });
+    }
+
+    /// File List: projects to burn one after another. Open one, burn it, then open the next.
+    pub(super) fn file_list_panel(&mut self, ui: &mut egui::Ui, s: &Snap) {
+        ui.label("Projects to burn one after another. Open each in turn, then Start.");
+        let mut open = None;
+        for (k, p) in self.file_list.iter().enumerate() {
+            let n = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let r = ui.selectable_label(self.list_sel == Some(k), format!("{}. {n}", k + 1)).on_hover_text(p.display().to_string());
+            if r.clicked() { self.list_sel = Some(k); }
+            if r.double_clicked() { open = Some(k); }
+        }
+        let mut changed = false;
+        ui.horizontal(|ui| {
+            if ui.button("Add...").clicked() { self.browse(Do::ListAdd, None); }
+            if ui.add_enabled(self.list_sel.is_some(), egui::Button::new("Open")).clicked() { open = self.list_sel; }
+            if ui.add_enabled(self.list_sel.is_some_and(|k| k > 0), egui::Button::new("Up")).clicked() { let k = self.list_sel.unwrap(); self.file_list.swap(k, k - 1); self.list_sel = Some(k - 1); changed = true; }
+            if ui.add_enabled(self.list_sel.is_some_and(|k| k + 1 < self.file_list.len()), egui::Button::new("Down")).clicked() { let k = self.list_sel.unwrap(); self.file_list.swap(k, k + 1); self.list_sel = Some(k + 1); changed = true; }
+            if ui.add_enabled(self.list_sel.is_some(), egui::Button::new("Remove")).clicked() { if let Some(k) = self.list_sel.take() { self.file_list.remove(k); changed = true; } }
+        });
+        if let Some(k) = open {
+            if self.ed.changed { self.message = Some("Save or discard your changes first (File > New), then open the next project.".into()); }
+            else if let Some(p) = self.file_list.get(k).cloned() { if let Err(e) = self.do_file(Do::Open, &p, None, s) { self.message = Some(e); } else { self.list_sel = Some(k); } }
+        }
+        if changed { save_json("filelist.json", &self.file_list); }
+    }
+
+    /// Edit > Settings: preferences kept between sessions.
+    pub(super) fn settings_window(&mut self, ctx: &egui::Context) {
+        if !self.win_settings { return; }
+        let mut open = true;
+        let mut p = self.prefs.clone();
+        egui::Window::new("Settings").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Grid::new("prefs").num_columns(2).show(ui, |ui| {
+                ui.label("Jog distance"); ui.add(egui::DragValue::new(&mut p.jog).range(0.05..=200.0).len_unit()); ui.end_row();
+                ui.label("Speed units"); ui.horizontal(|ui| { ui.radio_value(&mut p.speed_per_sec, false, "mm/min").on_hover_text("Millimetres per minute: what GRBL lasers use (6000 mm/min = 100 mm/s)"); ui.radio_value(&mut p.speed_per_sec, true, "mm/s").on_hover_text("Millimetres per second (100 mm/s = 6000 mm/min). Only how speeds are shown changes; jobs are the same."); }); ui.end_row();
+            ui.label("Length units"); ui.horizontal(|ui| { ui.radio_value(&mut p.inches, false, "mm").on_hover_text("Millimetres"); ui.radio_value(&mut p.inches, true, "inches").on_hover_text("Lengths, positions and sizes are shown and typed in inches (you can still type 10 mm). Everything is stored and sent to the laser in mm."); }); ui.end_row();
+                ui.label("Jog speed"); ui.add(egui::DragValue::new(&mut p.jog_speed).range(10.0..=20000.0).suffix(" mm/min")); ui.end_row();
+                ui.label("Shape move increments"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(&mut p.move_small).range(0.01..=500.0).speed(0.1).prefix("Ctrl+Arrow ").len_unit()).on_hover_text("Small move of the selection"); ui.add(egui::DragValue::new(&mut p.move_step).range(0.01..=500.0).speed(0.1).prefix("Arrow ").len_unit()).on_hover_text("Move of the selection"); ui.add(egui::DragValue::new(&mut p.move_big).range(0.01..=500.0).speed(0.1).prefix("Shift+Arrow ").len_unit()).on_hover_text("Large move of the selection"); }); ui.end_row();
+                ui.label("Z jog distance / speed"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(&mut p.zjog.0).range(0.01..=50.0).len_unit()); ui.add(egui::DragValue::new(&mut p.zjog.1).range(10.0..=5000.0).suffix(" mm/min")); }); ui.end_row();
+                ui.label("Tab size"); ui.add(egui::DragValue::new(&mut p.tab_size).range(0.05..=20.0).speed(0.05).len_unit()); ui.end_row();
+                ui.label("New text"); ui.horizontal(|ui| { ui.text_edit_singleline(&mut p.text_font); ui.add(egui::DragValue::new(&mut p.text_height).range(0.1..=2000.0).len_unit()); }); ui.end_row();
+                ui.label("View"); ui.checkbox(&mut p.filled, "Start with Filled view"); ui.end_row();
+                ui.label("Theme"); ui.horizontal(|ui| { ui.radio_value(&mut p.theme, 0, "Dark"); ui.radio_value(&mut p.theme, 1, "Light"); }); ui.end_row();
+                ui.label("Drawing"); ui.checkbox(&mut p.select_after_draw, "Switch to Select after drawing a shape").on_hover_text("Off: the drawing tool stays on, so you can draw several shapes in a row (Esc goes back to Select)"); ui.end_row();
+                ui.label("Bed"); ui.checkbox(&mut p.center_cross, "Show work area center cross").on_hover_text("A small cross at the middle of the bed (screen only)"); ui.end_row();
+                ui.label("Import"); ui.vertical(|ui| { ui.checkbox(&mut p.checkup_after_import, "Check imported drawings for problems").on_hover_text("After each import, look for lines burned twice, broken outlines, near-closed shapes, specks and a wrong size, and offer fixes (only shown when something is found)"); ui.checkbox(&mut p.select_imported, "Select imported shapes").on_hover_text("Select everything from a file right after importing it"); ui.checkbox(&mut p.group_imported, "Group imported shapes").on_hover_text("Join everything from one file into a group"); ui.checkbox(&mut p.center_imported, "Center imported shapes in the view").on_hover_text("Place imports in the middle of what you are looking at, instead of the middle of the bed"); }); ui.end_row();
+                ui.label("Grid contrast"); ui.horizontal(|ui| { for (k, n) in [(1u8, "Low"), (2, "Medium"), (3, "High")] { ui.radio_value(&mut p.grid_contrast, k, n); } }); ui.end_row();
+                ui.label("Pages"); ui.checkbox(&mut p.page_tabs, "Show page selection tabs").on_hover_text("The Page 1, Page 2... tabs above the design. Off: use the Pages panel."); ui.end_row();
+                ui.label("Auto-save"); ui.add(egui::DragValue::new(&mut p.autosave_min).range(0..=60).suffix(" min")).on_hover_text("Keep a copy of unsaved work every so many minutes (0: off). If BurnWorks closes unexpectedly, it offers the copy next time. Your own file is never changed."); ui.end_row();
+                ui.label("Updates"); ui.checkbox(&mut p.update_check, "Check for a new version when BurnWorks starts").on_hover_text("Asks GitHub whether a newer BurnWorks is out (only when this computer is on the internet). If there is one, BurnWorks asks before anything is downloaded. Help > Update BurnWorks checks any time."); ui.end_row();
+                ui.label("Job log"); ui.checkbox(&mut p.job_log, "Save Job Log").on_hover_text("Write a line for each finished job to Documents\\BurnWorks job log.csv (date, project, layer settings). Kept on this PC only."); ui.end_row();
+                ui.label("SVG without units"); ui.horizontal(|ui| { ui.radio_value(&mut p.svg_dpi, 0, "Auto-detect").on_hover_text("72 DPI for Illustrator files that give no units, otherwise 96 DPI"); ui.radio_value(&mut p.svg_dpi, 1, "96 DPI (Inkscape)"); ui.radio_value(&mut p.svg_dpi, 2, "72 DPI (Illustrator)"); }); ui.end_row();
+                ui.label("DXF units"); ui.horizontal(|ui| { egui::ComboBox::from_id_salt("dxf-unit").selected_text(match p.dxf_unit { u if u == 25.4 => "Inches", u if u == 10.0 => "Centimeters", u if u == 304.8 => "Feet", u if u == 1000.0 => "Meters", u if u == 1_000_000.0 => "Kilometers", u if u == 0.001 => "Microns", _ => "Millimeters" }).show_ui(ui, |ui| for (v, n) in [(1.0, "Millimeters"), (10.0, "Centimeters"), (25.4, "Inches"), (304.8, "Feet"), (1000.0, "Meters"), (1_000_000.0, "Kilometers"), (0.001, "Microns")] { ui.selectable_value(&mut p.dxf_unit, v, n); }).response.on_hover_text("The unit a DXF file is in when it does not say"); ui.checkbox(&mut p.dxf_auto, "Auto-detect units if possible").on_hover_text("Use the unit the DXF file names, when it names one"); }); ui.end_row();
+                ui.label("Mouse wheel"); ui.checkbox(&mut p.invert_wheel, "Invert zoom direction").on_hover_text("Roll the wheel the other way to zoom in"); ui.end_row();
+                ui.label("Laser panel at start"); ui.vertical(|ui| { ui.checkbox(&mut p.cut_selected, "Cut Selected Graphics on").on_hover_text("Default state of Cut Selected Graphics"); ui.checkbox(&mut p.use_sel_origin, "Use Selection Origin on").on_hover_text("Default state of Use Selection Origin"); }); ui.end_row();
+                let every = |ui: &mut egui::Ui, v: &mut f64, enabled: bool, what: &str| {
+                    ui.add_enabled_ui(enabled, |ui| {
+                        let mut auto = *v == 0.0;
+                        if ui.checkbox(&mut auto, "Automatic").on_hover_text(format!("BurnWorks picks the {what} to suit the zoom")).changed() { *v = if auto { 0.0 } else { 10.0 }; }
+                        if !auto { ui.add(egui::DragValue::new(v).range(0.1..=1000.0).speed(0.5).prefix("every ").len_unit()); }
+                    });
+                };
+                ui.label("Rulers"); ui.horizontal(|ui| { ui.checkbox(&mut p.rulers, "Show").on_hover_text("Rulers along the top and left of the design area, in mm from the laser's 0. They always number 0 and the far edge of the bed."); let on = p.rulers; every(ui, &mut p.ruler_step, on, "number spacing"); }); ui.end_row();
+                ui.label(""); ui.weak("When zoomed out, numbers are spaced further apart so they stay readable."); ui.end_row();
+                ui.label("Grid"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid, "Show").on_hover_text("Lines across the bed to help place shapes. They are never burned."); let on = p.grid; every(ui, &mut p.grid_step, on, "grid size"); }); ui.end_row();
+                ui.label(""); ui.checkbox(&mut p.snap, "Snap to grid").on_hover_text("When on, new points, shapes, moves and sizing land on the grid (at the grid size above, even if fewer lines are drawn). Off: shapes go exactly where you put them."); ui.end_row();
+                ui.label(""); ui.checkbox(&mut p.snap_objects, "Snap to objects").on_hover_text("While drawing, points jump to nearby corners, line ends and shape centres (within 10 pixels on screen)"); ui.end_row();
+                ui.label("Cursor"); ui.checkbox(&mut p.guide, "Guide lines through the mouse pointer").on_hover_text("Thin lines across the design area through the pointer, marked on the rulers, so you can line things up by eye."); ui.end_row();
+                ui.label("Cut order"); ui.vertical(|ui| { ui.checkbox(&mut p.inner_first, "Inner shapes first"); ui.checkbox(&mut p.reduce_travel, "Reduce travel"); }); ui.end_row();
+            });
+            ui.weak("Saved on this PC for next time. Safety settings (100% limit, STOP, the job checker) cannot be changed.");
+        });
+        if p != self.prefs && p.valid() { self.prefs = p; self.apply_prefs(); save_json("settings.json", &self.prefs); }
+        if !open { self.win_settings = false; }
+    }
+
+    pub(super) fn apply_prefs(&mut self) {
+        let p = self.prefs.clone();
+        // A framing power above 0.5% set this session is kept until BurnWorks closes; otherwise the saved one is used.
+        if self.frame_power <= 0.5 { self.frame_power = p.frame_power.clamp(0.0, 0.5); }
+        self.jog = p.jog; self.jog_speed = p.jog_speed; self.zjog = p.zjog; self.tab_size = p.tab_size; self.filled = p.filled; self.inner_first = p.inner_first; self.reduce_travel = p.reduce_travel;
+        self.tstyle.height = p.text_height; self.tstyle.font = p.text_font;
+        super::units::set_per_sec(p.speed_per_sec);
+        super::units::set_inch(p.inches);
+        super::actions::set_keys(&p.hotkeys);
+        files::set_import(p.svg_dpi, p.dxf_unit, p.dxf_auto);
+    }
+}

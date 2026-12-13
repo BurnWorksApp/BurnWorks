@@ -2,5 +2,7 @@
 /target/
 /dist/
 /gcode-checks/
-/BurnCraft.exe
+/BurnWorks.exe
 *.lnk
+
+/*.exe

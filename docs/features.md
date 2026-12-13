@@ -1,13 +1,13 @@
 # Features
 
-Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft to see what it does; press F1 for its help.
+Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks to see what it does; press F1 for its help.
 
 ## Safety
 
 - A big red **STOP** on every screen whenever the laser may be on, and **F9** stops it from any program
 - After a STOP nothing burns until you clear it; Resume and Start are refused until then
 - Power is never sent above 100%, and every job is checked against your design before it is sent
-- Nothing burns until BurnCraft has read the laser's own bed size, top speed and 100% power value
+- Nothing burns until BurnWorks has read the laser's own bed size, top speed and 100% power value
 - The Start window shows the time a job takes and asks you to confirm the safety checks
 - Laser-mode check (`$32`), protected safety settings, and Windows kept awake during jobs
 - **Continue after STOP**: carry on a stopped job from a little before where it stopped, with Align to check the material has not moved
@@ -16,7 +16,8 @@ Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft 
 ## Connecting
 
 - Works with GRBL 1.1 lasers (most hobby diode lasers). grblHAL and FluidNC speak the same language and should work too: please report how it goes
-- Other controllers (Marlin, Smoothieware, GRBL older than 1.1) are recognised and nothing is sent to them, because BurnCraft's STOP may not work there
+- **Experimental, not yet tested on real hardware:** Ruida CO2 lasers over the network (Laser panel > CO2 laser on the network), and Marlin lasers built with the emergency parser (BurnWorks switches to Marlin commands by itself). Testers wanted: please report how it goes
+- Controllers BurnWorks cannot control safely (Smoothieware, GRBL older than 1.1, Marlin without the emergency parser) are recognised and nothing is sent to them
 - Find my laser lists the USB devices; Connect picks the only one by itself
 - Saved device profiles with their own settings, a default device, export and import
 - Machine Settings: read and change the controller's settings
@@ -36,7 +37,7 @@ Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft 
 
 ## Files
 
-- Open and save BurnCraft projects (`.bcraft`), with notes and pages
+- Open and save BurnWorks projects (`.bcraft`), with notes and pages
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
 - Export SVG, DXF and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each

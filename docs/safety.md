@@ -17,17 +17,17 @@ A laser can blind you in an instant and start a fire in seconds. Read this befor
 - Polycarbonate (Lexan), ABS, fibreglass and coated carbon fibre: they burn badly or give off toxic smoke.
 - Anything you do not know the material of.
 
-## What BurnCraft does to help
+## What BurnWorks does to help
 
-- **STOP** is a big red button on every screen whenever the laser could be on. **F9** stops the laser from any program, even when BurnCraft is not in front. **Esc** stops while a job runs.
+- **STOP** is a big red button on every screen whenever the laser could be on. **F9** stops the laser from any program, even when BurnWorks is not in front. **Esc** stops while a job runs.
 - After a STOP, nothing burns until you press **Clear the stop** in the Laser panel.
 - Power is never sent above 100%.
 - Every job is checked against your design before it is sent, and the Start window asks you to confirm the safety checks.
-- Nothing burns until BurnCraft has read the laser's own settings (bed size, top speed and 100% power value).
+- Nothing burns until BurnWorks has read the laser's own settings (bed size, top speed and 100% power value).
 - Framing runs with the laser off, or at most 5% if you choose a low framing power.
 
-## What BurnCraft cannot do
+## What BurnWorks cannot do
 
 A program can only stop a laser it can still talk to. If the USB cable comes out, the computer sleeps or crashes, or the laser's controller fails, the laser may finish the moves it already has. **That is what the laser's power switch is for.**
 
-Set Windows not to sleep while it is plugged in (Settings > System > Power). BurnCraft also asks Windows to stay awake while a job runs, but closing a laptop lid can still stop it.
+Set Windows not to sleep while it is plugged in (Settings > System > Power). BurnWorks also asks Windows to stay awake while a job runs, but closing a laptop lid can still stop it.

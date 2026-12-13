@@ -1,6 +1,6 @@
 # Reference
 
-Every part of BurnCraft, in the order of Help > Documentation in the program.
+Every part of BurnWorks, in the order of Help > Documentation in the program.
 
 - [Safety first](#safety-first)
 - [Getting started](#getting-started)
@@ -15,7 +15,7 @@ Every part of BurnCraft, in the order of Help > Documentation in the program.
 
 ## Safety first
 
-BurnCraft never asks for more than 100% power, checks every job against your design before sending it, and shows a big STOP button whenever the laser runs. F9 always stops. A software STOP cannot help if the USB link or controller fails: keep the laser's own power switch or emergency stop in reach, wear the right glasses and never leave a job running alone.
+BurnWorks never asks for more than 100% power, checks every job against your design before sending it, and shows a big STOP button whenever the laser runs. F9 always stops. A software STOP cannot help if the USB link or controller fails: keep the laser's own power switch or emergency stop in reach, wear the right glasses and never leave a job running alone.
 
 ## Getting started
 
@@ -39,7 +39,7 @@ Import a photo, put it on a Picture layer and choose a picture mode (Jarvis is a
 
 ## Job tools
 
-Preview shows the job move by move with a time estimate. The Start window shows the estimated time and when it will be done; while a job runs, the status bar, the window title and the box under STOP show how far it is, the time left and the finish time (pauses are not counted). After each finished job on the real laser, BurnCraft learns how long jobs really take and corrects future estimates. Material Test burns a grid of squares straight from its own window (presets for cutting and engraving, with Preview, Frame, Start and Save G-code there); Interval Test does the same for line spacing (fill interval); Focus Test makes a test design. The Material Library keeps settings that worked. Macros send your own commands through the safety gate.
+Preview shows the job move by move with a time estimate. The Start window shows the estimated time and when it will be done; while a job runs, the status bar, the window title and the box under STOP show how far it is, the time left and the finish time (pauses are not counted). After each finished job on the real laser, BurnWorks learns how long jobs really take and corrects future estimates. Material Test burns a grid of squares straight from its own window (presets for cutting and engraving, with Preview, Frame, Start and Save G-code there); Interval Test does the same for line spacing (fill interval); Focus Test makes a test design. The Material Library keeps settings that worked. Macros send your own commands through the safety gate.
 
 ## Camera and Print and Cut
 

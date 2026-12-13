@@ -1,6 +1,6 @@
 # Tool trays and foam inserts
 
-Step by step, as in Help > Feature tutorials in BurnCraft (the program shows a picture with each step).
+Step by step, as in Help > Feature tutorials in BurnWorks (the program shows a picture with each step).
 
 - [B. Printed marks (recommended)](#b-printed-marks-recommended)
 - [A. Coin](#a-coin)
@@ -15,7 +15,7 @@ Step by step, as in Help > Feature tutorials in BurnCraft (the program shows a p
 
 ### Why this way
 
-Four printed marks tell BurnCraft exactly where real millimetres are, even if the phone is tilted. It straightens the photo for you. This is the most accurate way (within about 1 mm across a tray).
+Four printed marks tell BurnWorks exactly where real millimetres are, even if the phone is tilted. It straightens the photo for you. This is the most accurate way (within about 1 mm across a tray).
 
 ### 1. Print the marks
 
@@ -121,7 +121,7 @@ Choose Tools > Add Finger Notch (or the button in Outline Objects from Photo). S
 
 ### What it does
 
-When a design is bigger than your laser's bed, BurnCraft cuts it into pieces that each fit, and puts each piece on its own page, called a plate (like a 3D printer slicer).
+When a design is bigger than your laser's bed, BurnWorks cuts it into pieces that each fit, and puts each piece on its own page, called a plate (like a 3D printer slicer).
 
 ### 1. Split
 
@@ -135,7 +135,7 @@ Each plate is a page: "Plate 1 of 2", "Plate 2 of 2". Cut plate 1, then switch t
 
 ### Why this way
 
-A drawer insert you cut from a library shape is a big, exact ruler. BurnCraft finds its edges, straightens the photo from them like the printed marks, and puts each tool's outline where it lies on the insert.
+A drawer insert you cut from a library shape is a big, exact ruler. BurnWorks finds its edges, straightens the photo from them like the printed marks, and puts each tool's outline where it lies on the insert.
 
 ### 1. Lay out the tools
 
@@ -147,4 +147,4 @@ Get the whole insert in the picture with a little floor all round it, from as st
 
 ### 3. Find the tools
 
-Choose "E. A shape from the library". BurnCraft picks the shape whose proportions match (check it is the one you cut, or choose it), then press "Find objects". "Add to design" puts the pockets on the insert's outline, ready to line up with the piece.
+Choose "E. A shape from the library". BurnWorks picks the shape whose proportions match (check it is the one you cut, or choose it), then press "Find objects". "Add to design" puts the pockets on the insert's outline, ready to line up with the piece.

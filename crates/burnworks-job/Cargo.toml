@@ -1,0 +1,9 @@
+[package]
+name = "burnworks-job"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+burnworks-core = { path = "../burnworks-core" }
+geo = "0.34.0"

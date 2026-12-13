@@ -170,7 +170,7 @@ Additional terms and warnings
 Not tested with every laser
 ---------------------------
 
-BurnCraft has not been tested with every laser, controller, firmware
+BurnWorks has not been tested with every laser, controller, firmware
 version, computer or operating system. It may not work correctly, or at
 all, with your equipment. Test it carefully, at low power, before every
 real job, and stop if anything behaves unexpectedly.
@@ -179,10 +179,10 @@ No responsibility for damage or injury
 --------------------------------------
 
 To the fullest extent the law allows, the authors and anyone who shares
-BurnCraft are not responsible for any injury or harm to any person, or
+BurnWorks are not responsible for any injury or harm to any person, or
 for any damage to or loss of property, hardware, lasers, computers,
 software, files or data, however it happens, including damage caused by
-errors in BurnCraft. You use BurnCraft, and any laser it controls,
+errors in BurnWorks. You use BurnWorks, and any laser it controls,
 entirely at your own risk.
 
 Laser safety
@@ -195,16 +195,16 @@ extinguisher nearby, and follow your laser maker's safety instructions.
 Names of other products
 -----------------------
 
-BurnCraft is not affiliated with, endorsed by, or sponsored by any of
+BurnWorks is not affiliated with, endorsed by, or sponsored by any of
 the companies whose product names appear in it (for example laser,
 tool-box and drawing-program makers). Those names are trademarks of
-their owners and are used only to say what BurnCraft works with or what
+their owners and are used only to say what BurnWorks works with or what
 a shape is made to fit.
 
 Parts made by others
 --------------------
 
-BurnCraft is built with open-source libraries that keep their own
+BurnWorks is built with open-source libraries that keep their own
 licenses (MIT, Apache-2.0, BSD and similar). Those licenses, not the
 license above, apply to those libraries. Some built-in tool-tray
 outlines are traced from shared 3D-print designs; each one names its

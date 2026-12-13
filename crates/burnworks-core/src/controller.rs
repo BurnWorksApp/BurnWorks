@@ -1,0 +1,132 @@
+//! What every kind of laser controller offers BurnWorks. The rest of BurnWorks speaks only this: GRBL 1.1 style
+//! lines (the Console, jogging, homing) and jobs the checker approved. Each controller turns those into its own
+//! language, and reports its machine in GRBL's terms (state, position, and the numbered settings $30, $110, $111,
+//! $130, $131), so every safety check above it stays the same whatever laser is connected.
+//!
+//! Rules every controller must keep:
+//! - `stop` works at any moment, never waits, and needs no answer from the laser. Afterwards nothing is sent
+//!   until `clear_stop`.
+//! - Every line is checked by the gate before it is sent (power never above 100%, never past the bed).
+//! - Nothing burns until the laser has reported its bed size, top speed and 100% power value.
+//! - A controller that cannot stop its laser reliably refuses everything (see grbl::Firmware::NotSupported).
+
+use crate::checker::CheckedJob;
+use crate::gate::Refusal;
+use crate::grbl::{Event, Firmware, State};
+use crate::resume::{Fit, Stopped};
+use std::collections::BTreeMap;
+
+/// What a controller reports, read many times a second.
+#[derive(Clone, Debug, Default)]
+pub struct Status {
+    pub state: Option<State>,
+    pub work: [f64; 3],
+    pub wco: Option<[f64; 3]>,
+    pub max_s: Option<f64>,
+    /// In GRBL's numbering ($30 100% power, $110/$111 top speeds, $130/$131 bed size...).
+    pub settings: BTreeMap<u32, f64>,
+    pub busy: bool,
+    pub may_be_on: bool,
+    pub stopped: bool,
+    pub job: Option<(usize, usize)>,
+    /// Seconds since the controller last said anything.
+    pub quiet: f64,
+    pub dot_on: bool,
+    pub position_ok: bool,
+    pub firmware: Firmware,
+}
+
+pub trait Controller: Send {
+    /// EMERGENCY STOP: drops everything waiting and stops the laser at once. Safe any time, any number of times.
+    fn stop(&mut self);
+    fn clear_stop(&mut self);
+    /// One GRBL 1.1 style line (G-code, `$J=` jog, `$H`, `$X`, `$$`...), translated as needed.
+    fn send(&mut self, line: &str) -> Result<(), Refusal>;
+    /// A checked job, with the device's start and end scripts around it.
+    fn start_job_with(&mut self, job: &CheckedJob, start: &str, end: &str) -> Result<(), Refusal>;
+    fn start_job(&mut self, job: &CheckedJob) -> Result<(), Refusal> { self.start_job_with(job, "", "") }
+    /// A G-code file made elsewhere (Run G-code), checked whole and run like a job.
+    fn start_stream(&mut self, file: &[String]) -> Result<(), Refusal>;
+    /// Continue the burn STOP interrupted (see resume.rs).
+    fn start_continue(&mut self, fit: Option<&Fit>) -> Result<(), Refusal>;
+    /// The Align dot: a low-power spot at X, Y that turns itself off after DOT_SECONDS.
+    fn dot(&mut self, x: f64, y: f64, s: f64) -> Result<(), Refusal>;
+    fn dot_off(&mut self);
+    fn pause(&mut self);
+    fn resume(&mut self);
+    fn cancel_jog(&mut self);
+    /// Ask for a status report (called several times a second).
+    fn ask_status(&mut self);
+    /// Read replies and send more. Call often.
+    fn poll(&mut self);
+    fn take_events(&mut self) -> Vec<Event>;
+    fn status(&self) -> Status;
+    fn stopped_job(&self) -> Option<&Stopped>;
+    fn forget_stopped_job(&mut self);
+    /// Goes up each time STOP keeps a job.
+    fn saves(&self) -> u64;
+    /// After it recognised that the laser runs other controller software that BurnWorks also speaks, the
+    /// controller for it (taking over the same connection). None: keep this one.
+    fn hand_over(&mut self) -> Option<Box<dyn Controller>> { None }
+}
+
+impl Controller for Box<dyn Controller> {
+    fn stop(&mut self) { (**self).stop() }
+    fn clear_stop(&mut self) { (**self).clear_stop() }
+    fn send(&mut self, line: &str) -> Result<(), Refusal> { (**self).send(line) }
+    fn start_job_with(&mut self, job: &CheckedJob, start: &str, end: &str) -> Result<(), Refusal> { (**self).start_job_with(job, start, end) }
+    fn start_job(&mut self, job: &CheckedJob) -> Result<(), Refusal> { (**self).start_job(job) }
+    fn start_stream(&mut self, file: &[String]) -> Result<(), Refusal> { (**self).start_stream(file) }
+    fn start_continue(&mut self, fit: Option<&Fit>) -> Result<(), Refusal> { (**self).start_continue(fit) }
+    fn dot(&mut self, x: f64, y: f64, s: f64) -> Result<(), Refusal> { (**self).dot(x, y, s) }
+    fn dot_off(&mut self) { (**self).dot_off() }
+    fn pause(&mut self) { (**self).pause() }
+    fn resume(&mut self) { (**self).resume() }
+    fn cancel_jog(&mut self) { (**self).cancel_jog() }
+    fn ask_status(&mut self) { (**self).ask_status() }
+    fn poll(&mut self) { (**self).poll() }
+    fn take_events(&mut self) -> Vec<Event> { (**self).take_events() }
+    fn status(&self) -> Status { (**self).status() }
+    fn stopped_job(&self) -> Option<&Stopped> { (**self).stopped_job() }
+    fn forget_stopped_job(&mut self) { (**self).forget_stopped_job() }
+    fn saves(&self) -> u64 { (**self).saves() }
+    fn hand_over(&mut self) -> Option<Box<dyn Controller>> { (**self).hand_over() }
+}
+
+impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
+    fn stop(&mut self) { crate::grbl::Link::stop(self) }
+    fn clear_stop(&mut self) { crate::grbl::Link::clear_stop(self) }
+    fn send(&mut self, line: &str) -> Result<(), Refusal> { crate::grbl::Link::send(self, line) }
+    fn start_job_with(&mut self, job: &CheckedJob, start: &str, end: &str) -> Result<(), Refusal> { crate::grbl::Link::start_job_with(self, job, start, end) }
+    fn start_stream(&mut self, file: &[String]) -> Result<(), Refusal> { crate::grbl::Link::start_stream(self, file) }
+    fn start_continue(&mut self, fit: Option<&Fit>) -> Result<(), Refusal> { crate::grbl::Link::start_continue(self, fit) }
+    fn dot(&mut self, x: f64, y: f64, s: f64) -> Result<(), Refusal> { crate::grbl::Link::dot(self, x, y, s) }
+    fn dot_off(&mut self) { crate::grbl::Link::dot_off(self) }
+    fn pause(&mut self) { crate::grbl::Link::pause(self) }
+    fn resume(&mut self) { crate::grbl::Link::resume(self) }
+    fn cancel_jog(&mut self) { crate::grbl::Link::cancel_jog(self) }
+    fn ask_status(&mut self) { crate::grbl::Link::ask_status(self) }
+    fn poll(&mut self) { crate::grbl::Link::poll(self) }
+    fn take_events(&mut self) -> Vec<Event> { std::mem::take(&mut self.events) }
+    fn status(&self) -> Status {
+        Status { state: Some(self.state.clone()), work: self.work_pos(), wco: self.wco, max_s: self.gate.max_s().map(|m| m.get()), settings: self.settings.clone(), busy: self.busy(), may_be_on: self.laser_may_be_on(), stopped: self.is_stopped(), job: self.job_progress(), quiet: self.quiet_for().as_secs_f64(), dot_on: self.dot_on(), position_ok: self.position_ok(), firmware: self.firmware.clone() }
+    }
+    fn stopped_job(&self) -> Option<&Stopped> { crate::grbl::Link::stopped_job(self) }
+    fn forget_stopped_job(&mut self) { crate::grbl::Link::forget_stopped_job(self) }
+    fn saves(&self) -> u64 { crate::grbl::Link::saves(self) }
+    /// A Marlin laser: its own controller takes over the same connection. If the connection cannot be shared, the
+    /// laser is refused completely instead.
+    fn hand_over(&mut self) -> Option<Box<dyn Controller>> {
+        if !matches!(self.firmware, Firmware::Marlin(_)) { return None; }
+        // Never mid-job or while the laser may be on: the GRBL link (and its STOP) stays until all is quiet.
+        if self.busy() || self.laser_may_be_on() { return None; }
+        match self.port.try_clone_port() {
+            Some(p) => Some(Box::new(crate::marlin::MarlinLink::new(p))),
+            None => {
+                self.firmware = Firmware::NotSupported("Marlin".into());
+                self.events.push(Event::Line(format!("NOT SUPPORTED: {}", crate::grbl::not_supported_message("Marlin"))));
+                None
+            }
+        }
+    }
+}

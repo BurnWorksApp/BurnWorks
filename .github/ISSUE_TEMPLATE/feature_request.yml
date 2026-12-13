@@ -1,12 +1,12 @@
 name: Request a feature
-description: An idea that would make BurnCraft better.
+description: An idea that would make BurnWorks better.
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
       label: Your idea
-      description: What would you like BurnCraft to do?
+      description: What would you like BurnWorks to do?
     validations:
       required: true
   - type: textarea

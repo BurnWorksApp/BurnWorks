@@ -1,4 +1,6 @@
-# BurnCraft versions
+# BurnWorks versions
+
+BurnWorks was called BurnCraft before 0.23.0, so older entries use that name.
 
 Version numbers are MAJOR.MINOR.PATCH:
 
@@ -11,6 +13,16 @@ Stages: builds up to 0.12.4 are **alpha**; 0.x builds from 0.12.5 on are **beta*
 Every installer handed out has its own number. The number is set in `Cargo.toml` and shown in the title bar, Help > About, Generate Support Data, the program's file properties and Windows' Installed apps. The installer script refuses to build a version that already exists or has no entry here.
 
 When you report a problem, say which version you were using (title bar or Help > About).
+
+## 0.23.0 (2026-12-13) - beta
+
+BurnCraft is now BurnWorks; experimental Ruida and Marlin support
+
+- New name: BurnCraft is now called BurnWorks (another project already uses the BurnCraft name). Setup replaces an installed BurnCraft and keeps your shortcut choices; your settings (materials, devices, macros, presets, layout) are copied over the first time BurnWorks starts. Project files are still .bcraft. New home: github.com/BurnWorksApp/BurnWorks (old links still work).
+- EXPERIMENTAL, not yet tested on real hardware: Ruida CO2 lasers over the network (Laser panel > CO2 laser on the network). STOP is sent two ways and repeated until the laser reports it stopped. Please use the laser's own emergency stop and report how it goes.
+- EXPERIMENTAL, not yet tested on real hardware: Marlin lasers built with the emergency parser. BurnWorks notices Marlin by itself and switches to Marlin commands while idle. Type your power scale and bed size (, , ) in the Console after connecting.
+- FluidNC lasers that don't report their settings now get a clear message: update FluidNC to 3.7.13 or newer.
+- Safer controller recognition: a GRBL laser can never be mistaken for another controller because of a message it prints, and BurnWorks never switches controller language during a job.
 
 ## 0.22.0 (2026-12-13) - beta
 

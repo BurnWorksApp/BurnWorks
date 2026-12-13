@@ -1,8 +1,8 @@
 Third-party notices
 ===================
 
-BurnCraft is built with the open-source libraries below. Each keeps its own license, shown with it.
-BurnCraft's own license is in the LICENSE file. The Rust standard library is also built in; it is
+BurnWorks is built with the open-source libraries below. Each keeps its own license, shown with it.
+BurnWorks's own license is in the LICENSE file. The Rust standard library is also built in; it is
 licensed under MIT OR Apache-2.0 (https://github.com/rust-lang/rust).
 
 ------------------------------------------------------------------------------
