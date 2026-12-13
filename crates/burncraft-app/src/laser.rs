@@ -62,6 +62,9 @@ pub struct Snap {
     pub dot_on: bool,
     /// The laser's position can be trusted (no alarm since the last STOP, or homed since).
     pub position_ok: bool,
+    /// The controller software (GRBL 1.1h, grblHAL, FluidNC...), and its name when BurnCraft cannot control it.
+    pub firmware: String,
+    pub unsupported: Option<String>,
 }
 
 struct Shared { stop: AtomicBool, stops_done: AtomicU64, snap: Mutex<Snap> }
@@ -153,7 +156,7 @@ fn run<P: Port>(link: Link<P>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                 }
             }
         }
-        if !asked_settings && born.elapsed() > Duration::from_millis(1800) && !g.0.is_stopped() { asked_settings = true; let _ = g.0.send("$$"); }
+        if !asked_settings && born.elapsed() > Duration::from_millis(1800) && !g.0.is_stopped() { asked_settings = true; let _ = g.0.send("$I"); let _ = g.0.send("$$"); }
         if last_ask.elapsed() > Duration::from_millis(150) && !lost { last_ask = Instant::now(); g.0.ask_status(); }
         if !lost { g.0.poll(); }
         for e in std::mem::take(&mut g.0.events) {
@@ -194,7 +197,7 @@ fn run<P: Port>(link: Link<P>, rx: Receiver<Cmd>, s: Arc<Shared>) {
         if n > 500 { log.drain(..n - 500); }
         prev_len = log.len();
         let mut q = s.snap.lock().unwrap_or_else(|e| e.into_inner());
-        *q = Snap { connected: !lost, state: Some(g.0.state.clone()), work: g.0.work_pos(), wco: g.0.wco, max_s: g.0.gate.max_s().map(|m| m.get()), settings: g.0.settings.clone(), busy: g.0.busy(), may_be_on: g.0.laser_may_be_on(), stopped: g.0.is_stopped(), log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: g.0.job_progress(), quiet: g.0.quiet_for().as_secs_f64(), awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: g.0.dot_on(), position_ok: g.0.position_ok() };
+        *q = Snap { connected: !lost, state: Some(g.0.state.clone()), work: g.0.work_pos(), wco: g.0.wco, max_s: g.0.gate.max_s().map(|m| m.get()), settings: g.0.settings.clone(), busy: g.0.busy(), may_be_on: g.0.laser_may_be_on(), stopped: g.0.is_stopped(), log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: g.0.job_progress(), quiet: g.0.quiet_for().as_secs_f64(), awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: g.0.dot_on(), position_ok: g.0.position_ok(), firmware: g.0.firmware.name(), unsupported: match &g.0.firmware { burncraft_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
     }
 }
 

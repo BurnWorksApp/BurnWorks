@@ -12,6 +12,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.22.0 (2026-12-13) - beta
+
+Knows which laser controller it is talking to
+
+- BurnCraft recognises the laser's controller (GRBL 1.1, grblHAL or FluidNC) and shows it in the Laser panel and in the Support File
+- grblHAL and FluidNC work like GRBL 1.1; they are less tested, so please report how they do
+- Controllers BurnCraft cannot control yet (Marlin, Smoothieware, GRBL older than 1.1) get nothing sent to them at all, because STOP may not work on them; a red bar says so and how to fix it
+
 ## 0.21.0 (2026-12-13) - beta
 
 Updates made easy

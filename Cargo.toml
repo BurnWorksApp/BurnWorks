@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/burncraft-core", "crates/burncraft-job", "crates/burncraft-stop", "crates/burncraft-app"]
 
 [workspace.package]
-version = "0.21.0"
+version = "0.22.0"
 edition = "2021"
 
 # The stage of this build: alpha (builds up to 0.12.4), beta (0.x builds being tested), or release (1.0.0 and later).

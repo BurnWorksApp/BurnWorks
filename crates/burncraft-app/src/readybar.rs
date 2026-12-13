@@ -6,7 +6,7 @@ use super::*;
 
 /// What is keeping a connected laser from taking a job, if anything.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Block { Stopped, Lost, Homing, Locked, Settings }
+pub enum Block { NotSupported, Stopped, Lost, Homing, Locked, Settings }
 
 /// The button the owner pressed in the bar.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -19,6 +19,7 @@ impl App {
     /// (the grey buttons say "No laser is connected" for that).
     pub(super) fn block(&self, s: &Snap) -> Option<Block> {
         self.laser.as_ref()?;
+        if s.unsupported.is_some() { return Some(Block::NotSupported); }
         if s.stopped { return Some(Block::Stopped); }
         if !s.connected { return Some(Block::Lost); }
         match s.state {
@@ -36,7 +37,10 @@ impl App {
     /// The bar itself. Draws nothing when the laser is ready or not connected.
     pub(super) fn ready_bar(&mut self, ui: &mut egui::Ui, s: &Snap) {
         let Some(b) = self.block(s) else { return };
+        let unsupported = s.unsupported.as_deref().map(burncraft_core::grbl::not_supported_message).unwrap_or_default();
+        let settings_help = if s.firmware.starts_with("FluidNC") { "Frame and Start stay off until the laser says its bed size and power scale. FluidNC support is new: if this does not clear, please send a Support File (Help > Troubleshooting) with Help > Report a Problem, so it can be fixed." } else { "Frame and Start stay off until the laser says its bed size and power scale. This usually takes a second. If it doesn't clear, press Read settings again." };
         let (colour, title, what) = match b {
+            Block::NotSupported => (RED, "This laser's controller is not supported yet", unsupported.as_str()),
             Block::Stopped => (RED, "STOPPED: the laser will not move until you clear the stop",
                 "Make sure the laser is off, nothing is burning, and the head can move freely. Then press Clear the stop. Afterwards press Home, because the head may have lost its position."),
             Block::Lost => (RED, "The connection to the laser was lost",
@@ -46,8 +50,7 @@ impl App {
             Block::Locked => (AMBER, "The laser is locked (alarm), so Frame and Start are off",
                 if Self::homing_on(s) { "Lasers usually start up locked so they can find their home corner first. Make sure nothing is in the way of the head, then press Home. Home unlocks it." }
                 else { "Press Unlock. Homing is turned off on this laser ($22=0), so check where the head is before you burn." }),
-            Block::Settings => (AMBER, "Waiting for the laser to report its settings",
-                "Frame and Start stay off until the laser says its bed size and power scale. This usually takes a second. If it doesn't clear, press Read settings again."),
+            Block::Settings => (AMBER, "Waiting for the laser to report its settings", settings_help),
         };
         let mut press = None;
         egui::Frame::new().fill(colour.gamma_multiply(0.18)).stroke(Stroke::new(2.0, colour)).corner_radius(CornerRadius::same(6)).inner_margin(10.0).show(ui, |ui| {
@@ -59,6 +62,7 @@ impl App {
                 let big = |ui: &mut egui::Ui, t: &str, tip: &str| ui.add(egui::Button::new(RichText::new(t).strong().size(16.0).color(Color32::WHITE)).fill(colour).min_size(Vec2::new(170.0, 34.0))).on_hover_text(tip).clicked();
                 match b {
                     Block::Stopped => if big(ui, "Clear the stop", "Lets the laser take commands again after STOP. First check the laser is off, nothing is burning, and the head can move freely.") { press = Some(Press::ClearStop); },
+                    Block::NotSupported => if big(ui, "Disconnect", "Closes the connection to this laser") { press = Some(Press::Reconnect); },
                     Block::Lost => if big(ui, "Disconnect", "Closes the connection so you can Connect again") { press = Some(Press::Reconnect); },
                     Block::Locked => {
                         if Self::homing_on(s) && big(ui, "Home", "Moves the head to its home corner and unlocks the laser ($H). The laser stays off.") { press = Some(Press::Home); }

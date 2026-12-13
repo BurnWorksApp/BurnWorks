@@ -71,7 +71,7 @@ impl App {
     /// It is only saved where you choose; nothing is sent anywhere.
     pub(super) fn support_text(&self, s: &Snap) -> String {
         let mut t = format!("BurnCraft support data\nVersion {}\nWindows build, {} shapes on {} page(s), {} layers in use\n", env!("CARGO_PKG_VERSION"), self.ed.doc.objs.len(), self.ed.page_names().len(), { let mut v: Vec<usize> = self.ed.doc.objs.iter().map(|o| o.layer).collect(); v.sort(); v.dedup(); v.len() });
-        t += &format!("Laser: {}\nDevice: {}\nSettings reported: {:?}\nState: {:?}\nRotary: {}  Z axis: {}  Air: {}\n\nLast laser messages:\n", if self.laser.is_none() { "not connected" } else if s.connected { "connected" } else { "connection lost" }, self.device_name, s.settings, s.state, self.rotary, self.use_z, if self.air_code == 0 { "pump switched by hand".to_string() } else { format!("M{}", self.air_code) });
+        t += &format!("Laser: {}\nController: {}\nDevice: {}\nSettings reported: {:?}\nState: {:?}\nRotary: {}  Z axis: {}  Air: {}\n\nLast laser messages:\n", if self.laser.is_none() { "not connected" } else if s.connected { "connected" } else { "connection lost" }, s.firmware, self.device_name, s.settings, s.state, self.rotary, self.use_z, if self.air_code == 0 { "pump switched by hand".to_string() } else { format!("M{}", self.air_code) });
         for l in s.log.iter().rev().take(200).rev() { t += l; t += "\n"; }
         t
     }

@@ -1445,7 +1445,7 @@ impl App {
             if ui.button("Continue the stopped burn...").on_hover_text("Starts the burn STOP interrupted again, a little before where it stopped. Align first checks the material has not moved.").clicked() { self.al.open = true; }
         }
         if self.laser.is_some() {
-            if let Some(m) = self.machine(s) { ui.weak(format!("Reports: bed {:.0} × {:.0} mm, top speed {:.0} mm/min, 100% = S{}", m.width, m.height, m.max_speed, m.max_s.get())); }
+            if let Some(m) = self.machine(s) { ui.weak(format!("Reports: bed {:.0} × {:.0} mm, top speed {:.0} mm/min, 100% = S{}{}", m.width, m.height, m.max_speed, m.max_s.get(), if s.firmware.is_empty() || s.firmware == "not known yet" { String::new() } else { format!(", {}", s.firmware) })); }
             if s.wco.is_some_and(|w| w[0].abs() > 0.01 || w[1].abs() > 0.01) { ui.label("Zero point is shifted."); if ui.button("Clear the shift").on_hover_text("Removes a shifted zero point left by another program (G92 or G10), so positions match the bed again.").clicked() { for c in ["G92.1", "G10 L2 P1 X0 Y0"] { if let Some(l) = &self.laser { l.send(c); } } } }
         }
         egui::Grid::new("laser-buttons").num_columns(2).spacing([6.0, 6.0]).show(ui, |ui| {
@@ -1689,7 +1689,7 @@ impl App {
         }
         for l in s.log.iter().rev().filter(|l| self.show_all || !(l.trim() == "ok" || l.starts_with('<'))).take(300) {
             let t = RichText::new(l).monospace().size(12.0);
-            ui.label(if l.starts_with("BLOCKED") || l.starts_with("ALARM") || l.starts_with("STOPPED") || l.starts_with("CONNECTION") { t.color(RED) } else { t });
+            ui.label(if l.starts_with("BLOCKED") || l.starts_with("NOT SUPPORTED") || l.starts_with("ALARM") || l.starts_with("STOPPED") || l.starts_with("CONNECTION") { t.color(RED) } else { t });
         }
     }
 

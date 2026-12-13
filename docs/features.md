@@ -15,6 +15,8 @@ Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft 
 
 ## Connecting
 
+- Works with GRBL 1.1 lasers (most hobby diode lasers). grblHAL and FluidNC speak the same language and should work too: please report how it goes
+- Other controllers (Marlin, Smoothieware, GRBL older than 1.1) are recognised and nothing is sent to them, because BurnCraft's STOP may not work there
 - Find my laser lists the USB devices; Connect picks the only one by itself
 - Saved device profiles with their own settings, a default device, export and import
 - Machine Settings: read and change the controller's settings

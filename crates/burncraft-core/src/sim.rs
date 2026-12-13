@@ -99,6 +99,7 @@ impl SimLaser {
         if line == "$H" { self.pos = [0.0; 3]; self.alarm = false; }
         if line == "$X" { self.alarm = false; }
         if self.alarm && !line.starts_with('$') { self.out.push_str("error:9\r\n"); return; }
+        if line == "$I" { self.out.push_str("[VER:1.1h.20190825:]\r\n[OPT:V,15,128]\r\nok\r\n"); return; }
         if line.starts_with('$') { self.out.push_str("ok\r\n"); return; }
         match words(line) {
             Ok(w) => {

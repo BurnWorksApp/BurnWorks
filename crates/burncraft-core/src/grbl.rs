@@ -23,8 +23,56 @@ pub enum State { Unknown, Idle, Run, Hold, Jog, Alarm, Door, Check, Home, Sleep 
 /// warnings out of it; the Console shows them with "Show all".
 pub enum Event { Line(String), Routine(String), Refused(String, Refusal), Alarm(u32), Error(u32, String), Finished, Stopped, Lost(String) }
 
+/// Which controller software the laser runs, from what it says when it starts (or answers to `$I`).
+#[derive(Clone, Debug, PartialEq, Default)]
+pub enum Firmware {
+    #[default]
+    Unknown,
+    /// GRBL 1.1, the one BurnCraft is made for.
+    Grbl(String),
+    /// grblHAL and FluidNC speak GRBL 1.1's language; BurnCraft works with them the same way (less tested).
+    GrblHal(String),
+    FluidNc(String),
+    /// Anything BurnCraft cannot run safely: nothing is sent to it (STOP may not work on it).
+    NotSupported(String),
+}
+
+impl Firmware {
+    pub fn name(&self) -> String {
+        match self { Firmware::Unknown => "not known yet".into(), Firmware::Grbl(v) => format!("GRBL {v}"), Firmware::GrblHal(v) => format!("grblHAL {v}").trim().into(), Firmware::FluidNc(v) => format!("FluidNC {v}").trim().into(), Firmware::NotSupported(n) => n.clone() }
+    }
+}
+
+/// The version number right after `word` in `l` ("Grbl 1.1h ['$' for help]" → "1.1h").
+fn version_after(l: &str, word: &str) -> String {
+    l.find(word).map(|i| l[i + word.len()..].trim_start().split([' ', ':', ']', '[', '(']).next().unwrap_or("").to_string()).unwrap_or_default()
+}
+
+/// Recognises a controller's start-up line or `$I` answer. None: the line says nothing about it.
+pub fn identify(l: &str) -> Option<Firmware> {
+    let low = l.to_ascii_lowercase();
+    if low.contains("fluidnc") { return Some(Firmware::FluidNc(version_after(&low, "fluidnc v"))); }
+    if low.starts_with("grblhal") || low.starts_with("[firmware:grblhal") { return Some(Firmware::GrblHal(version_after(&low, "grblhal"))); }
+    if low.starts_with("grbl ") {
+        let v = version_after(l, "Grbl");
+        // GRBL before 1.1 reports in another format, which BurnCraft cannot read.
+        let n: Vec<u32> = v.split('.').map(|p| p.trim_end_matches(|c: char| c.is_ascii_alphabetic()).parse().unwrap_or(0)).collect();
+        return Some(if n.first().copied().unwrap_or(0) == 0 || (n[0] == 1 && n.get(1).copied().unwrap_or(0) < 1) { Firmware::NotSupported(format!("GRBL {v} (older than 1.1)")) } else { Firmware::Grbl(v) });
+    }
+    if low.contains("marlin") { return Some(Firmware::NotSupported("Marlin".into())); }
+    if low.starts_with("smoothie") || low.starts_with("build version:") { return Some(Firmware::NotSupported("Smoothieware".into())); }
+    None
+}
+
+/// What to tell the owner when a laser runs something BurnCraft cannot control.
+pub fn not_supported_message(name: &str) -> String {
+    format!("This laser runs {name}, which BurnCraft cannot control yet, so nothing is sent to it. BurnCraft's STOP might not work on it.\nHow to fix it: if the laser can run GRBL 1.1 (or grblHAL or FluidNC), install that; otherwise please tell us your laser model on GitHub (Help > Request a Feature), so support can be added. Disconnect for now.")
+}
+
 pub struct Link<P: Port> {
     pub port: P,
+    /// The controller software, once it has said (see identify).
+    pub firmware: Firmware,
     pub gate: Gate,
     pub state: State,
     /// Machine position, as last reported.
@@ -70,7 +118,7 @@ pub const DOT_SECONDS: u32 = 30;
 
 impl<P: Port> Link<P> {
     pub fn new(port: P) -> Self {
-        Link { port, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false }
+        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false }
     }
 
     /// STOP. Drops everything waiting, then sends GRBL's reset byte. Never queued, never gated.
@@ -177,6 +225,7 @@ impl<P: Port> Link<P> {
     pub fn job_progress(&self) -> Option<(usize, usize)> { self.job.then_some((self.job_done, self.job_total)) }
 
     pub fn send(&mut self, line: &str) -> Result<(), Refusal> {
+        self.supported()?;
         if self.stopped { return Err(Refusal::Unsupported("stopped: press Clear first".into())); }
         // Lines typed while a job runs would be sent after it, mixed into its end; settings would even make the laser
         // refuse them and stop the job. Pause, resume and STOP are separate real-time keys and always work.
@@ -219,10 +268,16 @@ impl<P: Port> Link<P> {
 
     /// Nothing may be running, and the bed-limit checks are only true for the expected zero point.
     fn ready_to_start(&self) -> Result<(), Refusal> {
+        self.supported()?;
         if self.stopped || self.busy() { return Err(Refusal::Unsupported("the laser is stopped or busy".into())); }
         if self.restarting() { return Err(Refusal::Unsupported("the laser is restarting after a reset; wait a moment and try again".into())); }
         let Some(w) = self.wco else { return Err(Refusal::Unsupported("the laser has not reported its zero-point offset yet; wait a moment and try again".into())) };
         if (0..2).any(|i| (w[i] - self.expected_wco[i]).abs() > 0.01) { return Err(Refusal::Unsupported(format!("the laser's zero point is shifted by X{} Y{}; clear the offset first", w[0], w[1]))); }
+        Ok(())
+    }
+    /// Nothing at all goes to a controller BurnCraft cannot run (its STOP may not work there).
+    fn supported(&self) -> Result<(), Refusal> {
+        if let Firmware::NotSupported(n) = &self.firmware { return Err(Refusal::Unsupported(format!("this laser runs {n}, which BurnCraft cannot control yet"))); }
         Ok(())
     }
     fn begin(&mut self, g: Gate, lines: Vec<String>) {
@@ -265,6 +320,7 @@ impl<P: Port> Link<P> {
     fn raw(&mut self, b: u8) -> Result<(), String> { self.port.write(&[b]).inspect_err(|e| self.events.push(Event::Lost(e.clone()))) }
 
     fn pump(&mut self) {
+        if self.supported().is_err() { self.queue.clear(); return; }
         while let Some(next) = self.queue.front() {
             let used: usize = self.in_flight.iter().map(|l| l.len() + 1).sum();
             if used + next.len() + 1 > RX_BUFFER { break; }
@@ -292,6 +348,18 @@ impl<P: Port> Link<P> {
 
     fn reply(&mut self, l: &str) {
         if l.is_empty() { return; }
+        if let Some(f) = identify(l) {
+            // A later answer naming the same controller without its version (grblHAL's $I) keeps the version.
+            let same_kind = std::mem::discriminant(&f) == std::mem::discriminant(&self.firmware);
+            if !same_kind {
+                if let Firmware::NotSupported(n) = &f {
+                    self.queue.clear();
+                    self.in_flight.clear();
+                    self.events.push(Event::Line(format!("NOT SUPPORTED: {}", not_supported_message(n))));
+                }
+                self.firmware = f;
+            }
+        }
         if l == "ok" {
             // An "ok" with no line waiting (some firmware sends extra ones) is ignored rather than counted.
             let done = self.in_flight.pop_front();
