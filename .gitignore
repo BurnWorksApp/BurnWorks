@@ -1,0 +1,6 @@
+# Build output and generated files (rebuilt from the source)
+/target/
+/dist/
+/gcode-checks/
+/BurnCraft.exe
+*.lnk

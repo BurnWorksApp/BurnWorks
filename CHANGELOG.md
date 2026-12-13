@@ -1,0 +1,338 @@
+# BurnCraft versions
+
+Version numbers are MAJOR.MINOR.PATCH:
+
+- **PATCH** (0.9.0 → 0.9.1): fixes only; nothing new to learn.
+- **MINOR** (0.9.x → 0.10.0): new features or changed defaults.
+- **MAJOR**: 1.0.0 is the first Release, after the real-laser tests. After that, a MAJOR step means project files or settings from older versions need converting.
+
+Stages: builds up to 0.12.4 are **alpha**; 0.x builds from 0.12.5 on are **beta**, while testing goes on; 1.0.0 is the first **release**. The installer's name says the stage: `BurnCraft-Setup-<version>-alpha.exe`, `BurnCraft-Setup-<version>-beta.exe`, and plain `BurnCraft-Setup-<version>.exe` for releases.
+
+Every installer handed out has its own number. The number is set in `Cargo.toml` and shown in the title bar, Help > About, Generate Support Data, the program's file properties and Windows' Installed apps. The installer script refuses to build a version that already exists or has no entry here.
+
+When you report a problem, say which version you were using (title bar or Help > About).
+
+## 0.20.1 (2026-12-13) - beta
+
+Menu items and drawer outlines back
+
+- Brought back Web Tools > Cuttle, Arrange > Nest Shapes and the My Laser Tools menu
+- The built-in drawer outlines (VersaStack / TSTAK, PACKOUT, Systainer and others) are in every copy of BurnCraft, including the one on GitHub
+
+## 0.20.0 (2026-12-13) - beta
+
+Easier connecting, next-step hints, and help on GitHub
+
+- Connecting is simpler: while no laser is connected, the connect buttons are at the top of the Laser panel
+- Connect to real laser finds the laser by itself when only one USB device is plugged in, and says what to do when it cannot
+- Manage Devices: Use and connect loads your laser's settings and connects in one press; Find my laser has a Connect button next to each port
+- New next-step hints: an orange box with an arrow points at what to do next, from connecting to your first job. Hide for now, or Don't show these again; Help > Show Next-Step Hints brings them back
+- Help menu regrouped: Ask a Question, Request a Feature, Report a Problem and Get the Newest Version open BurnCraft's GitHub pages in your browser (BurnCraft itself still never goes online)
+- Help > Troubleshooting holds the debug log, Show Shape Points, Performance and Make a Support File
+- Removed menu items that did nothing or repeated others, and renamed the web links menu to My Web Links
+
+## 0.19.0 (2026-12-13) - beta
+
+Your cut insert sets the size of a tool photo
+
+- Outline Objects from Photo has a new way to get true size: E. A shape from the library (your cut insert)
+- Lay your tools on an insert you cut from an Art Library shape (like the VersaStack / TSTAK drawer) and photograph it on a floor of a different shade
+- BurnCraft finds the insert's edges (round corners are fine), straightens the photo from them and measures from the shape's real size
+- It picks the library shape whose proportions match, or you choose it (best when two drawers are a similar shape)
+- Add to design puts each pocket where its tool lay on the insert, with the insert's outline to line up with your piece
+- New tutorial: E. Your cut insert
+
+## 0.18.0 (2026-12-13) - beta
+
+A tune when the job is done
+
+- New optional tick box in the Start window: play a tune when this job finishes (not needed to start)
+- The laser's motors play it with the laser off, moving a few mm back and forth along X, never within 5 mm of the bed's edges
+- 10 tunes to choose from in Device Settings (all old enough to be free to use), or type your own notes; every tune is 15 seconds or less
+- Play it now button in Device Settings to hear the chosen tune
+- A stopped job never plays its tune; STOP ends a tune at once
+- The practice laser now reports steps per mm (80), like the Phecda
+
+## 0.17.6 (2026-12-13) - beta
+
+Setup opens BurnCraft when it finishes; framing you can set
+
+- Setup's two pin boxes are gone (Windows does not let a program pin itself, and the extra steps got in the way)
+- New tick box, on by default: Open BurnCraft when Setup finishes
+- Old pin choices saved by 0.17.4 and 0.17.5 are cleared on update
+- Frame continuously now also repeats framing with the low framing power, not only laser-off framing
+- New Frame speed setting (Device Settings), saved between sessions; framing used the jog speed before
+- The framing power is remembered for next time when it is 0.5% or less; higher values last until BurnCraft closes
+- Stop framing button in the Material Test and Interval Test windows while the frame is going round
+- Device Settings warns that below about 1% many lasers give no visible light
+
+## 0.17.5 (2026-12-13) - beta
+
+Debug log you can find, and clearer pinning in Setup
+
+- Help > Enable Debug Log... now asks where to save the log (it starts in Documents) and says where it went
+- The debug log also saves the laser messages from before it was switched on, so nothing from connecting is missed
+- While the debug log runs, the title bar says [DEBUG LOG ON], and Help shows Turn Off Debug Log
+- Setup's pin boxes now say Show me how to pin, because Windows does not let any program pin itself
+- After installing, Setup gives three short steps: press Windows, type BurnCraft, right-click and pin
+
+## 0.17.4 (2026-12-11) - beta
+
+Setup asks which shortcuts you want
+
+- Setup now asks with tick boxes: Add BurnCraft to the Start menu, Put a BurnCraft icon on the desktop, Pin BurnCraft to Start, and Pin BurnCraft to the taskbar.
+- Windows only lets you pin programs yourself, so when a pin box is ticked Setup opens a window with BurnCraft highlighted and says the one click to make.
+- Updates remember your choices. Unticking a box on an update removes that shortcut.
+
+## 0.17.3 (2026-12-11) - beta
+
+Clear signs when the laser is not ready
+
+- When the laser is connected but can't take a job, a big coloured box now says why, with the fix button right in it: Clear the stop after STOP, Home (or Unlock) when the laser starts up locked, Read settings again while it is still reporting in, Disconnect when the connection is lost.
+- The box shows at the top of the Laser panel and in the Material Test and Interval Test windows, right next to Frame and Start.
+- When Frame or Start is off for another reason (no laser connected, Rotary on, a job already waiting), the test windows now say so under the buttons instead of only in the hover text.
+- Fixed: the notes for some earlier versions in this list were run together on one line.
+
+## 0.17.2 (2026-12-11) - beta
+
+Windows' own file windows; tool photos in a box
+
+- Every Open, Save, Import and Export now uses the normal Windows file window (the one File Explorer uses). BurnCraft keeps drawing and STOP keeps working while it is open. Saving a laser file asks for the 100% power number first.
+- Outline Objects from Photo keeps the photo's colour: Detect contrasting colours now finds coloured handles on a dark box.
+- New: Compare with an empty photo. Take a second photo of the same place without the tools; whatever changed is a tool. Works for tools sitting in their box. Small misalignment (up to about 2 mm) is corrected by itself.
+- When the background cannot be told apart from the tools, it now says so plainly, with How to fix it, instead of outlining a few specks.
+
+## 0.17.1 (2026-12-06) - beta
+
+Continue after STOP: fixes from the hand check
+
+- The Laser panel says Align dot on while the dot is on (it said Ready).
+- Align now says how far the material moved at the spots themselves (it showed the shift measured from the bed's corner, which looks much bigger when there is any turn).
+- The Continue after STOP window scrolls instead of growing past the screen.
+- A continued burn shows its progress and time left, like any burn.
+
+## 0.17.0 (2026-12-05) - beta
+
+Continue after STOP, with Align
+
+- Laser panel > Continue the stopped burn...: a burn that STOP interrupted starts again 16 lines before the last line the laser confirmed, with the laser off on the way there and the power, speed and air that were in force. You tick that it is safe first.
+- If the laser was moving when STOP was pressed it needs Home first, or Align.
+- Align: the laser's own low-power dot (0.5% to start, asks above 5%, never above 100%) shows where spots already burned should be; move it onto each mark. From 2 or more spots BurnCraft shows how far the material moved or turned, with each spot's error, and can move the rest of the job to match (small corrections only, never off the bed).
+- The dot turns itself off after 30 seconds (the laser controller does this), and on STOP, closing the window, or disconnecting. On a real laser Align shows a warning first: it is new and not yet proven there.
+- Safer resets: nothing starts until the laser has restarted after a reset; the dot is only reset once the head stops travelling.
+- Practice laser: STOP while moving now raises alarm 3 like a real laser; waits (G4) behave like GRBL.
+
+## 0.16.0 (2026-12-05) - beta
+
+STOP on every monitor, and F9 from any program.
+
+- While the laser may be on, a red STOP window sits at the bottom-right of every monitor, on top of other programs. Clicking it stops the laser at once, without taking you out of the program you are in.
+- F9 stops the laser even while another program is in front. BurnCraft only takes F9 while the laser may be on, and gives it back afterwards. If another program already uses F9, the box under STOP says so.
+- These run on their own, separate from BurnCraft's main window, so they still stop the laser even if the main window is busy or frozen.
+- Under the big STOP: 'Keep STOP on top of other programs'. Turning it off warns you never to leave a laser unattended; it turns itself back on each time the laser starts.
+- When a monitor is plugged in or out, the STOP windows are made again for the new set of monitors.
+
+## 0.15.0 (2026-12-05) - beta
+
+Layout presets, panels on either side, and the theme in the Window menu.
+
+- Window > Layout Presets: Standard (the usual), Mirrored (panels on the left, drawing tools down the right; handy for left-handed use) and Compact (every toolbar along the top, for the widest design area).
+- Window > Side Panels on the Left puts the panels on the left without changing anything else.
+- Window > Theme switches between Dark and Light straight away (also still in Edit > Settings). The design area stays dark in both, so the layer colours stay easy to see.
+- Window > Reset to Default Layout gives the Standard preset.
+
+## 0.14.0 (2026-12-05) - beta
+
+Toolbars at any edge.
+
+- Each toolbar has a grip (three dots at its start). Drag it towards an edge of the window: that edge lights up, and the toolbar snaps there when you let go.
+- Right-click a grip, or use Window > Toolbar Positions, to pick Top, Bottom, Left or Right from a list.
+- Along the top or bottom the buttons run across and wrap onto a second row if needed; down a side they run down and scroll if needed. A toolbar can only be at an edge, so it can never be lost off screen.
+- Your places are remembered. Window > Reset to Default Layout puts them back.
+
+## 0.13.0 (2026-12-05) - beta
+
+Side panels you can arrange.
+
+- Drag a panel's tab onto another group, onto a group's edge (which splits it), or out of the side, where it floats as a small window. A floating panel can never be moved outside BurnCraft's window.
+- Right-click a tab to float (Eject) or close it. The Window menu still opens and closes panels.
+- Your arrangement is remembered. Window > Reset to Default Layout puts back the usual one. A damaged layout file is ignored, not used.
+- The big STOP button is not a panel: it stays drawn over everything.
+- The earlier upper/lower bar position is not carried over (one-time reset).
+
+## 0.12.8 (2026-12-05) - beta
+
+Window library update; nothing new to learn.
+
+- The library that draws BurnCraft's windows was updated (egui 0.38).
+- Fixed: the Sketch window could grow tall enough to cover the Sketch Parameters window, hiding its Add button. It now stays at most about half the screen tall and scrolls inside, and Sketch Parameters comes to the front when it opens.
+- All 293 automated tests pass; a check now makes sure the two sketch windows never overlap.
+
+## 0.12.7 (2026-12-05) - beta
+
+Shape library update; nothing new to learn.
+
+- The shape library used for offsets, welds and boolean tools was updated (geo 0.34). Its makers fixed several crashes in weld and boolean operations. Results can differ very slightly in where points are placed. All 293 automated tests pass, including the shape and laser-output checks.
+
+## 0.12.6 (2026-12-05) - beta
+
+Library updates only; nothing new to learn.
+
+- 27 of the open-source libraries BurnCraft is built with were updated to their newest compatible versions (bug fixes from their makers). All 293 automated tests pass.
+
+## 0.12.5 (2026-12-05) - beta
+
+The first beta. No change to how designs or jobs work.
+
+- **License:** BurnCraft is free to use under the PolyForm Shield 1.0.0 license, with additional terms (LICENSE file, installed with the program). Help > Licence says so.
+- **Third-party notices:** the licenses of every open-source library BurnCraft is built with are installed as THIRD-PARTY-NOTICES.txt.
+- **Help > About** no longer refers to internal test plans.
+- **Privacy:** BurnCraft.exe no longer contains the folder names of the computer it was built on.
+
+## 0.12.4 (2026-12-04) - alpha
+
+Fixes from using every 0.10 to 0.12 feature by hand with the mouse in the installed 0.12.3 (practice laser, jobs at true Phecda speed):
+
+- **Text:** typing into a new text piece added your words after the starting word "Text" ("TextHELLO"). Now, when the text window opens, all of its words are picked, so typing replaces them; click in the box to keep them and add to them.
+- **Save and export windows:** typing a full path (like C:\...\name.dxf) in the Name box made Save seem to do nothing, because the warning opened behind the window. The warning, with how to fix it, now shows inside the save window.
+
+## 0.12.3 (2026-12-04)
+
+- **Setup:** when updating, the question left out the new version number ("Update BurnCraft from 0.12.1 to"), and the older-version warning did the same. Both now show it, and building the installer now stops if this mistake comes back.
+
+## 0.12.2 (2026-12-04)
+
+Fixes from trying the new features by hand in the installed program:
+
+- **Stencil Bridges:** an O drawn as two separate circles got no bridge when other letters were selected with it. Shapes that sit inside one another are now bridged together; shapes that do not touch are never joined.
+- **Makers:** each new box, hinge, comb or puzzle was placed on top of what was already on the bed. New pieces now go in the nearest clear spot.
+- **Save and export windows:** the warning about characters a file name cannot contain now says how to fix it.
+
+## 0.12.1 (2026-12-03)
+
+Fixes from a careful review of the 0.12.0 code:
+
+- **PDF import:** a drawing with a very large number of lines could take minutes to read; it now takes seconds. A file that draws one huge part many times is stopped at a sensible limit instead of using up memory.
+- **Import Check-up:** with "Check imported drawings for problems" turned off, importing a PDF ran the full check anyway. Now only the notes about what was left out are shown.
+- **Stencil Bridges:** an O drawn as two separate circles was wrongly told it needs no bridges. The selected shapes are now checked together and become one bridged shape.
+- **Kerf Test Comb:** the remembered label layer is checked against the layers that exist.
+## 0.12.0 (2026-12-03)
+
+New tools.
+
+- **The tool column scrolls** when it is taller than the window (mouse wheel over it), and **Sketch Tools** is its own toolbar you can hide (Window > Toolbars).
+- **Import Check-up** (Tools, and by itself after each import): finds lines burned twice, outlines broken into pieces, shapes that nearly close, specks, far too many points, a size that cannot be right, and fonts this PC does not have, with a fix button for each. Turn the automatic check off in Settings.
+- **Sketch round 2** (Sketch Tools toolbar and the Sketch window):
+  - Round Corner and Cut Corner;
+  - Trim and Extend;
+  - Mirror (the copy stays a mirror image);
+  - grid and ring copies;
+  - construction lines, which are dashed and never burn.
+- **PDF and Illustrator (.ai) import** (File > Import): the lines and shapes on page 1, on layers by colour. The Check-up says what was left out (other pages, text that is not outlines, pictures) and how to fix it.
+- **DXF export keeps true arcs:** circles, rounded rectangles and sketch arcs come out as real arcs in CAD programs.
+- **BurnCraft Single Line font** (first in the font list): each letter is one stroke, for fast, clean engraving. Use it on a Line layer.
+- **Makers** (Tools > Makers, and the new Makers button on the drawing toolbar). Each Make is one Undo step:
+  - **Box Maker:** finger-joint boxes from inside or outside sizes, thickness and kerf, with or without a lid.
+  - **Living Hinge:** fills the selected shape or makes a rectangle.
+  - **Jigsaw Puzzle:** change the pattern number for a different puzzle.
+  - **Kerf Test Comb** (also in Laser Tools): slots of slightly different widths with labels on another layer, to find a snug press fit.
+  - **Stencil Bridges** (Modifiers toolbar): keeps the middles of letters like O, A and B attached.
+- Fixed: seven commands were listed twice in Edit Hotkeys.
+## 0.11.0 (2026-12-03)
+
+- **Join Points and Un-snap Point are now buttons** on the drawing toolbar, next to Edit Sketch, and in Tools > Sketch. You no longer need to know the J and U keys. The buttons are greyed out until they can be used; hover over one to see what to pick.
+- Greyed-out toolbar buttons are now announced by screen readers, with their name and help, like every other button.
+
+## 0.10.0 (2026-12-03)
+
+New: sketches. A sketch is a drawing made of lines, arcs and smooth curves whose points can be joined, pulled apart, and held by rules and measurements. It burns like any other shape. Find everything under Tools > Sketch, and on the drawing toolbar.
+
+- **Fit-Point Spline:** click points and a smooth curve passes through every one. Click the first point to close it; double-click or press Enter to finish; Backspace takes back a point.
+- **3-Point Arc:** click where the arc starts, where it ends, then a point it passes through.
+- **Sketch Lines:** click point after point for joined lines. Click an existing sketch point to join to it, or a line or arc to keep the new point on it.
+- **Edit Sketch:** drag points or whole pieces and the rules keep holding. Drop one end on another to snap them together. **J** joins picked points, **U** un-snaps a joint so the pieces can be pulled apart, and "Join ends closer than" closes the small gaps that imported drawings often have. Double-click a line or curve to add a point. **Del** deletes.
+- **Rules:** Level, Upright, Parallel, Right angle, Equal, Smooth join, Point on, and Fix.
+- **Dimensions:** Length, Across, Up, Radius and Angle. Type a number or a sum (for example `width / 2 + 3`, with mm, cm or in).
+- **Sketch Parameters:** named values such as `width = 80`. Change one and every dimension that uses it follows.
+- **Convert to Sketch:** turns any shape, including an imported SVG, into lines, arcs and smooth curves within 0.02 mm, so it can be edited the same way.
+- A rule that can't be met together with the others is refused, nothing changes, and the message says how to fix it.
+- Sketches save in project files and export to SVG as exact curves.
+- Edit Nodes on a sketch opens Edit Sketch, so the sketch isn't flattened into plain lines.
+- 16 new automated tests. Four of them click the new tools on the drawn screen as a person would.
+## 0.9.5 (2026-12-03)
+
+One fix; nothing new to learn.
+
+- **The practice laser runs at true laser speed.** It used to run one move, then wait for BurnCraft's next look before starting the next, so long picture jobs took about 2.5 times longer than on the real Phecda. It now takes up to 15 moves ahead and runs them back to back, as the Phecda's controller does, so its times and progress match the real laser. Pause still stops it where it is.
+- **Tested for memory leaks at real speed:** an 823,549-line picture engrave ran for 99.5 minutes on the practice laser through the whole program, then 10 minutes idle. Memory ended lower than it started (80 MB at 10 minutes, 67 MB at the end) and Windows handles never changed.
+
+## 0.9.4 (2026-12-03)
+
+Fixes from a deep review of all the code; nothing new to learn.
+
+**Safety and the laser**
+- **Shapes never burn hotter than set:** Split onto Plates and the shape tools (weld, boolean, cut, offset, close, join, optimize, smooth, convert to bitmap, text on path) used to reset a shape's Power Scale to 100%. They now keep it (the lowest one when shapes are combined), and Cut Order Priority too.
+- **Rotary jobs keep their speed along the material:** each move gets the speed that gives the layer's speed on the surface, and a layer too fast for the rotary is refused with the speed to use. The job checker now also catches any burn slower than its layer.
+- **M5 (laser off) is never blocked** after the 100% value ($30) is lowered.
+- **Console and macros** cannot send lines while a job runs (they would have mixed into its end). A setting written by hand is read back, and a moved zero point (G92, G10, G54 to G59) must be reported again before a job may start. After a laser restart, lines still waiting are dropped.
+- **Run G-code** files now run like jobs (progress, finish position, STOP). Files that jog, change settings, move the zero point (G92, G10, G55 to G59) or use inverse-time speeds (G93) are refused with the fix. Arcs (G2, G3) and inches (G20) are followed exactly, so the bed check sees where the laser really goes.
+- **The finish move** happens only after a real burn finishes, not after a jog or console line.
+- **Machine Settings** never writes the protected $30, $31 and $32 (a loaded settings file could hold them).
+- **Device files** edited by hand or damaged cannot bring in an air code, rotary axis or size the windows never allow (an air code of 3 would be "laser on").
+- **Frames trace what the job burns:** the rubber-band frame now follows Print and Cut alignment and rotary mirroring; both frames leave out layers with Output off.
+
+**Design**
+- **Lock** now stops every tool changing a shape, including the node editor, Trim, Add Tabs, Warp, Mask and Bake. Trim and Add Tabs never change shapes on hidden layers.
+- **Text size** no longer changes with the SVG 72-DPI import setting.
+- **Undo** keeps at most about 600 MB of earlier designs, so a huge trace cannot run the computer out of memory.
+
+**Files**
+- A DXF with blocks inside blocks, or an arc with a huge angle, no longer makes BurnCraft hang; "inf" and "NaN" numbers count as 0.
+- An STL with many big overlapping triangles is outlined quickly.
+- Auto-save also runs when the page on screen is empty but other pages hold work.
+
+**Messages**
+- About 45 more error messages say how to fix the problem.
+
+## 0.9.3 (2026-12-02)
+
+Fixes found by testing every on/off switch on screen; nothing new to learn.
+
+- **Every tick box is now tested** by clicking it on the drawn screen and checking what it does (about 60 switches, 18 new tests), including the Start window's safety ticks: START BURNING stays greyed out until every one is ticked.
+- **Console > Show all** now shows the laser's routine "ok" and status replies (newest first, in a short list of their own so they never push warnings out of the log). Before, there was nothing for it to show.
+- **Tool trays > Fill holes:** unticked, holes in a tool (such as the eye of a ring spanner) now stay as islands in the pocket, made smaller by the clearance. Before, the tick changed nothing.
+- **Offset and the arrays > Select Results:** unticked, the shapes you had selected stay selected (before, the new shapes were selected anyway). With Offset's "Delete the original shapes", Select Results and Group Results now always pick the new outlines.
+- **Nesting:** Lock Inner Objects and Multipage are greyed out in Quick Nest, which cannot do them, with a note saying so.
+
+## 0.9.2 (2026-12-02)
+
+- **Windows stays awake during jobs:** while a job runs (or the laser may be on), BurnCraft asks Windows not to sleep, and lets it sleep again when the job ends or is stopped. This uses the small open-source keepawake library (MIT; one Windows call, checked before use). The Start window's sleep note is now a reminder only (closing a laptop lid or pressing Sleep can still stop a job) and no longer needs a tick.
+- The project is now kept in git (version history), so every change can be seen and undone.
+- 0.9.1 was built but never handed out; its changes are below and are all in 0.9.2.
+
+## 0.9.1 (2026-12-02)
+
+Fixes and checks for a fresh laser computer; nothing new to learn.
+
+- **Windows sleep:** the Start window now warns, with the fix, when Windows is set to sleep (sleep would stop the USB link mid-job), and asks you to confirm before starting. Real laser only.
+- **Starts on any Windows PC:** BurnCraft.exe no longer needs Microsoft's Visual C++ runtime (VCRUNTIME140.dll) to be installed.
+- **Large designs are much faster to check:** a design with 2,400 shapes now takes 1.8 s instead of 31 s. The job checker gives exactly the same answers (a new test compares them).
+- **Installer:** says which version it installs, says "Update from x to y", and warns before replacing a newer version with an older one. The uninstaller now only ever removes BurnCraft's own program folder.
+- **Projects:** each project records the BurnCraft version that saved it. A project from a newer version is refused by name, with the fix, instead of being called damaged.
+- **Find my laser:** when no USB device is found, it explains the CH340 USB driver most Phecda boards need.
+- **Web Tools:** only https addresses are opened, as the message always said.
+- **Save As Template:** names Windows cannot use as a file name (such as CON or NUL) are refused before saving.
+- **New tests:** very large jobs (823,548 lines) sent to the practice laser with every line checked on arrival; template save and open; recent files; File List; web addresses; the project version stamp. Stage 11 checklist: new step 0 (installing, the "unknown publisher" warning, sleep and the USB driver).
+
+## 0.9.0 (2026-12-02)
+
+The first numbered version. Every feature is built and checked on the practice laser; the real laser is unlocked for the Stage 11 checks, which are still to do.
+
+- Checked on the practice laser: 118 checks, each sending a job through the real sending code and checking what the laser received (`docs/OUTPUT-CHECKLIST.md`), including sub-layers, per-shape priority and power scale, tab cut power, picture scan angle, flood fill, ramped edges, device start and end scripts, Z and rotary jogging and the rotary test roll.
+- Standard starting values: circular array 8 copies; copy along path 4 copies without rotation; offset 5 mm; resize slots old size 2 mm; trace speck size 2 and optimize 0.2; text welded; the laser returns to 0,0 after a job.
+- Fixes found by reviewing common laser-program bugs: inch position reports from the laser, stray "ok" replies, a warning when the laser stops answering, Auto-Join now closes loops, DXF files with blank lines after the end load, a comma works as the decimal mark, and the Select commands skip hidden and locked shapes.
+- Help > About shows the version, and no longer says the real laser is locked.
+
+## Before 0.9.0
+
+Builds up to 2026-12-02 all said 0.1.0. What each of them changed is in the log at the end of `PLAN.md`.

@@ -1,0 +1,9 @@
+[package]
+name = "burncraft-job"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+burncraft-core = { path = "../burncraft-core" }
+geo = "0.34.0"

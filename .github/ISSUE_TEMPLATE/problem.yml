@@ -1,0 +1,41 @@
+name: Report a problem
+description: Something in BurnCraft does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. If the laser did something unsafe (did not stop, burned outside the design, fired when it should not), say so in the first line.
+  - type: input
+    id: version
+    attributes:
+      label: BurnCraft version
+      description: Shown in the title bar and in Help > About.
+      placeholder: "0.19.0"
+    validations:
+      required: true
+  - type: input
+    id: laser
+    attributes:
+      label: Laser
+      description: Make and model, or "practice laser".
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, step by step, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Support file, pictures or project
+      description: In BurnCraft, Help > Troubleshooting > Make a Support File. Drag it here, with a screenshot or the project if it helps. Check it first; it holds your settings and the laser's messages, nothing else.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety
+      options:
+        - label: The laser did something unsafe

@@ -1,0 +1,8 @@
+[package]
+name = "burncraft-core"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+# Deliberately no dependencies: everything that decides what the laser does is our own code.
+[dependencies]

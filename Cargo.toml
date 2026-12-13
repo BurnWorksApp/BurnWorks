@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/burncraft-core", "crates/burncraft-job", "crates/burncraft-stop", "crates/burncraft-app"]
+
+[workspace.package]
+version = "0.20.1"
+edition = "2021"
+
+# The stage of this build: alpha (builds up to 0.12.4), beta (0.x builds being tested), or release (1.0.0 and later).
+# The installer's name says it: BurnCraft-Setup-<version>-<channel>.exe (no suffix for release).
+[workspace.metadata.burncraft]
+channel = "beta"
+
+[profile.release]
+overflow-checks = true

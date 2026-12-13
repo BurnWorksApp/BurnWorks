@@ -1,0 +1,87 @@
+# Features
+
+Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft to see what it does; press F1 for its help.
+
+## Safety
+
+- A big red **STOP** on every screen whenever the laser may be on, and **F9** stops it from any program
+- After a STOP nothing burns until you clear it; Resume and Start are refused until then
+- Power is never sent above 100%, and every job is checked against your design before it is sent
+- Nothing burns until BurnCraft has read the laser's own bed size, top speed and 100% power value
+- The Start window shows the time a job takes and asks you to confirm the safety checks
+- Laser-mode check (`$32`), protected safety settings, and Windows kept awake during jobs
+- **Continue after STOP**: carry on a stopped job from a little before where it stopped, with Align to check the material has not moved
+- A built-in **practice laser** for trying everything with no hardware
+
+## Connecting
+
+- Find my laser lists the USB devices; Connect picks the only one by itself
+- Saved device profiles with their own settings, a default device, export and import
+- Machine Settings: read and change the controller's settings
+- Console for sending your own commands through the safety gate, and macros
+- Next-step hints that walk a new user through connecting and a first job
+
+## Drawing and editing
+
+- Lines, rectangles, ellipses, polygons, stars, curves and text
+- **Sketches**: lines, arcs and curves held by rules and measurements
+- Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
+- Arrays: grid, circular, and copies along a path
+- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes
+- Bar codes and QR codes, variable text (serial numbers, dates, CSV)
+- Warp and deform, text on a path, tabs, finger notches
+- Undo history, snapping to the grid and to other shapes
+
+## Files
+
+- Open and save BurnCraft projects (`.bcraft`), with notes and pages
+- Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
+- Export SVG, DXF and G-code; print your design
+- A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
+- Bundles: a design with its materials and macros in one file
+- Auto-saved copies
+
+## Layers and cut settings
+
+- A colour per layer, each with its own mode, speed, power and passes
+- Modes: Line (cut or score), Fill (engrave), Outline fill, Picture
+- Fill interval, angle, cross-hatch, overscan, flood fill and bi-directional fill
+- Kerf offset, perforation, tabs, overcut, lead-in and lead-out
+- Sub-layers, per-shape order and power, Z offset and Z step per pass
+- Tool layers for guides and notes that never burn
+
+## Pictures
+
+- 11 picture modes (dithering), with brightness, contrast and gamma
+- Minimum and maximum power, threshold, negative, scan angle and dot width
+- Trace a picture into lines, crop and mask
+
+## Running jobs
+
+- Preview every move in order, with the time it will take
+- Frame with the laser off, or at very low power, once or continuously, at a speed you set
+- Start from absolute position, the head's current position or a saved origin
+- Optimisation: inner shapes first, shorter travel
+- Material test, interval test and focus test grids, and a Material Library of settings that worked
+- Time estimates that learn from your laser
+- Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups
+- Camera overlay and Print and Cut with two printed marks
+- A tune played by the laser's motors when a job finishes (optional)
+
+## Tool trays and foam inserts
+
+- **Outline objects from a photo**: photograph your tools and get true-size outlines with clearance
+- Size from printed marks, a coin, four corners, two points, or the insert you already cut
+- Finger notches, and splitting a design bigger than the bed onto plates
+- An Art Library for your saved shapes
+
+## Your layout
+
+- Panels and toolbars you can move to any edge, layout presets, light and dark themes
+- Your own keyboard shortcuts
+- Millimetres or inches
+
+## Privacy
+
+- BurnCraft never connects to the internet and collects no usage data
+- The GitHub links in the Help menu only open pages in your own web browser
