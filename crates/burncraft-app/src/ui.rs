@@ -1686,7 +1686,7 @@ impl App {
     fn open_web(&mut self, url: &str) {
         let ok = web_ok(url);
         if !ok { self.message = Some("That web address does not look right.\nHow to fix it: it must start with https:// and have no spaces or quotes (Web Tools > Manage User Tools to correct it).".into()); return; }
-        // Opens your own web browser; BurnCraft itself never goes online.
+        // Opens the page in your own web browser.
         #[cfg(not(test))]
         if let Err(e) = std::process::Command::new("explorer.exe").arg(url).spawn() { self.message = Some(format!("Could not open your web browser: {e}")); }
     }
@@ -1899,7 +1899,7 @@ impl App {
                     go = ui.button("OK").clicked();
                 }
                 _ => {
-                    ui.label("Your own web pages for the My Laser Tools menu. They open in your web browser; BurnCraft itself never goes online.");
+                    ui.label("Your own web pages for the My Laser Tools menu. They open in your web browser.");
                     let mut gone = None;
                     for (i, (nm, u)) in tools.iter().enumerate() { ui.horizontal(|ui| { if ui.button("Open").clicked() { web = Some(u.clone()); } if ui.button("Remove").clicked() { gone = Some(i); } ui.label(nm).on_hover_text(u); }); }
                     if let Some(i) = gone { tools.remove(i); save_tools = true; }
@@ -2834,7 +2834,7 @@ fn grbl_name(k: u32) -> &'static str {
 
 const SHAPES: [Act; 8] = [Act::ToolRect, Act::ToolEllipse, Act::ToolTriangle, Act::ToolPentagon, Act::ToolPolygon, Act::ToolOctagon, Act::ToolStar, Act::ToolDualStar];
 const DOCKS: [Act; 4] = [Act::DockLeft, Act::DockRight, Act::DockUp, Act::DockDown];
-const LICENCE: &str = "BurnCraft is free to use under the PolyForm Shield 1.0.0 license (no license key, trial or activation), with the additional terms in the LICENSE file in BurnCraft's program folder.\n\nIt is built with open-source parts that keep their own licenses (MIT, Apache-2.0, BSD and similar): egui and eframe for the window, serialport for USB, usvg for SVG files, image for pictures, serde for project files, and geo for shape offsetting. Their notices are in THIRD-PARTY-NOTICES.txt in the same folder.";
+const LICENCE: &str = "BurnCraft is free to use under the PolyForm Shield 1.0.0 license, with the additional terms in the LICENSE file in BurnCraft's program folder.\n\nIt is built with open-source parts that keep their own licenses (MIT, Apache-2.0, BSD and similar): egui and eframe for the window, serialport for USB, usvg for SVG files, image for pictures, serde for project files, and geo for shape offsetting. Their notices are in THIRD-PARTY-NOTICES.txt in the same folder.";
 #[allow(dead_code)] // kept as the readable list of the original keys
 const SHORTCUTS: &str = "STOP: F9 at any time, or Esc while the laser is running.\n\nFiles: Ctrl+N new, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as, Ctrl+I import, Alt+X export, Ctrl+P print, Ctrl+Q exit\nEditing: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+X/C/V cut, copy, paste, Alt+V paste in place, Ctrl+D duplicate, Del delete, Ctrl+A select all, Ctrl+Shift+I invert\nTools: Ctrl+L lines, Ctrl+R rectangle, Ctrl+E ellipse, Ctrl+T text, Ctrl+` edit nodes, Ctrl+K trim, Ctrl+Tab tabs, Alt+M measure, Alt+L position laser, Alt+O offset, Ctrl+W weld, Ctrl+B boolean assistant\nArrange: Ctrl+G group, Ctrl+U ungroup, Ctrl+Shift+H / V flip, . and , rotate 90, Alt+arrows align, Alt+Home centres, PgUp/PgDn draw order, Ctrl+Shift+N nesting\nView: Ctrl+= zoom in, Ctrl+- zoom out, Ctrl+0 fit the page, Ctrl+Shift+A zoom to selection, F12 side panels, Alt+P preview\nLaser: Alt+S start, Alt+R frame, Alt+Shift+R rubber-band frame, Ctrl+H home, Pause pauses\nArrow keys nudge 1 mm (Shift: 10 mm). Mouse wheel zooms; right or middle drag pans.\n\nEdit Hotkeys (File > Preferences) lists every command and its key.";
 /// BurnCraft's version (from Cargo.toml): shown in the title bar, About, support data, the program's file
@@ -2842,7 +2842,7 @@ const SHORTCUTS: &str = "STOP: F9 at any time, or Esc while the laser is running
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// BurnCraft's home on GitHub: questions, feature requests, problem reports and new versions (opened in your own browser).
 pub const GITHUB: &str = "https://github.com/burncraftapp/BurnCraft";
-fn about_text() -> String { format!("BurnCraft {VERSION}\nA laser design and control program for GRBL lasers.\n\nBurnCraft never connects to the internet and collects no usage data. The GitHub items in the Help menu only open pages in your own web browser.\n\nNot tested with every laser: try each new job at low power first.\n\nFree to use under the PolyForm Shield 1.0.0 license: there is no license key, trial or activation.\n\nHome page, questions and new versions: {GITHUB}") }
+fn about_text() -> String { format!("BurnCraft {VERSION}\nA laser design and control program for GRBL lasers.\n\nNot tested with every laser: try each new job at low power first.\n\nFree to use under the PolyForm Shield 1.0.0 license.\n\nHome page, questions and new versions: {GITHUB}") }
 
 fn mode_name(m: Mode) -> &'static str { match m { Mode::Line => "Line", Mode::Fill => "Fill", Mode::OffsetFill => "Outline fill", Mode::Image => "Picture" } }
 fn explain(e: &MakeError) -> String {

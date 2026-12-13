@@ -27,7 +27,7 @@ Easier connecting, next-step hints, and help on GitHub
 - Connect to real laser finds the laser by itself when only one USB device is plugged in, and says what to do when it cannot
 - Manage Devices: Use and connect loads your laser's settings and connects in one press; Find my laser has a Connect button next to each port
 - New next-step hints: an orange box with an arrow points at what to do next, from connecting to your first job. Hide for now, or Don't show these again; Help > Show Next-Step Hints brings them back
-- Help menu regrouped: Ask a Question, Request a Feature, Report a Problem and Get the Newest Version open BurnCraft's GitHub pages in your browser (BurnCraft itself still never goes online)
+- Help menu regrouped: Ask a Question, Request a Feature, Report a Problem and Get the Newest Version open BurnCraft's GitHub pages in your browser
 - Help > Troubleshooting holds the debug log, Show Shape Points, Performance and Make a Support File
 - Removed menu items that did nothing or repeated others, and renamed the web links menu to My Web Links
 

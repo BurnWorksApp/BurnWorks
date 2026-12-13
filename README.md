@@ -2,7 +2,7 @@
 
 A free laser design and control program for Windows, for GRBL diode lasers.
 
-Draw or import a design, set power and speed per layer, frame it, and burn it, all in one program. BurnCraft never connects to the internet and collects no usage data.
+Draw or import a design, set power and speed per layer, frame it, and burn it, all in one program.
 
 > **BurnCraft is in beta.** It has been tested on the practice laser built into it and on real GRBL 1.1 diode lasers, but not on every laser. Try every new job at low power on scrap first.
 
@@ -68,4 +68,4 @@ The program is `target\release\BurnCraft.exe`.
 
 ## License
 
-BurnCraft is free to use under the [PolyForm Shield 1.0.0](LICENSE) license: there is no license key, trial or activation. The open-source parts it is built with keep their own licenses; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+BurnCraft is free to use under the [PolyForm Shield 1.0.0](LICENSE) license. The open-source parts it is built with keep their own licenses; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

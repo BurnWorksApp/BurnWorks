@@ -13,7 +13,7 @@ pub const GUIDE: &[(&str, &str)] = &[
     ("Job tools", "Preview shows the job move by move with a time estimate. The Start window shows the estimated time and when it will be done; while a job runs, the status bar, the window title and the box under STOP show how far it is, the time left and the finish time (pauses are not counted). After each finished job on the real laser, BurnCraft learns how long jobs really take and corrects future estimates. Material Test burns a grid of squares straight from its own window (presets for cutting and engraving, with Preview, Frame, Start and Save G-code there); Interval Test does the same for line spacing (fill interval); Focus Test makes a test design. The Material Library keeps settings that worked. Macros send your own commands through the safety gate."),
     ("Camera and Print and Cut", "Cameras / Overlays: import a photo of the bed, click four known points, and it appears under your design. Print and Cut lines a job up with two printed target marks."),
     ("Rotary and Z", "Rotary Setup (Laser Tools) for chuck or roller rotaries, with Test Roll. Device Settings switches on a motorised Z; each layer can then have its own Z height. Taper Warp is for cups that narrow."),
-    ("Files", "Projects are .bcraft files (design, layers, pages, notes). Import SVG, DXF and pictures; export SVG, DXF and G-code. Bundles carry a design with its materials and macros. Nothing is ever sent over the internet."),
+    ("Files", "Projects are .bcraft files (design, layers, pages, notes). Import SVG, DXF and pictures; export SVG, DXF and G-code. Bundles carry a design with its materials and macros."),
 ];
 
 #[cfg(test)]

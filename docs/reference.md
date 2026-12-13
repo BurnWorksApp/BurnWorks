@@ -51,4 +51,4 @@ Rotary Setup (Laser Tools) for chuck or roller rotaries, with Test Roll. Device 
 
 ## Files
 
-Projects are .bcraft files (design, layers, pages, notes). Import SVG, DXF and pictures; export SVG, DXF and G-code. Bundles carry a design with its materials and macros. Nothing is ever sent over the internet.
+Projects are .bcraft files (design, layers, pages, notes). Import SVG, DXF and pictures; export SVG, DXF and G-code. Bundles carry a design with its materials and macros.

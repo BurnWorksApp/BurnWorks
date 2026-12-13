@@ -81,7 +81,3 @@ Everything BurnCraft can do, grouped by job. Hover over any button in BurnCraft 
 - Your own keyboard shortcuts
 - Millimetres or inches
 
-## Privacy
-
-- BurnCraft never connects to the internet and collects no usage data
-- The GitHub links in the Help menu only open pages in your own web browser

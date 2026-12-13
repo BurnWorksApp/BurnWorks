@@ -1,4 +1,4 @@
-# BurnCraft installer (runs from BurnCraft-Setup.exe). Installs for this Windows user only; no administrator needed.
+﻿# BurnCraft installer (runs from BurnCraft-Setup.exe). Installs for this Windows user only; no administrator needed.
 # -Test installs into a temporary folder without shortcuts, registry entries or messages (used to check the installer).
 param([switch]$Test, [string]$Target = "")
 $ErrorActionPreference = "Stop"
@@ -49,7 +49,7 @@ try {
     $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BurnCraft"
     $prev = Get-ItemProperty $key -ErrorAction SilentlyContinue
     $was = { param($n) if ($prev -and $null -ne $prev.$n) { [int]$prev.$n -eq 1 } else { $true } }
-    $pick = if ($Test) { @{ Menu = $true; Desk = $true; Run = $false } } else { Choose "$what`n`nIt goes in: $dst`nIt opens .bcraft project files. Nothing is sent over the internet." $icon (& $was "BurnCraftStartMenu") (& $was "BurnCraftDesktop") }
+    $pick = if ($Test) { @{ Menu = $true; Desk = $true; Run = $false } } else { Choose "$what`n`nIt goes in: $dst`nIt opens .bcraft project files." $icon (& $was "BurnCraftStartMenu") (& $was "BurnCraftDesktop") }
     if (-not $pick) { exit 0 }
     New-Item -ItemType Directory -Force $dst | Out-Null
     foreach ($f in "BurnCraft.exe", "uninstall.ps1", "burncraft.ico", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.txt") {
