@@ -30,6 +30,8 @@ mod job_tools;
 mod panels;
 #[path = "coach.rs"]
 mod coach;
+#[path = "update.rs"]
+mod update;
 #[path = "device.rs"]
 mod device;
 #[path = "camera.rs"]
@@ -339,6 +341,7 @@ pub struct App {
     tune_test: bool,
     /// Next-step hints hidden until BurnCraft starts again (Hide for now).
     coach_hidden: bool,
+    update: update::Update,
     homed: bool,
     /// Where things are on screen this frame (for Show me), and the button under the mouse (for F1).
     spots: Vec<(help::Spot, Rect)>,
@@ -378,7 +381,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(),
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(),
         };
         a.apply_prefs();
         a.tstyle.welded = true;
@@ -404,8 +407,15 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
         self.keys_stop(ctx);
         self.keep_stop_on_screen(ctx);
-        if ctx.input(|i| i.viewport().close_requested()) && !self.quit && self.ed.changed { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.ask = Some(After::Quit); }
-        if self.quit || (ctx.input(|i| i.viewport().close_requested()) && !self.ed.changed) { self.autosave_clear(); }
+        self.update_tick();
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        // Never closes while the laser may be on (also when Setup asks BurnCraft to close for an update).
+        if (closing || self.quit) && self.snap().may_be_on {
+            if closing { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); }
+            self.quit = false;
+            self.message = Some("BurnCraft will not close while the laser may be on.\nHow to fix it: let the job finish (or press STOP), then close BurnCraft again.".into());
+        } else if closing && !self.quit && self.ed.changed { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.ask = Some(After::Quit); }
+        else if self.quit || closing { self.autosave_clear(); }
         if self.quit { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
         ctx.request_repaint_after(std::time::Duration::from_millis(50)); }
     fn ui(&mut self, ui: &mut egui::Ui, _f: &mut eframe::Frame) { self.draw(ui); }
@@ -510,6 +520,7 @@ impl App {
         self.notice_window(&ctx, &snap);
         self.draw_spots(&ctx);
         self.draw_hint(&ctx, &snap);
+        self.update_window(&ctx, snap.may_be_on);
         self.stop_button(&ctx);
     }
 
@@ -2750,7 +2761,7 @@ pub fn multi_trace(dir: &FsPath, s: &TraceSettings) -> (usize, usize) {
 
 fn tools_file() -> Option<PathBuf> { std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("BurnCraftv2").join("webtools.txt")) }
 /// A web address BurnCraft will hand to your browser: https only, no spaces, quotes or control characters.
-fn web_ok(url: &str) -> bool { url.starts_with("https://") && url.len() > 10 && url.len() < 2000 && !url.chars().any(|c| c.is_whitespace() || c.is_control() || "\"<>|^`{}".contains(c)) }
+pub(crate) fn web_ok(url: &str) -> bool { url.starts_with("https://") && url.len() > 10 && url.len() < 2000 && !url.chars().any(|c| c.is_whitespace() || c.is_control() || "\"<>|^`{}".contains(c)) }
 /// A template name Windows can save as a file: not empty, none of \ / : * ? " < > |, not a reserved device name,
 /// not only dots, at most 100 characters.
 fn template_name_ok(n: &str) -> bool {

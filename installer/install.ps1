@@ -30,9 +30,18 @@ function Choose($text, $icon, [bool]$menu, [bool]$desk) {
 $src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dst = if ($Target) { $Target } else { Join-Path $env:LOCALAPPDATA "Programs\BurnCraft" }
 try {
-    if (-not $Test -and (Get-Process -Name BurnCraft -ErrorAction SilentlyContinue)) {
-        Say "BurnCraft is running. Please close it (save your work first), then run Setup again." "OK" "Warning" | Out-Null
-        exit 1
+    # BurnCraft open: offer to close it. BurnCraft asks to save unsaved work itself, and refuses to close while the
+    # laser may be on; Setup waits for it and never forces it closed.
+    while (-not $Test -and ($running = @(Get-Process -Name BurnCraft -ErrorAction SilentlyContinue))) {
+        $ans = Say "BurnCraft is open.`n`nSetup will close it for you. If you have unsaved work, BurnCraft asks whether to save it first.`n`nIf the laser is running a job, let it finish first: BurnCraft will not close during a job.`n`nClose BurnCraft and continue?" "OKCancel" "Question"
+        if ("$ans" -ne "OK") { exit 1 }
+        foreach ($p in $running) { [void]$p.CloseMainWindow() }
+        $until = (Get-Date).AddMinutes(3)
+        while ((Get-Process -Name BurnCraft -ErrorAction SilentlyContinue) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }
+        if (Get-Process -Name BurnCraft -ErrorAction SilentlyContinue) {
+            $again = Say "BurnCraft is still open (it may be waiting for you to save, or a job is running).`n`nHow to fix it: switch to BurnCraft, answer its question or let the job finish, then press Retry." "RetryCancel" "Warning"
+            if ("$again" -ne "Retry") { exit 1 }
+        }
     }
     $newVer = (Get-Item (Join-Path $src "BurnCraft.exe")).VersionInfo.ProductVersion
     $oldVer = if ($Test) { "" } else { (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BurnCraft" -ErrorAction SilentlyContinue).DisplayVersion }

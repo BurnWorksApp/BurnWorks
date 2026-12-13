@@ -12,6 +12,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.21.0 (2026-12-13) - beta
+
+Updates made easy
+
+- Help > Update BurnCraft checks GitHub for a newer version and offers the download
+- When BurnCraft starts and the computer is on the internet, it quietly checks for a new version and asks if you want it (Settings > Updates turns this off; Skip this version is offered)
+- Setup closes BurnCraft for you when it is open, after BurnCraft asks whether to save your work, then carries on installing
+- BurnCraft will not close while the laser may be on
+
 ## 0.20.1 (2026-12-13) - beta
 
 Menu items and drawer outlines back

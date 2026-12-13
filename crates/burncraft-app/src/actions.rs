@@ -106,7 +106,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         About => ("About BurnCraft", "", 0), Licence => ("Licence and Third-Party Notices", "", 0), AskQuestion => ("Support AskQuestion", "", 99), RequestFeature => ("Submit Feature Request", "", 99),
         ReportProblem => ("Report a Problem (GitHub)", "", 0), GettingStarted => ("Getting Started", "", 0), QuickHelp => ("Help for the Button Under the Mouse", "F1", 0), ShowTips => ("Tips", "", 0), OnlineDocs => ("Documentation", "", 0), PdfDocs => ("Printable Documentation", "", 0),
         ImportHelp => ("Bringing In Designs from Other Programs", "", 0), SupportData => ("Make a Support File...", "", 0),
-        CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Get the Newest Version (GitHub)", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
+        CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Update BurnCraft...", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
         ShowPoints => ("Show Shape Points", "", 0), Performance => ("Performance", "", 0), NextStepHints => ("Show Next-Step Hints", "", 0),
         Start => ("Start", "Alt+S", 0), Pause => ("Pause", "Pause", 0), Resume => ("Resume", "", 0), Stop => ("Stop", "F9", 0), Frame => ("Frame", "Alt+R", 0), FrameRubber => ("Frame (rubber band)", "Alt+Shift+R", 0),
         RunGcode => ("Run G-code...", "", 0), Home => ("Home", "Ctrl+H", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
@@ -372,7 +372,7 @@ impl App {
             SupportData => self.browse(Do::Support, None),
             AskQuestion => self.open_web(&format!("{GITHUB}/discussions")), RequestFeature => self.open_web(&format!("{GITHUB}/issues/new?template=feature_request.yml")),
             ReportProblem => { self.open_web(&format!("{GITHUB}/issues/new?template=problem.yml")); self.message = Some("Your web browser opens the problem report page on GitHub.\n\nTip: Help > Troubleshooting > Make a Support File saves your settings and the laser messages in one file you can attach to the report.".into()); }
-            NewestVersion => self.open_web(&format!("{GITHUB}/releases/latest")),
+            NewestVersion => self.check_updates(true),
             OnlineDocs => { self.open_help(None); self.help.tab = 1; }
             GettingStarted => { self.open_help(None); self.help.tab = 0; }
             ShowTips => { self.open_help(None); self.help.tab = 2; }
