@@ -4,8 +4,10 @@ BurnWorks runs on Windows 10 and 11 (64-bit).
 
 ## Install
 
-1. Open [the newest release](https://github.com/burnworksapp/BurnWorks/releases/latest) and download `BurnWorks-Setup-<version>.exe` under **Assets**.
-2. Run it.
+No programming or compiling is needed: Setup is a normal Windows installer.
+
+1. **[Download BurnWorks-Setup.exe](https://github.com/BurnWorksApp/BurnWorks/releases/latest/download/BurnWorks-Setup.exe)**. This link always gets the newest version. (Each [release](https://github.com/BurnWorksApp/BurnWorks/releases/latest) also lists it under **Assets**, with its version in the name.)
+2. Open the downloaded file from your **Downloads** folder. If your browser asks whether to keep it, choose **Keep**.
 3. Windows may show **"Windows protected your PC"** or **"Unknown publisher"**. This is because BurnWorks is not signed with a paid certificate. Click **More info**, then **Run anyway**.
    - To check the file is the real one, compare its SHA-256 with the one listed in the release notes. In PowerShell: `Get-FileHash BurnWorks-Setup-<version>.exe`
 4. Choose your shortcuts (Start menu, desktop) and click Install.
@@ -26,7 +28,7 @@ Settings > System > Power > "Make my device sleep after" (plugged in): **Never**
 
 ## Update
 
-Help > **Get the Newest Version** opens the newest release. Download it and run it: Setup sees the version you have and updates it. Your settings, materials and projects are kept.
+Help > **Update BurnWorks** checks for a newer version and installs it. Or download Setup again from the link above and run it: Setup sees the version you have and updates it. Your settings, materials and projects are kept.
 
 ## Uninstall
 

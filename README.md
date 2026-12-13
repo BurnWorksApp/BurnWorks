@@ -4,6 +4,10 @@ A free laser design and control program for Windows, for GRBL diode lasers.
 
 Draw or import a design, set power and speed per layer, frame it, and burn it, all in one program.
 
+## ⬇️ [Download BurnWorks for Windows](https://github.com/BurnWorksApp/BurnWorks/releases/latest/download/BurnWorks-Setup.exe)
+
+**No programming needed.** Click the link above, open the file when it has downloaded, and follow the steps. ([How to install](#download-and-install) · [all versions](../../releases))
+
 > **BurnWorks is in beta.** It has been tested on the practice laser built into it and on real GRBL 1.1 diode lasers, but not on every laser. Try every new job at low power on scrap first.
 
 ## Safety first
@@ -20,9 +24,16 @@ Read the full [safety page](docs/safety.md) before your first job.
 
 ## Download and install
 
-1. Go to [Releases](../../releases/latest) and download `BurnWorks-Setup-<version>.exe`.
-2. Run it. Windows may say "Windows protected your PC" because BurnWorks is not signed with a paid certificate: click **More info**, then **Run anyway**.
-3. Setup asks which shortcuts you want and opens BurnWorks when it finishes.
+You do not need to build or compile anything. Ignore the green **Code** button at the top of this page: it downloads the source code, not the program.
+
+1. **[Download BurnWorks-Setup.exe](https://github.com/BurnWorksApp/BurnWorks/releases/latest/download/BurnWorks-Setup.exe)** (about 8 MB). This link always gets the newest version.
+2. Open the downloaded file (it is in your **Downloads** folder, or click it at the top or bottom of your browser).
+3. Windows may say **"Windows protected your PC"** because BurnWorks is not signed with a paid certificate. Click **More info**, then **Run anyway**. Your browser may also ask whether to keep the file: choose **Keep**.
+4. Setup asks which shortcuts you want and opens BurnWorks when it finishes. You will find it in the Start menu as **BurnWorks**.
+
+To update later, use **Help > Update BurnWorks** inside the program, or download and run Setup again: your settings are kept.
+
+Works on Windows 10 and 11 (64-bit).
 
 To try BurnWorks without a laser, press **Connect to PRACTICE laser** in the Laser panel. It runs jobs at real speed and shows the head moving, but sends nothing to any hardware.
 
@@ -46,7 +57,7 @@ See the full [features list](docs/features.md). The built-in guide (Help > Getti
 
 ## Versions
 
-Every version is a [release](../../releases) with its installer, and [CHANGELOG.md](CHANGELOG.md) says what changed in each one. In BurnWorks, Help > Get the Newest Version opens the newest release.
+Every version is a [release](../../releases) with its installer, and [CHANGELOG.md](CHANGELOG.md) says what changed in each one. In BurnWorks, Help > Update BurnWorks checks for a newer version and installs it.
 
 ## Getting help
 
