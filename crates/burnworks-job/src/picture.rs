@@ -267,36 +267,107 @@ pub struct TraceSettings {
     pub tolerance: f64,
     /// Follow the middle of strokes instead of their outline (for handwriting and single-line engraving).
     pub centre_line: bool,
+    /// High pass: 0 off, else the size in pixels of the area each pixel is compared with. Traces what is darker
+    /// than its surroundings, so uneven light or a shaded background matters less.
+    pub high_pass: f64,
+    /// Scale, in percent (25 to 400): the picture is resampled to this size before tracing. Lower is quicker and
+    /// rounder; higher follows small or pixelated pictures more smoothly.
+    pub scale: f64,
+    /// Trace only inside this box, in picture pixels from the top left: [left, top, right, bottom].
+    pub area: Option<[usize; 4]>,
+    /// Keep only the outer edges (no holes or shapes inside other shapes).
+    pub outer_only: bool,
 }
-impl Default for TraceSettings { fn default() -> Self { TraceSettings { threshold: 128, smooth: 1.0, ignore: 2.0, tolerance: 0.2, centre_line: false } } }
+impl Default for TraceSettings { fn default() -> Self { TraceSettings { threshold: 128, smooth: 1.0, ignore: 2.0, tolerance: 0.2, centre_line: false, high_pass: 0.0, scale: 100.0, area: None, outer_only: false } } }
+
+/// The darkness field tracing works on (0 paper to 255 ink, one value per pixel), after the high pass, low pass
+/// (smoothing) and trace area. Ink is where it is above `trace_level`.
+pub fn trace_field(light: &[u8], w: usize, h: usize, s: &TraceSettings) -> Vec<f32> {
+    let mut dark: Vec<f32> = light.iter().map(|&v| 255.0 - v as f32).collect();
+    if s.high_pass > 0.0 {
+        let r = s.high_pass.clamp(1.0, 200.0).round() as usize;
+        let around = blur(&dark, w, h, r);
+        // Darker than the surroundings reads as ink; the same as them reads as half way.
+        for (d, a) in dark.iter_mut().zip(around) { *d = (128.0 + (*d - a) * 2.0).clamp(0.0, 255.0); }
+    }
+    let r = s.smooth.clamp(0.0, 10.0).round() as usize;
+    if r > 0 { dark = blur(&dark, w, h, r); }
+    if let Some([x0, y0, x1, y1]) = s.area {
+        // Outside the box is paper, so outlines close along its edges.
+        for y in 0..h { for x in 0..w { if x < x0 || x >= x1 || y < y0 || y >= y1 { dark[y * w + x] = 0.0; } } }
+    }
+    dark
+}
+/// The darkness above which a pixel of `trace_field` is ink.
+pub fn trace_level(s: &TraceSettings) -> f32 { s.threshold.max(1) as f32 - 0.5 }
+
+/// Resamples a field to `k` times its size (bilinear). Returns it and its new width and height.
+fn resample(f: &[f32], w: usize, h: usize, k: f64) -> (Vec<f32>, usize, usize) {
+    let (nw, nh) = (((w as f64 * k).round() as usize).max(2), ((h as f64 * k).round() as usize).max(2));
+    let at = |x: usize, y: usize| f[y.min(h - 1) * w + x.min(w - 1)];
+    let mut out = Vec::with_capacity(nw * nh);
+    for j in 0..nh {
+        let sy = ((j as f64 + 0.5) / k - 0.5).max(0.0);
+        let (y, ty) = (sy.floor() as usize, (sy - sy.floor()) as f32);
+        for i in 0..nw {
+            let sx = ((i as f64 + 0.5) / k - 0.5).max(0.0);
+            let (x, tx) = (sx.floor() as usize, (sx - sx.floor()) as f32);
+            let top = at(x, y) * (1.0 - tx) + at(x + 1, y) * tx;
+            let bot = at(x, y + 1) * (1.0 - tx) + at(x + 1, y + 1) * tx;
+            out.push(top * (1.0 - ty) + bot * ty);
+        }
+    }
+    (out, nw, nh)
+}
 
 /// Traces a lightness picture (0 black, 255 white, top row first).
 /// Returns paths in picture units centred on the picture, y up, with whether each is closed:
 /// the same coordinates as a picture shape, so the result lies exactly over it.
 pub fn trace(light: &[u8], w: usize, h: usize, s: &TraceSettings) -> Vec<(Vec<(f64, f64)>, bool)> {
     if light.len() != w * h || w == 0 || h == 0 || w.saturating_mul(h) > 150_000_000 { return vec![]; }
-    let mut dark: Vec<f32> = light.iter().map(|&v| 255.0 - v as f32).collect();
-    let r = s.smooth.clamp(0.0, 10.0).round() as usize;
-    if r > 0 { dark = blur(&dark, w, h, r); }
-    let iso = s.threshold.max(1) as f32 - 0.5;
-    let place = |c: f64, r: f64| (c + 0.5 - w as f64 / 2.0, h as f64 / 2.0 - r - 0.5);
+    let dark = trace_field(light, w, h, s);
+    // Scale: kept so the resampled picture stays under 40 million pixels.
+    let most = (40_000_000.0 / (w * h) as f64).sqrt();
+    let k = (s.scale.clamp(25.0, 400.0) / 100.0).min(most.max(0.01));
+    let (dark, gw, gh) = if (k - 1.0).abs() > 1e-9 { resample(&dark, w, h, k) } else { (dark, w, h) };
+    let iso = trace_level(s);
+    // Grid cell (c, r) back to picture units, centred, y up.
+    let place = |c: f64, r: f64| ((c + 0.5) / k - w as f64 / 2.0, h as f64 / 2.0 - (r + 0.5) / k);
     let tol = s.tolerance.clamp(0.0, 5.0);
     if s.centre_line {
         let ink: Vec<bool> = dark.iter().map(|&v| v > iso).collect();
-        let sk = thin(ink, w, h);
-        chains(&sk, w, h).into_iter()
-            .filter(|(p, _)| p.windows(2).map(|q| ((q[1].0 - q[0].0) as f64).hypot((q[1].1 - q[0].1) as f64)).sum::<f64>() >= s.ignore)
-            .map(|(p, closed)| { let pts: Vec<(f64, f64)> = p.iter().map(|&(c, r)| place(c as f64, r as f64)).collect(); (if closed { simplify_closed(&pts, tol) } else { simplify(&pts, tol) }, closed) })
+        let sk = thin(ink, gw, gh);
+        chains(&sk, gw, gh).into_iter()
+            .map(|(p, closed)| (p.iter().map(|&(c, r)| place(c as f64, r as f64)).collect::<Vec<_>>(), closed))
+            .filter(|(p, _)| p.windows(2).map(|q| (q[1].0 - q[0].0).hypot(q[1].1 - q[0].1)).sum::<f64>() >= s.ignore)
+            .map(|(pts, closed)| (if closed { simplify_closed(&pts, tol) } else { simplify(&pts, tol) }, closed))
             .filter(|(p, _)| p.len() >= 2)
             .collect()
     } else {
-        contours(&dark, w, h, iso).into_iter()
+        let rings: Vec<Vec<(f64, f64)>> = contours(&dark, gw, gh, iso).into_iter()
+            .map(|p| p.iter().map(|&(c, r)| place(c, r)).collect::<Vec<_>>())
             .filter(|p| area(p).abs() >= s.ignore.max(0.0))
-            .map(|p| simplify_closed(&p.iter().map(|&(c, r)| place(c, r)).collect::<Vec<_>>(), tol))
+            .map(|p| simplify_closed(&p, tol))
             .filter(|p| p.len() >= 3)
-            .map(|p| (p, true))
-            .collect()
+            .collect();
+        let rings = if s.outer_only { outermost(rings) } else { rings };
+        rings.into_iter().map(|p| (p, true)).collect()
     }
+}
+
+/// The rings not inside any other ring.
+fn outermost(rings: Vec<Vec<(f64, f64)>>) -> Vec<Vec<(f64, f64)>> {
+    let bb: Vec<[f64; 4]> = rings.iter().map(|r| r.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])).collect();
+    let inside = |r: &[(f64, f64)], q: (f64, f64)| {
+        let mut c = false;
+        for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); if (a.1 > q.1) != (b.1 > q.1) && q.0 < a.0 + (q.1 - a.1) * (b.0 - a.0) / (b.1 - a.1) { c = !c; } }
+        c
+    };
+    let keep: Vec<bool> = (0..rings.len()).map(|i| {
+        let q = rings[i][0];
+        !(0..rings.len()).any(|j| j != i && bb[j][0] <= bb[i][0] && bb[j][1] <= bb[i][1] && bb[j][2] >= bb[i][2] && bb[j][3] >= bb[i][3] && inside(&rings[j], q))
+    }).collect();
+    rings.into_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
 }
 
 fn area(p: &[(f64, f64)]) -> f64 { (0..p.len()).map(|i| { let (a, b) = (p[i], p[(i + 1) % p.len()]); a.0 * b.1 - b.0 * a.1 }).sum::<f64>() / 2.0 }

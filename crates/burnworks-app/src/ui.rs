@@ -40,6 +40,8 @@ mod camera;
 mod finish;
 #[path = "notices.rs"]
 mod notices;
+#[path = "trace_ui.rs"]
+mod trace_ui;
 #[path = "run_gcode.rs"]
 mod run_gcode;
 #[path = "tray.rs"]
@@ -163,6 +165,7 @@ pub struct App {
     trace_win: Option<usize>,
     trace_set: TraceSettings,
     trace_prev: Option<(usize, TraceSettings, Adjust, Vec<Path>)>,
+    trace_ui: trace_ui::TraceUi,
     /// Window menu: which toolbars and panels are shown.
     pub bars: [bool; 11],
     pub panels: [bool; 13],
@@ -337,6 +340,8 @@ pub struct App {
     /// Start window: play the tune (Device Settings) when this job finishes; and whether the running job will.
     play_tune: bool,
     tune_armed: bool,
+    /// The finishing tune, waiting for the laser to be idle after the job.
+    tune_wait: Option<device::TuneWait>,
     /// Device Settings > Play it now was pressed.
     tune_test: bool,
     /// Next-step hints hidden until BurnWorks starts again (Hide for now).
@@ -375,13 +380,13 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(),
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(),
         };
         a.apply_prefs();
         a.tstyle.welded = true;
@@ -541,7 +546,7 @@ impl App {
                 else { self.do_file(if project { Do::Open } else { Do::Import }, &p, None, s) };
             if let Err(e) = r { problems.push(format!("{}: {e}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())); }
         }
-        if !problems.is_empty() { self.message = Some(format!("Not opened:\n{}\n\nHow to fix it: BurnWorks opens .bcraft projects and imports SVG, DXF, STL, PNG, JPG, BMP, GIF, TIF, WebP and HEIC files.", problems.join("\n"))); }
+        if !problems.is_empty() { self.message = Some(format!("Not opened:\n{}\n\nHow to fix it: BurnWorks opens .bcraft projects and imports SVG, DXF, PDF, HPGL, G-code (as shapes), STL, PNG, JPG, BMP, GIF, TIF, WebP and HEIC files.", problems.join("\n"))); }
     }
 
 /// Shown when "Keep STOP on top of other programs" is turned off.
@@ -744,7 +749,7 @@ impl App {
                 ui.menu_button("Draw Shape", |ui| self.items(ui, &SHAPES, s));
                 ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); });
                 self.items(ui, &[ImportCheckup], s);
-                ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges], s));
+                ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerPack], s));
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch], s);
@@ -953,7 +958,7 @@ impl App {
                 let shape = matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar);
                 self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, ellipse, triangle, pentagon, polygon, octagon, star", shape, &SHAPES, s);
                 for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure)] { self.tb(ui, a, ic, s); }
-                self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw], s);
+                self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s);
                 ui.separator();
             }
             if self.bars[10] {
@@ -1025,40 +1030,80 @@ impl App {
     }
 
     fn trace_window(&mut self, ctx: &egui::Context) {
-        let Some((i, adj, w, h)) = self.picture_at(self.trace_win) else { self.trace_win = None; self.trace_prev = None; return };
+        let Some((i, _, w, h)) = self.picture_at(self.trace_win) else { self.trace_win = None; self.trace_prev = None; self.trace_ui.tex = None; return };
         let mut s = self.trace_set;
-        let (mut open, mut go, mut look) = (true, false, false);
-        let big = w * h > 3_000_000;
-        egui::Window::new("Trace picture").open(&mut open).collapsible(false).default_width(340.0).show(ctx, |ui| {
-            ui.label("Turns the dark parts of the picture into shapes you can cut, fill or edit.");
+        if s.area.is_some_and(|a| a[2] > w || a[3] > h || a[0] >= a[2] || a[1] >= a[3]) { s.area = None; }
+        // The preview is worked out in the background; this collects it and starts the next when the sliders moved.
+        if let Some(k) = trace_ui::key(i, &self.ed.doc.objs[i], s) { self.trace_ui.step(ctx, k, &self.ed.doc.objs[i], &mut self.trace_prev); }
+        let (mut open, mut go) = (true, 0u8);
+        let fresh = self.trace_ui.tex.as_ref().is_some_and(|t| trace_ui::key(i, &self.ed.doc.objs[i], s) == Some(t.0)) && !self.trace_ui.working();
+        let tu = &mut self.trace_ui;
+        egui::Window::new("Trace picture").open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
+            ui.label("Turns the dark parts of the picture into shapes you can cut, fill or edit. What will be traced shows in yellow.");
+            // The picture with the yellow preview; drag a box on it to trace only that part.
+            if let Some((_, tex)) = &tu.tex {
+                let fit = (340.0 / w.max(h) as f32).min(4.0);
+                let (r, resp) = ui.allocate_exact_size(Vec2::new(w as f32 * fit, h as f32 * fit), Sense::drag());
+                let pa = ui.painter_at(r);
+                pa.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+                let to_px = |p: Pos2| (((p.x - r.min.x) / fit).clamp(0.0, w as f32), ((p.y - r.min.y) / fit).clamp(0.0, h as f32));
+                let to_scr = |q: (f32, f32)| Pos2::new(r.min.x + q.0 * fit, r.min.y + q.1 * fit);
+                if resp.drag_started() { if let Some(p) = resp.interact_pointer_pos() { let q = to_px(p); tu.drag = Some((q, q)); } }
+                if resp.dragged() { if let (Some(p), Some(d)) = (resp.interact_pointer_pos(), tu.drag.as_mut()) { d.1 = to_px(p); } }
+                if resp.drag_stopped() {
+                    if let Some((a, b)) = tu.drag.take() {
+                        let (x0, y0, x1, y1) = (a.0.min(b.0).floor() as usize, a.1.min(b.1).floor() as usize, (a.0.max(b.0).ceil() as usize).min(w), (a.1.max(b.1).ceil() as usize).min(h));
+                        // A click (no real box) goes back to the whole picture.
+                        s.area = (x1 > x0 + 2 && y1 > y0 + 2).then_some([x0, y0, x1, y1]);
+                    }
+                }
+                let boxed = match tu.drag { Some((a, b)) => Some(Rect::from_two_pos(to_scr(a), to_scr(b))), None => s.area.map(|a| Rect::from_min_max(to_scr((a[0] as f32, a[1] as f32)), to_scr((a[2] as f32, a[3] as f32)))) };
+                if let Some(b) = boxed { pa.rect_stroke(b, CornerRadius::ZERO, Stroke::new(1.5, Color32::from_rgb(90, 200, 255)), StrokeKind::Middle); }
+                resp.on_hover_cursor(egui::CursorIcon::Crosshair).on_hover_text("Drag a box to trace only the part inside it. Click once to trace the whole picture again.");
+            } else {
+                ui.horizontal(|ui| { ui.spinner(); ui.label("Getting the preview ready..."); });
+            }
+            ui.horizontal(|ui| {
+                ui.label("Trace area:");
+                match s.area { Some(a) => { ui.label(format!("{} × {} px box", a[2] - a[0], a[3] - a[1])); if ui.button("Whole picture").clicked() { s.area = None; } } None => { ui.weak("the whole picture (drag a box on it to choose a part)"); } }
+            });
             egui::Grid::new("tr").num_columns(2).show(ui, |ui| {
-                ui.label("Cut-off (darker is traced)"); let mut t = s.threshold as f64; if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { s.threshold = t as u8; } ui.end_row();
-                ui.label("Smoothing"); ui.add(egui::Slider::new(&mut s.smooth, 0.0..=10.0).step_by(1.0).suffix(" px")); ui.end_row();
+                ui.label("Threshold").on_hover_text("How dark a part must be to be traced. Raise it to take in lighter parts too."); let mut t = s.threshold as f64; if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { s.threshold = t as u8; } ui.end_row();
+                let mut hp = s.high_pass > 0.0;
+                if ui.checkbox(&mut hp, "High pass").on_hover_text("Traces what is darker than the area round it, so a shaded background or uneven light matters less. Good for photos; it finds edges and fine detail.").changed() { s.high_pass = if hp { tu.hp_last.max(1.0) } else { 0.0 }; }
+                ui.add_enabled_ui(hp, |ui| { let mut v = if hp { s.high_pass } else { tu.hp_last }; if ui.add(egui::Slider::new(&mut v, 1.0..=100.0).logarithmic(true).suffix(" px")).changed() { tu.hp_last = v; if hp { s.high_pass = v; } } }); ui.end_row();
+                ui.label("Low pass (smoothing)").on_hover_text("Blurs the picture a little first, so specks and rough edges are smoothed away."); ui.add(egui::Slider::new(&mut s.smooth, 0.0..=10.0).step_by(1.0).suffix(" px")); ui.end_row();
+                ui.label("Scale").on_hover_text("Lower: quicker and rounder, with less detail. Higher: smoother edges on small or pixelated pictures."); ui.add(egui::Slider::new(&mut s.scale, 25.0..=400.0).logarithmic(true).suffix(" %")); ui.end_row();
                 ui.label(if s.centre_line { "Leave out lines shorter than" } else { "Leave out specks smaller than" }); ui.add(egui::Slider::new(&mut s.ignore, 0.0..=500.0).logarithmic(true).suffix(if s.centre_line { " px" } else { " px²" })); ui.end_row();
                 ui.label("Allowed wander"); ui.add(egui::Slider::new(&mut s.tolerance, 0.0..=5.0).suffix(" px")); ui.end_row();
                 ui.label("Centre line"); ui.checkbox(&mut s.centre_line, "follow the middle of strokes"); ui.end_row();
-                ui.label(""); ui.checkbox(&mut self.trace_del, "Delete the picture after tracing").on_hover_text("Remove the picture from the design once the shapes are made (Ctrl+Z brings it back)"); ui.end_row();
+                ui.label(""); ui.checkbox(&mut self.trace_del, "Delete the picture after tracing").on_hover_text("Remove the picture from the design once the shapes are made (Ctrl+Z brings it back). Not used by Trace and detach, which keeps the traced part of the picture."); ui.end_row();
             });
-            if big && ui.button("Show the result").clicked() { look = true; }
-            match &self.trace_prev { Some(p) if p.0 == i && p.1 == s && p.2 == adj => { ui.label(format!("{} shapes found (shown in light blue).", p.3.len())); } _ => { ui.label(if big { "Large picture: press \"Show the result\" to see it first." } else { "Working..." }); } }
+            match &self.trace_prev {
+                Some(p) if fresh => { ui.label(format!("{} shapes found (shown in light blue on the design).", p.3.len())); }
+                _ => { ui.horizontal(|ui| { ui.spinner(); ui.label("Working..."); }); }
+            }
             ui.label(format!("The shapes go on the current layer ({:02}).", self.layer));
-            go = ui.button(RichText::new("Trace").strong()).clicked();
+            ui.horizontal(|ui| {
+                if ui.button(RichText::new("Trace").strong()).on_hover_text("Every edge: outlines and the holes inside them").clicked() { go = 1; }
+                if ui.add_enabled(!s.centre_line, egui::Button::new("Trace outer edge")).on_hover_text("Only the outside edge of each part: no holes, nothing inside another shape").clicked() { go = 2; }
+                if ui.add_enabled(!s.centre_line, egui::Button::new("Trace and detach")).on_hover_text("Traces the outer edges and cuts the picture to them: the rest of the picture is removed, so only the traced part is left (and burns)").clicked() { go = 3; }
+            });
         });
-        let fresh = matches!(&self.trace_prev, Some(p) if p.0 == i && p.1 == s && p.2 == adj);
-        if !fresh && (!big || look) {
-            let mut e = Editor::default();
-            e.doc.objs = vec![self.ed.doc.objs[i].clone()];
-            let paths = if e.trace(0, &s, 0) > 0 { e.doc.objs[1].outlines() } else { vec![] };
-            self.trace_prev = Some((i, s, adj, paths));
-        }
         self.trace_set = s;
-        if go {
-            let n = self.ed.trace(i, &s, self.layer);
-            if self.trace_del && n > 0 { let len = self.ed.doc.objs.len(); self.ed.sel = vec![i]; self.ed.delete(); self.ed.sel = ((len - n - 1)..(len - 1)).collect(); }
-            self.message = Some(if n == 0 { "Nothing was found to trace. Try a higher cut-off.".into() } else { format!("Traced {n} shapes onto layer {:02}. They are selected, so you can move or change them.", self.layer) });
+        if go > 0 {
+            let len0 = self.ed.doc.objs.len();
+            let n = match go { 2 => self.ed.trace(i, &TraceSettings { outer_only: true, ..s }, self.layer), 3 => self.ed.trace_detach(i, &s, self.layer), _ => self.ed.trace(i, &s, self.layer) };
+            let made = self.ed.doc.objs.len() > len0;
+            // The new shapes are one object, added last; with the picture deleted it moves down one place.
+            if go != 3 && self.trace_del && made { self.ed.sel = vec![i]; self.ed.delete(); self.ed.sel = vec![self.ed.doc.objs.len() - 1]; }
+            else if made { self.ed.sel = vec![self.ed.doc.objs.len() - 1]; }
+            self.message = Some(if n == 0 { "Nothing was found to trace.\n\nHow to fix it: raise the Threshold, or turn on High pass for a photo; check the yellow shows on the part you want.".into() }
+                else if go == 3 { format!("Traced {n} shapes onto layer {:02} and cut the picture to them: the rest of the picture is removed. Ctrl+Z puts it back.", self.layer) }
+                else { format!("Traced {n} shapes onto layer {:02}. They are selected, so you can move or change them.", self.layer) });
             open = false;
         }
-        if !open { self.trace_win = None; self.trace_prev = None; }
+        if !open { self.trace_win = None; self.trace_prev = None; self.trace_ui.tex = None; self.trace_ui.drag = None; }
     }
 
     /// The picture as it will burn, for the screen. Kept until anything that affects it changes.
@@ -1830,12 +1875,14 @@ impl App {
                     egui::Grid::new("bc").num_columns(2).show(ui, |ui| {
                         ui.label("Type"); egui::ComboBox::from_id_salt("bct").selected_text(crate::barcode::CODES.iter().find(|c| c.0 == b.code).unwrap().1).show_ui(ui, |ui| for (c, n) in crate::barcode::CODES { ui.selectable_value(&mut b.code, c, n); }); ui.end_row();
                         ui.label("Text"); ui.text_edit_singleline(&mut b.text); ui.end_row();
-                        ui.label(if b.code == crate::barcode::Code::Qr { "Square size" } else { "Thinnest bar" }); ui.add(egui::DragValue::new(&mut b.module).range(0.05..=50.0).speed(0.01).len_unit()); ui.end_row();
+                        ui.label(if b.code.is_2d() { "Square size" } else { "Thinnest bar" }); ui.add(egui::DragValue::new(&mut b.module).range(0.05..=50.0).speed(0.01).len_unit()); ui.end_row();
                         if b.code == crate::barcode::Code::Qr { ui.label("Error correction"); ui.horizontal(|ui| for (i, n) in ["Low", "Medium", "High-ish", "High"].iter().enumerate() { ui.radio_value(&mut b.ecc, i as u8, *n); }); }
+                        else if b.code == crate::barcode::Code::DataMatrix { let names = crate::barcode::dm_size_names(); ui.label("Size"); egui::ComboBox::from_id_salt("bcdm").selected_text(names.get(b.dm_size).cloned().unwrap_or_default()).show_ui(ui, |ui| for (i, n) in names.iter().enumerate() { ui.selectable_value(&mut b.dm_size, i, n); }); }
                         else { ui.label("Bar height"); ui.add(egui::DragValue::new(&mut b.height).range(0.5..=1000.0).speed(0.1).len_unit()); }
                         ui.end_row();
                         ui.label(""); ui.checkbox(&mut b.invert, "Invert (for dark materials: the code is left unburned)"); ui.end_row();
                     });
+                    ui.weak(b.code.hint());
                     ui.weak("Put it on a Fill layer. Test-scan it before making many.");
                     go = ui.button("Create").clicked();
                 }
@@ -2811,7 +2858,7 @@ pub(crate) fn save_ext(what: Do) -> &'static str {
 pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::Open | Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"] }
+    match what { Do::Open | Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

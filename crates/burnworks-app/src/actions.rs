@@ -21,7 +21,7 @@ pub enum Act {
     // Sketch
     ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap,
     ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
-    MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges,
+    MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,
     // Arrange
     Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate,
     AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter,
@@ -76,7 +76,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         ResizeSlots => ("Resize Slots in Selection", "", 0), Warp => ("Warp Selection (4 points)", "", 0), Deform => ("Deform Selection (16 points)", "", 0), TangentCircle => ("Generate Tangent Circle", "", 0),
         ToolSpline => ("Fit-Point Spline", "", 0), ToolArc3 => ("3-Point Arc", "", 0), ToolSketchLine => ("Sketch Lines", "", 0), EditSketch => ("Edit Sketch", "", 0),
         ToSketch => ("Convert to Sketch", "", 0), SketchParams => ("Sketch Parameters...", "", 0), SketchJoin => ("Join Points", "", 0), SketchUnsnap => ("Un-snap Point", "", 0), ImportCheckup => ("Import Check-up...", "", 0), SketchFillet => ("Round Corner", "", 0), SketchChamfer => ("Cut Corner", "", 0), SketchTrim => ("Trim (Sketch)", "", 0), SketchExtend => ("Extend (Sketch)", "", 0), SketchMirror => ("Mirror (Sketch)", "", 0), SketchHelper => ("Construction Line", "", 0),
-        MakerBox => ("Box Maker...", "", 0), MakerHinge => ("Living Hinge...", "", 0), MakerComb => ("Kerf Test Comb...", "", 0), MakerJigsaw => ("Jigsaw Puzzle...", "", 0), StencilBridges => ("Stencil Bridges...", "", 0),
+        MakerBox => ("Box Maker...", "", 0), MakerHinge => ("Living Hinge...", "", 0), MakerComb => ("Kerf Test Comb...", "", 0), MakerJigsaw => ("Jigsaw Puzzle...", "", 0), StencilBridges => ("Stencil Bridges...", "", 0), MakerGear => ("Gear Maker...", "", 0), MakerSign => ("Sign Maker...", "", 0), MakerPack => ("Packaging Maker...", "", 0),
         OutlinePhoto => ("Outline Objects from Photo...", "", 0), FingerNotch => ("Add Finger Notch", "", 0), Tutorials => ("Tutorials", "", 0), SplitPlates => ("Split onto Plates...", "", 0),
         Group => ("Group", "Ctrl+G", 0), Ungroup => ("Ungroup", "Ctrl+U", 0), AutoGroup => ("Auto-Group", "", 0), FlipH => ("Flip Horizontal", "Ctrl+Shift+H", 0), FlipV => ("Flip Vertical", "Ctrl+Shift+V", 0),
         MirrorLine => ("Mirror Across Line...", "Ctrl+Shift+M", 0), Rot90Cw => ("Rotate 90° Clockwise", ".", 0), Rot90Ccw => ("Rotate 90° Counter-Clockwise", ",", 0), TwoPointRotate => ("Two-Point Rotate / Scale", "Ctrl+2", 0),
@@ -221,11 +221,13 @@ impl App {
     pub(super) fn bed(&self, s: &Snap) -> (f64, f64) { self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0)) }
     fn sel_point(&self, x: f64, y: f64) -> Option<Pt> { self.ed.bounds().map(|b| (b[0] + (b[2] - b[0]) * x, b[1] + (b[3] - b[1]) * y)) }
     /// Moves the laser head (laser off) to a bed position, if it is idle and the spot is on the bed.
-    pub(super) fn head_to(&mut self, p: Pt, s: &Snap) {
-        let Some(l) = &self.laser else { return };
+    /// Jogs the head to a spot on the bed, laser off. True if the move was sent.
+    pub(super) fn head_to(&mut self, p: Pt, s: &Snap) -> bool {
+        let Some(l) = &self.laser else { return false };
         let bed = self.bed(s);
-        if p.0 < 0.0 || p.1 < 0.0 || p.0 > bed.0 || p.1 > bed.1 { self.message = Some("That spot is off the bed.".into()); return; }
+        if p.0 < 0.0 || p.1 < 0.0 || p.0 > bed.0 || p.1 > bed.1 { self.message = Some("That spot is off the bed.".into()); return false; }
         l.send(format!("$J=G90 G21 X{:.2} Y{:.2} F{:.0}", p.0, p.1, self.jog_speed));
+        true
     }
     pub(super) fn jog_by(&self, dx: f64, dy: f64) { if let Some(l) = &self.laser { l.send(format!("$J=G91 G21 X{:.2} Y{:.2} F{:.0}", dx, dy, self.jog_speed)); } }
     fn moving_ok(&self, s: &Snap) -> bool { self.laser.is_some() && s.connected && !s.stopped && matches!(s.state, Some(State::Idle | State::Jog)) }
@@ -345,6 +347,9 @@ impl App {
             MakerComb => self.open_maker(makers::Tab::Comb),
             MakerJigsaw => self.open_maker(makers::Tab::Jigsaw),
             StencilBridges => self.open_maker(makers::Tab::Stencil),
+            MakerGear => self.open_maker(makers::Tab::Gear),
+            MakerSign => self.open_maker(makers::Tab::Sign),
+            MakerPack => self.open_maker(makers::Tab::Pack),
             ImportCheckup => self.start_checkup(0, "The whole drawing".into(), vec![], vec![], true),
             SketchJoin => if let Some(i) = self.sketch_pick() { self.sk_join(i); },
             SketchUnsnap => if let Some(i) = self.sketch_pick() { self.sk_unsnap(i); },
@@ -513,7 +518,7 @@ pub const ALL_ACTS: &[Act] = {
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
       CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
-      MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges,
+      MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,
       Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate, AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter,
       DistHSpaced, DistHCentered, DistVSpaced, DistVCentered, MoveHTogether, MoveVTogether, Nesting, SvgNest, DockLeft, DockRight, DockUp, DockDown,
       MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom, LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight,

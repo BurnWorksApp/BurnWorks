@@ -372,6 +372,18 @@ impl Editor {
         if n > 0 { self.add(Obj { kind: Kind::Multi { paths }, at, layer, group: None, locked: false, opts: Default::default() }); }
         n
     }
+    /// Trace and detach: traces the outer edges of picture `i` onto `layer`, then cuts the picture to them (the
+    /// rest turns white, so it never burns, and the picture is trimmed). Returns how many shapes were made.
+    pub fn trace_detach(&mut self, i: usize, s: &picture::TraceSettings, layer: usize) -> usize {
+        if self.doc.objs.get(i).is_none_or(|o| o.locked) { return 0; }
+        let s = picture::TraceSettings { outer_only: true, centre_line: false, ..*s };
+        let n = self.trace(i, &s, layer);
+        if n > 0 {
+            let rings = self.rings(self.doc.objs.len() - 1);
+            self.mask_picture(i, &rings, true);
+        }
+        n
+    }
     /// Changes picture `i`'s adjustments. Call `keep` first for undo.
     pub fn set_adjust(&mut self, i: usize, a: Adjust) { if let Some(Obj { kind: Kind::Image { adj, .. }, .. }) = self.doc.objs.get_mut(i) { if a.valid() { *adj = a; self.changed = true; } } }
     pub fn invert_selection(&mut self) { let s = std::mem::take(&mut self.sel); self.sel = (0..self.doc.objs.len()).filter(|i| !s.contains(i)).collect(); }

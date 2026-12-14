@@ -270,13 +270,35 @@ impl App {
         let done = s.burns_done > self.burns_seen && !s.stopped && s.connected;
         self.burns_seen = s.burns_done;
         // A stopped job never plays its tune, now or after a later job.
-        if s.stopped || !s.connected { self.tune_armed = false; }
-        if !done { return; }
-        self.tick_plate();
-        if self.prefs.job_log { self.log_job(); }
-        let to = match self.finish { 1 => Some((0.0, 0.0)), 2 => Some(self.origin), 3 => Some(self.finish_at), _ => None };
-        if let Some(p) = to { self.head_to(p, s); }
-        if std::mem::take(&mut self.tune_armed) { self.play_tune_at(to.unwrap_or((s.work[0], s.work[1])), s); }
+        if s.stopped || !s.connected { self.tune_armed = false; self.tune_wait = None; }
+        if done {
+            self.tick_plate();
+            if self.prefs.job_log { self.log_job(); }
+            let to = match self.finish { 1 => Some((0.0, 0.0)), 2 => Some(self.origin), 3 => Some(self.finish_at), _ => None };
+            let moved = to.filter(|&p| self.head_to(p, s));
+            // The tune waits for the move to the finish position: GRBL refuses G-code while it jogs (error 9).
+            if std::mem::take(&mut self.tune_armed) { self.tune_wait = Some(TuneWait { at: to.unwrap_or((s.work[0], s.work[1])), arrive: moved, since: std::time::Instant::now() }); }
+        }
+        self.tune_when_idle(s);
+    }
+
+    /// Plays the waiting finishing tune once the laser is Idle (and, after a move to the finish position, has got
+    /// there). An alarm, a stop or a lost connection cancels it; if the laser never settles it is skipped with one note.
+    fn tune_when_idle(&mut self, s: &Snap) {
+        let Some(w) = self.tune_wait else { return };
+        if s.stopped || !s.connected || matches!(s.state, Some(State::Alarm)) { self.tune_wait = None; return; }
+        let waited = w.since.elapsed();
+        if waited > std::time::Duration::from_secs(TUNE_WAIT_SECS) {
+            self.tune_wait = None;
+            self.message = Some("The finishing tune was skipped: the laser did not become idle within a minute after the job.\n\nHow to fix it: nothing is needed. If the laser shows an alarm or is still moving, check the Laser panel.".into());
+            return;
+        }
+        let there = w.arrive.is_none_or(|p| (s.work[0] - p.0).abs() < 0.05 && (s.work[1] - p.1).abs() < 0.05);
+        // A short pause first, so the status in hand comes from after the last command was sent.
+        if waited >= std::time::Duration::from_millis(400) && there && !s.busy && matches!(s.state, Some(State::Idle)) {
+            self.tune_wait = None;
+            self.play_tune_at(w.at, s);
+        }
     }
 
     /// The tune chosen in Device Settings: its name and notes.
@@ -286,6 +308,11 @@ impl App {
     /// Plays the chosen tune on the motors from `at`, laser off. Any problem is shown with how to fix it.
     pub(super) fn play_tune_at(&mut self, at: Pt, s: &Snap) {
         let Some(m) = self.machine(s) else { return };
+        // GRBL refuses G-code during an alarm or a jog (error 9), and a tune must never mix into other moves.
+        if s.stopped || s.busy || !matches!(s.state, Some(State::Idle)) {
+            self.message = Some("The tune can only play while the laser is idle.\n\nHow to fix it: wait until the Laser panel says Idle (if it shows an alarm: Unlock, then Home), then try again.".into());
+            return;
+        }
         let r = crate::tune::parse(&self.tune_notes()).and_then(|(n, _)| crate::tune::gcode(&n, s.settings.get(&100).copied().unwrap_or(0.0), at, (m.width, m.height)));
         match (r, &self.laser) {
             (Ok(lines), Some(l)) => for g in lines { l.send(g); },
@@ -294,6 +321,13 @@ impl App {
         }
     }
 }
+
+/// The finishing tune, waiting for the laser to be idle after a job: where it plays, the finish position it waits
+/// for the head to reach (None: no move was sent), and since when it waits.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct TuneWait { pub at: Pt, pub arrive: Option<Pt>, pub since: std::time::Instant }
+/// How long the finishing tune waits for the laser to be idle before it is skipped.
+const TUNE_WAIT_SECS: u64 = 60;
 
 /// Where tests write the job log: a file for this test run only, in the temp folder.
 pub(super) fn job_log_test_path() -> std::path::PathBuf { std::env::temp_dir().join(format!("burnworks-test-job-log-{}.csv", std::process::id())) }

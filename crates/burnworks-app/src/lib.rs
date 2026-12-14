@@ -28,6 +28,8 @@ pub fn bring_over_old_settings() -> Result<usize, String> {
 pub mod barcode;
 pub mod doc;
 pub mod files;
+pub mod gcode_import;
+pub mod hpgl;
 pub mod icons;
 pub mod jobsim;
 pub mod jobtime;

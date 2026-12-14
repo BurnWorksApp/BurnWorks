@@ -8,9 +8,9 @@ use super::*;
 pub enum Fix { ClearStop, ReadSettings, LaserModeOn, Unlock, Home, Reconnect }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Notice { pub title: String, pub what: String, pub fix: String, pub action: Option<Fix> }
+pub struct Notice { pub title: String, pub what: String, pub fix: String, pub action: Option<Fix>, /** More commands refused the same way straight after this one. */ pub more: usize }
 
-fn n(title: &str, what: &str, fix: &str, action: Option<Fix>) -> Option<Notice> { Some(Notice { title: title.into(), what: what.into(), fix: fix.into(), action }) }
+fn n(title: &str, what: &str, fix: &str, action: Option<Fix>) -> Option<Notice> { Some(Notice { title: title.into(), what: what.into(), fix: fix.into(), action, more: 0 }) }
 
 /// GRBL 1.1 error codes in plain words (from GRBL's own documentation).
 pub fn grbl_error(code: u32) -> &'static str {
@@ -64,7 +64,7 @@ pub fn explain(line: &str) -> Option<Notice> {
         let code = rest.trim().split(|c: char| !c.is_ascii_digit()).next().and_then(|d| d.parse().ok()).unwrap_or(0);
         let on = rest.split_once("on:").map(|x| x.1.trim()).unwrap_or("");
         return n(&format!("The laser refused a command (error {code})"), &format!("The laser's controller said: {}. Command: {on}", grbl_error(code)), match code {
-            9 => "Clear the alarm first (Unlock, then Home), then try again.",
+            9 => "If the Laser panel shows an alarm: Unlock, then Home. If the laser was jogging or moving to a position, wait until it says Idle. Then try again.",
             8 => "Wait until the laser is idle, then try again.",
             15 => "Move the job or the head so everything is inside the bed.",
             22 => "Set a speed on the layer (or add F to the typed command).",
@@ -118,7 +118,13 @@ impl App {
         self.notice_seen = s.log_total;
         let n = s.log.len();
         for l in &s.log[n - new.min(n)..] {
-            if let Some(x) = explain(l) { if self.notices.first() != Some(&x) { self.notices.insert(0, x); } }
+            let Some(x) = explain(l) else { continue };
+            match self.notices.first_mut() {
+                // The same refusal again (each line names its own command): count it instead of adding a copy.
+                Some(f) if f.title == x.title && x.title.starts_with("The laser refused") => f.more += 1,
+                Some(f) if *f == x => {}
+                _ => self.notices.insert(0, x),
+            }
         }
         // A STOP message goes away once the stop has been cleared (from here or from the Laser panel).
         if !s.stopped { self.notices.retain(|x| x.action != Some(Fix::ClearStop)); }
@@ -136,6 +142,7 @@ impl App {
                 if i > 0 { ui.separator(); }
                 ui.label(RichText::new(&x.title).strong().color(if i == 0 { RED } else { ui.visuals().text_color() }));
                 ui.label(&x.what);
+                if x.more > 0 { ui.label(format!("{} more command{} after it {} refused the same way.", x.more, if x.more == 1 { "" } else { "s" }, if x.more == 1 { "was" } else { "were" })); }
                 ui.label(RichText::new(format!("How to fix it: {}", x.fix)).italics());
                 ui.horizontal(|ui| {
                     if let Some(f) = x.action {

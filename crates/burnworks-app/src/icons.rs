@@ -131,7 +131,38 @@ pub fn paint(p: &Painter, r: Rect, ic: Icon, col: Color32, acc: Color32, bg: Col
         Icon::Front => { rect((0.08, 0.08), (0.6, 0.6), st); boxf((0.38, 0.38), (0.92, 0.92), acc); }
         Icon::Back => { boxf((0.08, 0.08), (0.6, 0.6), acc); boxf((0.38, 0.38), (0.92, 0.92), bg); rect((0.38, 0.38), (0.92, 0.92), st); }
         Icon::Adjust => { circ((0.5, 0.5), 0.4, st); let mut v = arc((0.5, 0.5), 0.4, 90.0, 270.0); v.push((0.5, 0.5)); fill(&v, acc); }
-        Icon::Trace => { for (i, j) in [(0, 2), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)] { let (x, y) = (0.1 + i as f32 * 0.22, 0.3 + j as f32 * 0.22); boxf((x, y), (x + 0.18, y + 0.18), col.gamma_multiply(0.55)); } line(&arc((0.92, 0.94), 0.72, 90.0, 180.0), sa); }
+        // A moth: broad wings held flat, a thick body and feathery antennae.
+        Icon::Trace => {
+            // A wing: from the body out along `a`..`b`, round the bulging outer edge (control point `c`) to `d`.
+            let wing = |a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32), e: (f32, f32)| -> Vec<(f32, f32)> {
+                let mut v = vec![a, b];
+                for k in 1..=10 { let t = k as f32 / 10.0; let u = 1.0 - t; v.push((u * u * b.0 + 2.0 * u * t * c.0 + t * t * d.0, u * u * b.1 + 2.0 * u * t * c.1 + t * t * d.1)); }
+                v.push(e);
+                v
+            };
+            for m in [1.0f32, -1.0] {
+                let x = |v: f32| 0.5 + (v - 0.5) * m;
+                let hind = wing((x(0.47), 0.5), (x(0.2), 0.56), (x(0.12), 0.82), (x(0.36), 0.8), (x(0.47), 0.68));
+                let fore = wing((x(0.47), 0.3), (x(0.05), 0.3), (x(-0.02), 0.6), (x(0.2), 0.62), (x(0.47), 0.56));
+                fill(&hind, bg.lerp_to_gamma(acc, 0.35)); shut(&hind, st);
+                fill(&fore, bg.lerp_to_gamma(acc, 0.6)); shut(&fore, st);
+                // A spot and a band across the forewing.
+                p.circle_filled(q(x(0.25), 0.42), 0.04 * s, col);
+                line(&[(x(0.13), 0.36), (x(0.2), 0.55)], Stroke::new(1.0, col));
+                // Feathery antenna: teeth on both sides.
+                let (a, b) = ((x(0.47), 0.3), (x(0.32), 0.05));
+                line(&[a, b], st);
+                for k in 1..6 {
+                    let t = k as f32 / 6.0;
+                    let c = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+                    let l = 0.05 * (1.0 - t * 0.5);
+                    line(&[(c.0 - l * m, c.1 + l * 0.2), c, (c.0 + l * 0.6 * m, c.1 + l * 0.8)], Stroke::new(1.0, col));
+                }
+            }
+            // A thick, fuzzy body with stripes.
+            fill(&ring((0.5, 0.5), 0.07, 0.24, 18, 0.0, None), col);
+            for y in [0.56, 0.63, 0.7] { line(&[(0.45, y), (0.55, y)], Stroke::new(1.0, bg)); }
+        }
         Icon::Frame => { for i in 0..4 { let t = 0.1 + i as f32 * 0.2; line(&[(t, 0.14), (t + 0.11, 0.14)], sa); line(&[(t, 0.86), (t + 0.11, 0.86)], sa); line(&[(0.1, t + 0.04), (0.1, t + 0.15)], sa); line(&[(0.9, t + 0.04), (0.9, t + 0.15)], sa); } circ((0.5, 0.5), 0.12, st); }
         Icon::Start => { let g = if acc == col { col } else { GREEN }; fill(&[(0.22, 0.1), (0.86, 0.5), (0.22, 0.9)], g); }
         Icon::Pause => { boxf((0.22, 0.14), (0.42, 0.86), col); boxf((0.58, 0.14), (0.78, 0.86), col); }

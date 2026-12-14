@@ -44,7 +44,9 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 ## What it does
 
 - Drawing tools, text, sketches with measurements, offsets, arrays, boolean shapes, nesting
-- Import SVG, DXF, PDF, AI, pictures and STL footprints
+- Import SVG, DXF, PDF, AI, HPGL, pictures and STL footprints, and bring G-code in as editable shapes
+- Trace pictures with live sliders and a yellow preview; trace only the part you box
+- Makers for boxes, hinges, puzzles, gears, signs and packaging; bar codes, QR and Data Matrix codes
 - Line, fill, outline fill and picture layers, each with its own power, speed and passes
 - Material test, focus test and interval test grids
 - Framing (laser off, or at very low power), with continuous framing

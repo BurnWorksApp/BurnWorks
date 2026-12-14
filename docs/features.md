@@ -31,14 +31,16 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
 - Arrays: grid, circular, and copies along a path
 - Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes
-- Bar codes and QR codes, variable text (serial numbers, dates, CSV)
+- Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
+- Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a path, tabs, finger notches
 - Undo history, snapping to the grid and to other shapes
 
 ## Files
 
 - Open and save BurnWorks projects (`.bcraft`), with notes and pages
-- Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
+- Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
+- Bring a G-code file in as shapes you can edit (one layer per power level)
 - Export SVG, DXF and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
 - Bundles: a design with its materials and macros in one file
@@ -57,7 +59,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 - 11 picture modes (dithering), with brightness, contrast and gamma
 - Minimum and maximum power, threshold, negative, scan angle and dot width
-- Trace a picture into lines, crop and mask
+- Trace a picture into shapes with a live yellow preview: threshold, high pass, low pass and scale sliders, a box to trace only part of the picture, and Trace, Trace outer edge, or Trace and detach (cuts the picture to the traced part)
+- Crop and mask pictures
 
 ## Running jobs
 

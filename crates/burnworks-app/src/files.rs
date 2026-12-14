@@ -285,6 +285,7 @@ pub fn heic_to_png(data: &[u8]) -> Result<Vec<u8>, String> {
 }
 // ---------- SVG ----------
 
+#[derive(Debug)]
 pub struct Found { pub kind: Kind, pub color: u32, pub filled: bool, pub at: Mat }
 
 /// The fonts installed on this PC, loaded once.
@@ -690,6 +691,9 @@ pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<Strin
         "svg" => load_svg(&data)?,
         "dxf" => load_dxf(&data)?,
         "pdf" | "ai" => { let (f, left) = crate::pdf::load(&data)?; notes = left.notes(); f }
+        "plt" | "hpgl" | "hgl" => { let (f, n) = crate::hpgl::load(&data)?; notes = n; f }
+        // Brought in as shapes to edit; Run G-code in the Laser panel is what sends a file to the laser as it is.
+        "gcode" | "nc" | "gc" | "ngc" | "tap" => { let (f, n) = crate::gcode_import::load(&data)?; notes = n; f }
         "stl" => crate::stl::footprint(&data, false)?.into_iter().map(|r| Found { kind: Kind::Path { pts: r, closed: true }, color: 0, filled: false, at: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] }).collect(),
         "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tif" | "tiff" | "webp" | "heic" | "heif" => {
             let k = picture(&data)?;
@@ -697,7 +701,7 @@ pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<Strin
             let s = (100.0 / (*w).max(*h) as f64).max(1e-4); // longest side 100 mm to begin with
             vec![Found { kind: k, color: 0, filled: true, at: [s, 0.0, 0.0, s, 0.0, 0.0] }]
         }
-        _ => return Err("BurnWorks cannot open that kind of file yet.\n\nHow to fix it: save or export it as SVG, DXF, PDF, PNG or JPG, then import that.".into()),
+        _ => return Err("BurnWorks cannot open that kind of file yet.\n\nHow to fix it: save or export it as SVG, DXF, PDF, HPGL, PNG or JPG, then import that.".into()),
     };
     add(ed, found, Some(center))?;
     Ok(notes)

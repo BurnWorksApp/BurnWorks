@@ -395,7 +395,7 @@ pub fn find_tools(sh: &Sheet, s: &Settings, skip: Option<Pt>) -> (Vec<Found>, us
         let mut light = vec![255u8; cw * ch];
         for &i in &b { let (x, y) = (i % w, i / w); light[(y - y0) * cw + (x - x0)] = 0; }
         if s.fill_holes { fill_holes(&mut light, cw, ch); }
-        let rings = burnworks_job::picture::trace(&light, cw, ch, &burnworks_job::picture::TraceSettings { threshold: 128, smooth: 0.0, ignore: 4.0, tolerance: 0.4, centre_line: false });
+        let rings = burnworks_job::picture::trace(&light, cw, ch, &burnworks_job::picture::TraceSettings { threshold: 128, smooth: 0.0, ignore: 4.0, tolerance: 0.4, centre_line: false, ..Default::default() });
         // The biggest ring is the tool's outside edge; the others are its holes. Picture units are centred on the
         // crop, y up.
         let mut rings: Vec<Vec<Pt>> = rings.into_iter().map(|r| r.0).collect();

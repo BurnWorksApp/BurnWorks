@@ -65,7 +65,7 @@ pub fn footprint(data: &[u8], holes: bool) -> Result<Vec<Vec<Pt>>, String> {
             if k1 * s >= -1e-9 && k2 * s >= -1e-9 && k3 * s >= -1e-9 { light[y * w + x] = 0; }
         } }
     }
-    let rings = burnworks_job::picture::trace(&light, w, h, &burnworks_job::picture::TraceSettings { threshold: 128, smooth: 0.0, ignore: 25.0, tolerance: 0.3, centre_line: false });
+    let rings = burnworks_job::picture::trace(&light, w, h, &burnworks_job::picture::TraceSettings { threshold: 128, smooth: 0.0, ignore: 25.0, tolerance: 0.3, centre_line: false, ..Default::default() });
     // Picture units are centred on the picture, y up; back to the model's mm.
     let back = |p: Pt| ((p.0 + w as f64 / 2.0 - pad as f64) * mm + b[0], (p.1 - h as f64 / 2.0 + pad as f64) * mm + b[3]);
     let mut out: Vec<Vec<Pt>> = rings.into_iter().map(|r| r.0.into_iter().map(back).collect()).collect();

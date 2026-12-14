@@ -14,6 +14,18 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.24.0 (2026-12-13) - beta
+
+Trace like a cutting program, makers, more bar codes, HPGL and G-code import
+
+- Trace picture is rebuilt: a live preview shows what will be traced in yellow and updates as you drag. New High pass (finds what is darker than its surroundings, good for photos with uneven light), Low pass (smoothing) and Scale sliders. Drag a box on the preview to trace only that part of the picture. Three ways to finish: Trace, Trace outer edge (no holes), and Trace and detach (also cuts the picture down to the traced part). The Trace button has a new moth icon.
+- New makers (Tools > Makers): spur gears, signs (rectangle, rounded, oval, arch or banner, with text, an optional border and hanging holes), and packaging (tuck-end boxes, trays, trays with lids).
+- Bar codes: Data Matrix (all 30 square sizes), UPC-A and UPC-E, next to QR, Code 128, Code 39 and EAN.
+- Import HPGL plot files (.plt, .hpgl, .hgl): each pen comes in on its own layer.
+- Import a G-code file as shapes you can edit (.gcode, .nc, .gc, .ngc, .tap): the lines it burns, one layer per power level (picture engravings on one layer). Run G-code in the Laser panel still sends a file as it is.
+- Fixed: the finishing tune could make a real laser answer error 9 for every note, because it was sent while the head was still moving to the finish position. It now waits until the laser is idle there. Repeated refusals now show as one message.
+- Fixed: Trace with 'Delete the picture after tracing' could crash when many shapes were traced.
+
 ## 0.23.0 (2026-12-13) - beta
 
 BurnCraft is now BurnWorks; experimental Ruida and Marlin support

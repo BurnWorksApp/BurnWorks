@@ -296,10 +296,424 @@ pub fn jigsaw(s: &JigSpec) -> Result<Vec<(Vec<Pt>, bool)>, String> {
     Ok(lines)
 }
 
+/// Points along an arc round `c` from angle `a0` to `a1` (radians, either way), both ends included, close enough
+/// that no chord strays more than 0.02 mm from the true arc.
+fn arc(c: Pt, r: f64, a0: f64, a1: f64, out: &mut Vec<Pt>) {
+    let step = 2.0 * (1.0 - (0.02 / r.max(1e-9)).min(0.5)).acos();
+    let n = ((a1 - a0).abs() / step).ceil().clamp(1.0, 400.0) as usize;
+    for i in 0..=n { let a = a0 + (a1 - a0) * i as f64 / n as f64; out.push((c.0 + r * a.cos(), c.1 + r * a.sin())); }
+}
+
+/// The nearest point to `c` on an open line: (distance, point, index of the piece it is on).
+fn nearest_on(line: &[Pt], c: Pt) -> (f64, Pt, usize) {
+    let mut best = (f64::MAX, line[0], 0);
+    for i in 0..line.len().saturating_sub(1) {
+        let (a, b) = (line[i], line[i + 1]);
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let l2 = dx * dx + dy * dy;
+        let t = if l2 > 0.0 { (((c.0 - a.0) * dx + (c.1 - a.1) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
+        let p = (a.0 + dx * t, a.1 + dy * t);
+        let d = geom::d(p, c);
+        if d < best.0 { best = (d, p, i); }
+    }
+    best
+}
+
+/// The shortest distance from `c` to a closed outline.
+fn dist_to_ring(ring: &[Pt], c: Pt) -> f64 {
+    let mut closed = ring.to_vec();
+    closed.push(ring[0]);
+    nearest_on(&closed, c).0
+}
+
+fn circle(c: Pt, d: f64) -> Vec<Pt> { geom::ellipse(c.0, c.1, d / 2.0, d / 2.0, 0.01).pts }
+
+// ---------------------------------------------------------------- spur gear
+
+/// How a gear is made lighter: not at all, a ring of round holes, or spokes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Lighten { #[default] None, Holes, Spokes }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct GearSpec {
+    pub teeth: usize,
+    /// Module (mm): the pitch diameter divided by the number of teeth. The circular pitch is π times this.
+    pub module: f64,
+    /// Pressure angle in degrees: 14.5, 20 (the usual one) or 25.
+    pub angle: f64,
+    /// Diameter of the shaft hole (mm); 0 for none.
+    pub bore: f64,
+    pub lighten: Lighten,
+    /// How many holes or spokes, the diameter of the solid middle round the shaft (mm), and each spoke's width (mm).
+    pub count: usize, pub hub: f64, pub spoke: f64,
+}
+impl Default for GearSpec { fn default() -> Self { GearSpec { teeth: 24, module: 2.0, angle: 20.0, bore: 5.0, lighten: Lighten::None, count: 5, hub: 16.0, spoke: 5.0 } } }
+
+/// A gear's main circles (mm).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GearSizes { pub pitch_d: f64, pub outer_d: f64, pub root_d: f64, pub base_d: f64 }
+
+/// Standard full-depth teeth: one module above the pitch circle, 1.25 modules below it.
+pub fn gear_sizes(s: &GearSpec) -> GearSizes {
+    let (z, m) = (s.teeth as f64, s.module);
+    GearSizes { pitch_d: m * z, outer_d: m * (z + 2.0), root_d: m * (z - 2.5), base_d: m * z * s.angle.to_radians().cos() }
+}
+
+/// The involute function: how far round an involute has turned when its pressure angle is `a`.
+fn inv(a: f64) -> f64 { a.tan() - a }
+
+/// The gear's outline (mm, centred on (0, 0), anticlockwise) and its holes (shaft hole, then lightening holes).
+/// Each tooth side is an involute of the base circle (straight down to the root below the base circle), joined to the
+/// root circle by a round fillet.
+pub fn gear(s: &GearSpec) -> Result<(Vec<Pt>, Vec<Vec<Pt>>), String> {
+    use std::f64::consts::PI;
+    let z = s.teeth;
+    if !(6..=200).contains(&z) { return Err("A gear needs 6 to 200 teeth.\n\nHow to fix it: change Teeth. Fewer than 6 teeth cannot turn smoothly.".into()); }
+    let m = s.module;
+    if !(0.3..=20.0).contains(&m) { return Err("The module must be between 0.3 and 20 mm.\n\nHow to fix it: 1 to 3 mm suits most laser-cut gears. (The module is the pitch diameter divided by the number of teeth.)".into()); }
+    if !(10.0..=30.0).contains(&s.angle) { return Err("The pressure angle must be 14.5, 20 or 25 degrees.\n\nHow to fix it: choose 20, unless the gear must mesh with one that uses another angle.".into()); }
+    let g = gear_sizes(s);
+    if g.outer_d > 2000.0 { return Err(format!("The gear would be {} mm across, more than 2000 mm.\n\nHow to fix it: use fewer teeth or a smaller module.", sketch::num(g.outer_d.round()))); }
+    let zf = z as f64;
+    let a = s.angle.to_radians();
+    let (ra, rf, rb) = (g.outer_d / 2.0, g.root_d / 2.0, g.base_d / 2.0);
+    // Half a tooth's angle at radius rho: π/2z at the pitch circle, narrowing along the involute.
+    let psi = |rho: f64| { let p = PI / (2.0 * zf) + inv(a); if rho > rb { p - inv((rb / rho).acos()) } else { p } };
+    if psi(ra) * ra < 0.05 * m { return Err("The teeth would come to a sharp point.\n\nHow to fix it: use more teeth or a smaller pressure angle.".into()); }
+    let half_gap = PI / zf;
+    // The lower tooth side (below the x axis), from the tip down to the root.
+    let r0 = rb.max(rf);
+    let (t0, ta) = (((r0 / rb).powi(2) - 1.0).max(0.0).sqrt(), ((ra / rb).powi(2) - 1.0).sqrt());
+    let mut flank: Vec<Pt> = vec![];
+    for i in (0..=16).rev() {
+        let t = t0 + (ta - t0) * i as f64 / 16.0;
+        let rho = if i == 16 { ra } else { rb * (1.0 + t * t).sqrt() };
+        let p = psi(rho);
+        flank.push((rho * p.cos(), -rho * p.sin()));
+    }
+    if rb > rf { let p = psi(rb); flank.push((rf * p.cos(), -rf * p.sin())); }
+    // The root fillet: a circle touching the root circle and the tooth side, as big as fits (up to 0.38 module).
+    let (lo0, hi0) = (-half_gap, -psi(rf));
+    let mut rho_f = 0.38 * m;
+    let mut fillet: Option<(f64, Pt, Pt, usize)> = None;
+    while rho_f > 0.02 * m {
+        let rc = rf + rho_f;
+        let at = |phi: f64| (rc * phi.cos(), rc * phi.sin());
+        if nearest_on(&flank, at(lo0)).0 >= rho_f && nearest_on(&flank, at(hi0)).0 < rho_f {
+            let (mut lo, mut hi) = (lo0, hi0);
+            for _ in 0..60 { let mid = (lo + hi) / 2.0; if nearest_on(&flank, at(mid)).0 >= rho_f { lo = mid } else { hi = mid } }
+            let (_, p, j) = nearest_on(&flank, at(lo));
+            fillet = Some((lo, at(lo), p, j));
+            break;
+        }
+        rho_f *= 0.8;
+    }
+    // Half a tooth going anticlockwise: from the middle of the gap below, along the root, round the fillet, up the side.
+    let mut side: Vec<Pt> = vec![];
+    match fillet {
+        Some((phi, c, p, j)) => {
+            arc((0.0, 0.0), rf, -half_gap, phi, &mut side);
+            let (a0, mut a1) = ((-c.1).atan2(-c.0), (p.1 - c.1).atan2(p.0 - c.0));
+            while a1 - a0 > PI { a1 -= 2.0 * PI; }
+            while a1 - a0 < -PI { a1 += 2.0 * PI; }
+            arc(c, rho_f, a0, a1, &mut side);
+            side.pop();
+            side.push(p);
+            side.extend(flank[..=j].iter().rev());
+        }
+        None => { arc((0.0, 0.0), rf, -half_gap, hi0, &mut side); side.extend(flank.iter().rev().skip(1)); }
+    }
+    let mut tooth = side.clone();
+    let mut tip = vec![];
+    arc((0.0, 0.0), ra, -psi(ra), psi(ra), &mut tip);
+    tooth.extend(&tip[1..tip.len() - 1]);
+    tooth.extend(side.iter().rev().map(|p| (p.0, -p.1)));
+    tooth.dedup_by(|p, q| geom::d(*p, *q) < 1e-9);
+    tooth.pop();
+    let mut out = Vec::with_capacity(tooth.len() * z);
+    for k in 0..z {
+        let (sn, cs) = (2.0 * half_gap * k as f64).sin_cos();
+        out.extend(tooth.iter().map(|p| (p.0 * cs - p.1 * sn, p.0 * sn + p.1 * cs)));
+    }
+    // Holes.
+    let mut holes = vec![];
+    let rim = (2.0 * m).max(2.0);
+    let r_out = rf - rim;
+    if s.bore < 0.0 { return Err("The shaft hole cannot be smaller than 0.\n\nHow to fix it: type 0 for no hole.".into()); }
+    if s.bore > 0.0 {
+        if s.bore / 2.0 > r_out { return Err(format!("The shaft hole is too big for this gear.\n\nHow to fix it: make it at most {} mm, or use more teeth or a bigger module.", sketch::num((2.0 * r_out).max(0.0).floor()))); }
+        holes.push(circle((0.0, 0.0), s.bore));
+    }
+    if s.lighten != Lighten::None {
+        let n = s.count;
+        if !(3..=12).contains(&n) { return Err("Choose 3 to 12 holes or spokes.".into()); }
+        let r_in = s.hub / 2.0;
+        if r_in < s.bore / 2.0 + 1.5 { return Err("The solid middle must be at least 3 mm wider than the shaft hole.\n\nHow to fix it: make Middle bigger.".into()); }
+        if r_out - r_in < 3.0 { return Err(format!("There is no room for lightening holes: the solid middle reaches the teeth.\n\nHow to fix it: make Middle smaller than {} mm, or make the gear bigger.", sketch::num((2.0 * r_out - 6.0).max(0.0).floor()))); }
+        let step = 2.0 * PI / n as f64;
+        match s.lighten {
+            Lighten::Holes => {
+                let rm = (r_in + r_out) / 2.0;
+                let d = (r_out - r_in).min(2.0 * rm * (step / 2.0).sin() - s.spoke.max(1.0));
+                if d < 2.0 { return Err("The holes would be too small (under 2 mm).\n\nHow to fix it: use fewer holes, a smaller middle, or a bigger gear.".into()); }
+                for k in 0..n { let t = step * (k as f64 + 0.5); holes.push(circle((rm * t.cos(), rm * t.sin()), d)); }
+            }
+            _ => {
+                let w = s.spoke;
+                if w < 1.0 { return Err("Spokes must be at least 1 mm wide.\n\nHow to fix it: make Spoke width bigger.".into()); }
+                if w / 2.0 >= r_in { return Err("The spokes are wider than the solid middle.\n\nHow to fix it: make the spokes narrower or the middle bigger.".into()); }
+                let (bi, bo) = ((w / 2.0 / r_in).asin(), (w / 2.0 / r_out).asin());
+                if (step - 2.0 * bi) * r_in < 1.0 { return Err("The spokes are too wide for that many: there is no room between them.\n\nHow to fix it: use fewer or narrower spokes, or a bigger middle.".into()); }
+                for k in 0..n {
+                    let t = step * k as f64;
+                    let mut v = vec![];
+                    arc((0.0, 0.0), r_out, t + bo, t + step - bo, &mut v);
+                    arc((0.0, 0.0), r_in, t + step - bi, t + bi, &mut v);
+                    holes.push(v);
+                }
+            }
+        }
+    }
+    Ok((out, holes))
+}
+
+// ---------------------------------------------------------------- sign / plaque
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum SignShape { Rect, #[default] Rounded, Oval, Arch, Banner }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignSpec {
+    pub shape: SignShape,
+    pub w: f64, pub h: f64,
+    /// Corner radius (rounded), arch height (arched top) or notch depth (banner ends), in mm.
+    pub detail: f64,
+    /// A border line this far in from the edge (mm); 0 for none.
+    pub border: f64,
+    /// 0, 2 or 4 mounting holes; their diameter, and how far their middles are from the edge (mm).
+    pub holes: usize, pub hole_d: f64, pub hole_in: f64,
+    pub text: String, pub text_h: f64,
+    /// Empty: the font Text uses now.
+    pub font: String,
+}
+impl Default for SignSpec {
+    fn default() -> Self { SignSpec { shape: SignShape::Rounded, w: 160.0, h: 60.0, detail: 8.0, border: 4.0, holes: 2, hole_d: 4.0, hole_in: 8.0, text: "Welcome".into(), text_h: 20.0, font: String::new() } }
+}
+
+/// A sign's parts (mm): the outline and holes are cut; the border line and the text are engraved. The text's
+/// middle goes at `text_at`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignParts { pub outline: Vec<Pt>, pub holes: Vec<Vec<Pt>>, pub border: Vec<Vec<Pt>>, pub text_at: Pt }
+
+pub fn sign(s: &SignSpec) -> Result<SignParts, String> {
+    use std::f64::consts::PI;
+    if !(10.0..=2000.0).contains(&s.w) || !(10.0..=2000.0).contains(&s.h) { return Err("The sign must be between 10 and 2000 mm each way.\n\nHow to fix it: change Width or Height.".into()); }
+    let (hw, hh) = (s.w / 2.0, s.h / 2.0);
+    let mut text_at = (0.0, 0.0);
+    // Where the top edge is at x (for corner holes on an arched top).
+    let mut top_at: Box<dyn Fn(f64) -> f64> = Box::new(move |_| hh);
+    let mut hole_x = hw - s.hole_in;
+    let outline: Vec<Pt> = match s.shape {
+        SignShape::Rect => vec![(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)],
+        SignShape::Rounded => {
+            let r = s.detail.clamp(0.0, hw.min(hh));
+            if r <= 0.0 { vec![(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)] } else {
+                let mut v = vec![];
+                for (c, a) in [((hw - r, -hh + r), -PI / 2.0), ((hw - r, hh - r), 0.0), ((-hw + r, hh - r), PI / 2.0), ((-hw + r, -hh + r), PI)] { arc(c, r, a, a + PI / 2.0, &mut v); }
+                v
+            }
+        }
+        SignShape::Oval => {
+            // A multiple of 4 points, so the far left, right, top and bottom are hit exactly and the sign is its full size.
+            let n = geom::ellipse(0.0, 0.0, hw, hh, 0.01).pts.len().div_ceil(4) * 4;
+            (0..n).map(|i| { let a = i as f64 * std::f64::consts::TAU / n as f64; (hw * a.cos(), hh * a.sin()) }).collect()
+        }
+        SignShape::Arch => {
+            let a = s.detail;
+            if a <= 0.0 { return Err("The arch height must be more than 0.\n\nHow to fix it: type how far the top rises in the middle, or choose Rectangle.".into()); }
+            if a > hw || a >= s.h - 5.0 { return Err(format!("The arch is too tall for this sign.\n\nHow to fix it: make Arch height at most {} mm (half the width, and 5 mm less than the height).", sketch::num(hw.min(s.h - 5.0).max(0.0).floor()))); }
+            let rr = (a * a + hw * hw) / (2.0 * a);
+            let cy = hh - rr;
+            let a0 = (hh - a - cy).atan2(hw);
+            let mut v = vec![(-hw, -hh), (hw, -hh)];
+            // In two halves, so the top of the arch is a point and the sign is its full height.
+            arc((0.0, cy), rr, a0, PI / 2.0, &mut v);
+            arc((0.0, cy), rr, PI / 2.0, PI - a0, &mut v);
+            text_at = (0.0, -a / 4.0);
+            top_at = Box::new(move |x: f64| cy + (rr * rr - x * x).max(0.0).sqrt());
+            v
+        }
+        SignShape::Banner => {
+            let n = s.detail;
+            if n <= 0.0 || n > hw - 5.0 { return Err(format!("The notch depth must be between 0 and {} mm for this width.\n\nHow to fix it: change Notch depth.", sketch::num((hw - 5.0).max(0.0).floor()))); }
+            hole_x = hw - n - s.hole_in;
+            vec![(-hw, -hh), (hw, -hh), (hw - n, 0.0), (hw, hh), (-hw, hh), (-hw + n, 0.0)]
+        }
+    };
+    let outline = tidy(outline);
+    let mut border = vec![];
+    if s.border < 0.0 { return Err("The border cannot be less than 0.\n\nHow to fix it: type 0 for no border line.".into()); }
+    if s.border > 0.0 {
+        border = geom::offset(std::slice::from_ref(&outline), -s.border);
+        if border.is_empty() { return Err("The border line is so far in that nothing is left.\n\nHow to fix it: make Border smaller.".into()); }
+    }
+    let mut holes = vec![];
+    if ![0, 2, 4].contains(&s.holes) { return Err("Choose 0, 2 or 4 mounting holes.".into()); }
+    if s.holes > 0 {
+        if !(1.0..=50.0).contains(&s.hole_d) { return Err("The holes must be 1 to 50 mm across.\n\nHow to fix it: change Hole size (4 mm suits most small screws).".into()); }
+        let centres: Vec<Pt> = if s.holes == 2 { vec![(-hole_x, 0.0), (hole_x, 0.0)] } else {
+            let (yb, yt) = (-hh + s.hole_in, top_at(hole_x) - s.hole_in);
+            vec![(-hole_x, yb), (hole_x, yb), (hole_x, yt), (-hole_x, yt)]
+        };
+        let r = s.hole_d / 2.0;
+        for (i, &c) in centres.iter().enumerate() {
+            let fits = geom::inside(&outline, c) && dist_to_ring(&outline, c) >= r + 1.0 && centres[..i].iter().all(|q| geom::d(*q, c) >= s.hole_d + 1.0);
+            if !fits { return Err(format!("The mounting holes do not fit inside the sign{}.\n\nHow to fix it: make them smaller, change Hole inset, or use {} holes.", if s.shape == SignShape::Oval && s.holes == 4 { " (an oval has no corners)" } else { "" }, if s.holes == 4 { "2" } else { "no" })); }
+            holes.push(circle(c, s.hole_d));
+        }
+    }
+    Ok(SignParts { outline, holes, border, text_at })
+}
+
+/// A friendly warning when the sign's text will not fit inside it (or inside its border). None when it fits.
+pub fn sign_text_warning(s: &SignSpec, text: &[(Vec<Pt>, bool)]) -> Option<String> {
+    if text.is_empty() { return None; }
+    let b = text.iter().map(|l| bounds_of(&l.0)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+    let notch = if s.shape == SignShape::Banner { 2.0 * s.detail } else { 0.0 };
+    let holes = if s.holes > 0 { 2.0 * (s.hole_in + s.hole_d / 2.0) } else { 0.0 };
+    let room_w = s.w - 2.0 * s.border.max(0.0) - notch.max(holes) - 4.0;
+    let room_h = s.h - 2.0 * s.border.max(0.0) - 4.0;
+    let (tw, th) = (b[2] - b[0], b[3] - b[1]);
+    if tw > room_w || th > room_h {
+        Some(format!("The text ({} × {} mm) is bigger than the room on the sign (about {} × {} mm).\n\nHow to fix it: make Text height smaller, shorten the text, or make the sign bigger.", sketch::num(tw.round()), sketch::num(th.round()), sketch::num(room_w.max(0.0).floor()), sketch::num(room_h.max(0.0).floor())))
+    } else { None }
+}
+
+// ---------------------------------------------------------------- packaging (folding carton dielines)
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PackStyle { #[default] Tuck, Tray, TrayLid }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PackSpec {
+    pub style: PackStyle,
+    /// Inside sizes (mm): length (front, left to right), width (side, front to back) and depth (height).
+    pub l: f64, pub w: f64, pub d: f64,
+    /// Card thickness (mm).
+    pub t: f64,
+    /// How deep the lid is (tray with lid), mm.
+    pub lid_d: f64,
+}
+impl Default for PackSpec { fn default() -> Self { PackSpec { style: PackStyle::Tuck, l: 80.0, w: 40.0, d: 120.0, t: 0.4, lid_d: 20.0 } } }
+
+/// One flat piece: its cut outline (closed, anticlockwise), its fold lines, and its named panels (x0, y0, x1, y1).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dieline { pub cut: Vec<Pt>, pub folds: Vec<Vec<Pt>>, pub panels: Vec<(&'static str, [f64; 4])> }
+
+/// The flat pieces for a folding carton. Each panel is the inside size plus one card thickness (fold to fold), so
+/// the card's own thickness does not make the box too tight.
+pub fn packaging(s: &PackSpec) -> Result<Vec<Dieline>, String> {
+    if !(0.1..=3.0).contains(&s.t) { return Err("The card thickness must be between 0.1 and 3 mm.\n\nHow to fix it: measure the card (calipers are best). Card is usually 0.3 to 0.6 mm.".into()); }
+    for v in [s.l, s.w, s.d] { if !(10.0..=1000.0).contains(&v) { return Err("Length, width and depth must each be between 10 and 1000 mm.\n\nHow to fix it: change the size.".into()); } }
+    let out = match s.style {
+        PackStyle::Tuck => vec![tuck_end(s.l + s.t, s.w + s.t, s.d + s.t, s.t)?],
+        PackStyle::Tray => vec![tray(s.l + s.t, s.w + s.t, s.d + s.t, s.t)?],
+        PackStyle::TrayLid => {
+            if !(5.0..=s.d + 2.0 * s.t).contains(&s.lid_d) { return Err(format!("The lid must be between 5 and {} mm deep.\n\nHow to fix it: change Lid depth (a lid about a quarter of the depth is usual).", sketch::num((s.d + 2.0 * s.t).floor()))); }
+            let base = tray(s.l + s.t, s.w + s.t, s.d + s.t, s.t)?;
+            // The lid fits over the tray: its inside is the tray's outside plus 0.5 mm.
+            let mut lid = tray(s.l + 3.0 * s.t + 0.5, s.w + 3.0 * s.t + 0.5, s.lid_d + s.t, s.t)?;
+            let (b0, b1) = (bounds_of(&base.cut), bounds_of(&lid.cut));
+            let (dx, dy) = (b0[2] - b1[0] + 10.0, b0[1] - b1[1]);
+            let mv = |p: &mut Pt| { p.0 += dx; p.1 += dy; };
+            lid.cut.iter_mut().for_each(mv);
+            lid.folds.iter_mut().flatten().for_each(mv);
+            for (_, r) in lid.panels.iter_mut() { *r = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy]; }
+            vec![base, lid]
+        }
+    };
+    let b = out.iter().map(|p| bounds_of(&p.cut)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+    if b[2] - b[0] > 2000.0 || b[3] - b[1] > 2000.0 { return Err(format!("The flat card would be {} × {} mm, more than 2000 mm.\n\nHow to fix it: make the box smaller.", sketch::num((b[2] - b[0]).round()), sketch::num((b[3] - b[1]).round()))); }
+    Ok(out)
+}
+
+/// A reverse tuck end carton from panel sizes: back, side, front, side in a row with a glue flap on the back's left;
+/// the top lid hangs off the back, the bottom lid off the front, and each side has a dust flap at top and bottom.
+fn tuck_end(lp: f64, wp: f64, dp: f64, t: f64) -> Result<Dieline, String> {
+    let gap = t.max(0.5);
+    let tuck = (0.6 * wp).min(25.0).min(dp / 2.0).max(5.0);
+    let round = (0.6 * tuck).min(lp / 4.0);
+    let dust = (0.7 * wp).min(0.45 * lp);
+    let chamfer = (0.5 * dust).min(0.35 * (wp - 2.0 * gap));
+    let glue = (0.4 * wp).clamp(6.0, 15.0).min(0.5 * lp);
+    let glue_c = (0.8 * glue).min(0.2 * dp);
+    if lp < 4.0 * gap + 2.0 * round + 2.0 || wp < 4.0 * gap + 4.0 || dust < 3.0 { return Err("The box is too small to fold from this card.\n\nHow to fix it: make it bigger, or use thinner card.".into()); }
+    #[derive(Clone, Copy, PartialEq)]
+    enum Flap { Plain, Dust, Lid }
+    // The flap under the edge from (xa, 0) to (xb, 0), going left to right; and its fold lines.
+    let below = |f: Flap, xa: f64, xb: f64| -> (Vec<Pt>, Vec<Vec<Pt>>) {
+        match f {
+            Flap::Plain => (vec![(xa, 0.0), (xb, 0.0)], vec![]),
+            Flap::Dust => (vec![(xa, 0.0), (xa + gap, 0.0), (xa + gap, -dust + chamfer), (xa + gap + chamfer, -dust), (xb - gap - chamfer, -dust), (xb - gap, -dust + chamfer), (xb - gap, 0.0), (xb, 0.0)], vec![vec![(xa + gap, 0.0), (xb - gap, 0.0)]]),
+            Flap::Lid => {
+                let mut v = vec![(xa, 0.0), (xa, -wp), (xa + gap, -wp)];
+                arc((xa + gap + round, -wp - tuck + round), round, std::f64::consts::PI, 1.5 * std::f64::consts::PI, &mut v);
+                arc((xb - gap - round, -wp - tuck + round), round, 1.5 * std::f64::consts::PI, 2.0 * std::f64::consts::PI, &mut v);
+                v.extend([(xb - gap, -wp), (xb, -wp), (xb, 0.0)]);
+                (v, vec![vec![(xa, 0.0), (xb, 0.0)], vec![(xa + gap, -wp), (xb - gap, -wp)]])
+            }
+        }
+    };
+    let xs = [0.0, lp, lp + wp, 2.0 * lp + wp, 2.0 * lp + 2.0 * wp];
+    let bottom = [Flap::Plain, Flap::Dust, Flap::Lid, Flap::Dust];
+    let top = [Flap::Lid, Flap::Dust, Flap::Plain, Flap::Dust];
+    let mut cut: Vec<Pt> = vec![];
+    let mut folds: Vec<Vec<Pt>> = xs[..4].iter().map(|&x| vec![(x, 0.0), (x, dp)]).collect();
+    for i in 0..4 {
+        let (v, f) = below(bottom[i], xs[i], xs[i + 1]);
+        cut.extend(v);
+        folds.extend(f);
+    }
+    let flip = |p: &Pt| (p.0, dp - p.1);
+    for i in (0..4).rev() {
+        let (v, f) = below(top[i], xs[i], xs[i + 1]);
+        cut.extend(v.iter().rev().map(flip));
+        folds.extend(f.iter().map(|l| l.iter().map(flip).collect()));
+    }
+    cut.extend([(-glue, dp - glue_c), (-glue, glue_c)]);
+    let panels = vec![
+        ("Back", [0.0, 0.0, lp, dp]), ("Side", [lp, 0.0, lp + wp, dp]), ("Front", [lp + wp, 0.0, 2.0 * lp + wp, dp]), ("Side", [2.0 * lp + wp, 0.0, 2.0 * lp + 2.0 * wp, dp]),
+        ("Top lid", [0.0, dp, lp, dp + wp]), ("Bottom lid", [lp + wp, -wp, 2.0 * lp + wp, 0.0]), ("Glue flap", [-glue, 0.0, 0.0, dp]),
+    ];
+    Ok(Dieline { cut: tidy(cut), folds, panels })
+}
+
+/// A tray from panel sizes: the base with a wall on each side; the front and back walls have corner flaps that fold
+/// round and glue to the inside of the side walls.
+fn tray(lp: f64, wp: f64, dp: f64, t: f64) -> Result<Dieline, String> {
+    let gap = t.max(0.5);
+    let fw = (wp / 2.0 - t).min(dp);
+    let c = (0.3 * fw).min(0.3 * dp);
+    if fw < 3.0 || dp < 2.0 * gap + c + 3.0 { return Err("The tray is too small to fold from this card.\n\nHow to fix it: make it wider or deeper, or use thinner card.".into()); }
+    let cut = vec![
+        (0.0, -dp), (lp, -dp), (lp + fw, -dp + c), (lp + fw, -gap), (lp, -gap), (lp, 0.0), (lp + dp, 0.0), (lp + dp, wp), (lp, wp),
+        (lp, wp + gap), (lp + fw, wp + gap), (lp + fw, wp + dp - c), (lp, wp + dp), (0.0, wp + dp), (-fw, wp + dp - c), (-fw, wp + gap), (0.0, wp + gap), (0.0, wp),
+        (-dp, wp), (-dp, 0.0), (0.0, 0.0), (0.0, -gap), (-fw, -gap), (-fw, -dp + c),
+    ];
+    let folds = vec![
+        vec![(0.0, 0.0), (lp, 0.0)], vec![(lp, 0.0), (lp, wp)], vec![(lp, wp), (0.0, wp)], vec![(0.0, wp), (0.0, 0.0)],
+        vec![(lp, -dp), (lp, -gap)], vec![(lp, wp + gap), (lp, wp + dp)], vec![(0.0, wp + gap), (0.0, wp + dp)], vec![(0.0, -dp), (0.0, -gap)],
+    ];
+    let panels = vec![
+        ("Base", [0.0, 0.0, lp, wp]), ("Front wall", [0.0, -dp, lp, 0.0]), ("Back wall", [0.0, wp, lp, wp + dp]), ("Left wall", [-dp, 0.0, 0.0, wp]), ("Right wall", [lp, 0.0, lp + dp, wp]),
+    ];
+    Ok(Dieline { cut: tidy(cut), folds, panels })
+}
+
 // ---------------------------------------------------------------- the Makers window
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil }
+pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil, Gear, Sign, Pack }
 
 #[derive(Clone, Debug, Default)]
 pub struct Makers {
@@ -314,6 +728,25 @@ pub struct Makers {
     pub bridge_across: bool,
     /// The layer the comb's labels go on (they must not be cut).
     pub label_layer: Option<usize>,
+    pub gear: GearSpec,
+    /// The gear's tooth size is typed as circular pitch instead of module.
+    pub gear_pitch: bool,
+    pub sign: SignSpec,
+    /// The layer the sign's border and text go on (engraved, not cut).
+    pub sign_layer: Option<usize>,
+    pub pack: PackSpec,
+    /// The layer the carton's fold lines go on (scored, not cut).
+    pub fold_layer: Option<usize>,
+}
+
+/// The name a fold-line layer gets when it still has its plain "Layer N" name.
+pub const FOLD_LAYER_NAME: &str = "Fold lines (score)";
+
+/// A drop-down to choose a layer by number. Returns the chosen one.
+fn layer_pick(ui: &mut egui::Ui, id: &str, layers: usize, l: usize) -> usize {
+    let mut l = l;
+    egui::ComboBox::from_id_salt(id).selected_text(format!("{}", l + 1)).show_ui(ui, |ui| for k in 0..layers { ui.selectable_value(&mut l, k, format!("{}", k + 1)); });
+    l
 }
 
 impl App {
@@ -372,9 +805,11 @@ impl App {
         let mut m = std::mem::take(&mut self.makers);
         let mut made: Option<Result<(Vec<(Kind, usize)>, bool), String>> = None;
         let mut bridges = false;
+        let mut name_fold: Option<usize> = None;
+        if m.sign.font.is_empty() { m.sign.font = self.tstyle.font.clone(); }
         egui::Window::new("Makers").open(&mut open).default_width(400.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-200.0, 110.0)).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges")] { ui.selectable_value(&mut m.tab, t, n); }
+                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
             });
             ui.separator();
             let mm = |ui: &mut egui::Ui, label: &str, v: &mut f64, lo: f64, hi: f64, tip: &str| { ui.label(label); ui.add(egui::DragValue::new(v).range(lo..=hi).speed(0.1).max_decimals(3).suffix(" mm")).on_hover_text(tip); };
@@ -459,13 +894,136 @@ impl App {
                     });
                     if ui.add_enabled(!self.ed.sel.is_empty(), egui::Button::new("Add bridges to the selection")).on_disabled_hover_text("Select the shapes or text first.").clicked() { bridges = true; }
                 }
+                Tab::Gear => {
+                    ui.label("A spur gear with proper involute teeth. Two gears mesh when they have the same module and pressure angle.");
+                    egui::Grid::new("gear").num_columns(2).show(ui, |ui| {
+                        ui.label("Teeth"); ui.add(egui::DragValue::new(&mut m.gear.teeth).range(6..=200)).on_hover_text("How many teeth: 6 to 200."); ui.end_row();
+                        ui.label("Tooth size by"); ui.horizontal(|ui| {
+                            ui.radio_value(&mut m.gear_pitch, false, "module").on_hover_text("The pitch diameter divided by the number of teeth.");
+                            ui.radio_value(&mut m.gear_pitch, true, "circular pitch").on_hover_text("From one tooth to the next, measured round the pitch circle (π × module).");
+                        }); ui.end_row();
+                        if m.gear_pitch {
+                            let mut p = m.gear.module * std::f64::consts::PI;
+                            mm(ui, "Circular pitch", &mut p, 0.3 * std::f64::consts::PI, 20.0 * std::f64::consts::PI, "From one tooth to the next, round the pitch circle. Gears that mesh have the same pitch.");
+                            m.gear.module = p / std::f64::consts::PI;
+                        } else { mm(ui, "Module", &mut m.gear.module, 0.3, 20.0, "Tooth size. 1 to 3 mm suits most laser-cut gears. Gears that mesh have the same module."); }
+                        ui.end_row();
+                        ui.label("Pressure angle"); ui.horizontal(|ui| for a in [14.5, 20.0, 25.0] { ui.radio_value(&mut m.gear.angle, a, format!("{a}°")).on_hover_text("The slope of the teeth. 20° is the usual one; gears that mesh need the same angle."); }); ui.end_row();
+                        mm(ui, "Shaft hole", &mut m.gear.bore, 0.0, 500.0, "Diameter of the hole in the middle. 0 for none. Make it a little smaller than the shaft for a press fit."); ui.end_row();
+                        ui.label("Lighten"); ui.horizontal(|ui| {
+                            ui.radio_value(&mut m.gear.lighten, Lighten::None, "no").on_hover_text("A solid gear.");
+                            ui.radio_value(&mut m.gear.lighten, Lighten::Holes, "round holes").on_hover_text("A ring of round holes, to save material and weight.");
+                            ui.radio_value(&mut m.gear.lighten, Lighten::Spokes, "spokes").on_hover_text("Cut away between spokes, like a wheel.");
+                        }); ui.end_row();
+                        if m.gear.lighten != Lighten::None {
+                            ui.label(if m.gear.lighten == Lighten::Holes { "Holes" } else { "Spokes" }); ui.add(egui::DragValue::new(&mut m.gear.count).range(3..=12)).on_hover_text("3 to 12."); ui.end_row();
+                            mm(ui, "Middle", &mut m.gear.hub, 2.0, 1000.0, "Diameter of the solid middle round the shaft hole."); ui.end_row();
+                            mm(ui, if m.gear.lighten == Lighten::Holes { "Space between" } else { "Spoke width" }, &mut m.gear.spoke, 1.0, 200.0, "The solid material left between the holes."); ui.end_row();
+                        }
+                    });
+                    match gear(&m.gear) {
+                        Ok(_) => { let g = gear_sizes(&m.gear); ui.weak(format!("Outside {} mm, pitch circle {} mm. Two gears go (teeth + teeth) × module ÷ 2 apart, centre to centre.", sketch::num((g.outer_d * 100.0).round() / 100.0), sketch::num((g.pitch_d * 100.0).round() / 100.0))); }
+                        Err(e) => { ui.colored_label(Color32::from_rgb(230, 120, 60), e); }
+                    }
+                    if ui.button("Make gear").clicked() {
+                        made = Some(gear(&m.gear).map(|(o, h)| {
+                            let mut v = vec![(Kind::Path { pts: o, closed: true }, self.layer)];
+                            if !h.is_empty() { v.push((Kind::Multi { paths: h.into_iter().map(|x| (x, true)).collect() }, self.layer)); }
+                            (v, true)
+                        }));
+                    }
+                }
+                Tab::Sign => {
+                    ui.label("A sign or plaque. The outline and mounting holes are cut; the border line and the text go on another layer to engrave.");
+                    let layers = self.ed.doc.layers.len();
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or((self.layer + 1) % layers.max(1));
+                    egui::Grid::new("sign").num_columns(2).show(ui, |ui| {
+                        ui.label("Shape"); ui.horizontal_wrapped(|ui| for (k, n) in [(SignShape::Rect, "rectangle"), (SignShape::Rounded, "rounded"), (SignShape::Oval, "oval"), (SignShape::Arch, "arched top"), (SignShape::Banner, "banner")] { ui.radio_value(&mut m.sign.shape, k, n); }); ui.end_row();
+                        mm(ui, "Width", &mut m.sign.w, 10.0, 2000.0, ""); ui.end_row();
+                        mm(ui, "Height", &mut m.sign.h, 10.0, 2000.0, "For an arched top, up to the top of the arch."); ui.end_row();
+                        match m.sign.shape {
+                            SignShape::Rounded => { mm(ui, "Corner radius", &mut m.sign.detail, 0.0, 1000.0, "How round the corners are."); ui.end_row(); }
+                            SignShape::Arch => { mm(ui, "Arch height", &mut m.sign.detail, 0.0, 1000.0, "How far the top rises in the middle above its ends."); ui.end_row(); }
+                            SignShape::Banner => { mm(ui, "Notch depth", &mut m.sign.detail, 0.0, 1000.0, "How deep the V cut into each end is, like a ribbon."); ui.end_row(); }
+                            _ => {}
+                        }
+                        mm(ui, "Border", &mut m.sign.border, 0.0, 200.0, "An engraved line this far in from the edge. 0 for none."); ui.end_row();
+                        ui.label("Mounting holes"); ui.horizontal(|ui| for n in [0usize, 2, 4] { ui.radio_value(&mut m.sign.holes, n, format!("{n}")).on_hover_text("2 holes go left and right; 4 go near the corners."); }); ui.end_row();
+                        if m.sign.holes > 0 {
+                            mm(ui, "Hole size", &mut m.sign.hole_d, 1.0, 50.0, "Diameter. 4 mm suits most small screws."); ui.end_row();
+                            mm(ui, "Hole inset", &mut m.sign.hole_in, 1.0, 500.0, "From the edge to the middle of each hole."); ui.end_row();
+                        }
+                        ui.label("Text"); ui.text_edit_singleline(&mut m.sign.text).on_hover_text("One line, centred on the sign. Leave empty for none. Change it later with Edit Text."); ui.end_row();
+                        mm(ui, "Text height", &mut m.sign.text_h, 1.0, 1000.0, "The font size."); ui.end_row();
+                        ui.label("Font");
+                        let fonts = crate::text::fonts();
+                        egui::ComboBox::from_id_salt("sign font").selected_text(m.sign.font.clone()).width(200.0).show_ui(ui, |ui| for f in fonts.iter() { ui.selectable_value(&mut m.sign.font, f.clone(), f.as_str()); });
+                        ui.end_row();
+                        ui.label("Border and text on layer"); m.sign_layer = Some(layer_pick(ui, "sign layer", layers, lab)); ui.end_row();
+                    });
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or(0);
+                    let style = crate::text::TextStyle { text: m.sign.text.clone(), font: m.sign.font.clone(), height: m.sign.text_h, align_x: 1, align_y: 1, ..self.tstyle.clone() };
+                    match sign(&m.sign) {
+                        Ok(_) => if let Some(w) = sign_text_warning(&m.sign, &crate::text::outline(&style)) { ui.colored_label(Color32::from_rgb(230, 120, 60), w); },
+                        Err(e) => { ui.colored_label(Color32::from_rgb(230, 120, 60), e); }
+                    }
+                    if lab == self.layer { ui.colored_label(Color32::from_rgb(230, 120, 60), "The border and text are on the same layer as the outline, so they would be cut right through.\n\nHow to fix it: choose another layer for them, set up to engrave."); }
+                    if ui.button("Make sign").clicked() {
+                        made = Some(sign(&m.sign).map(|p| {
+                            let mv = |v: Vec<Pt>| -> Vec<Pt> { v.into_iter().map(|q| (q.0 - p.text_at.0, q.1 - p.text_at.1)).collect() };
+                            let mut v = vec![(Kind::Path { pts: mv(p.outline), closed: true }, self.layer)];
+                            if !p.holes.is_empty() { v.push((Kind::Multi { paths: p.holes.into_iter().map(|x| (mv(x), true)).collect() }, self.layer)); }
+                            if !p.border.is_empty() { v.push((Kind::Multi { paths: p.border.into_iter().map(|x| (mv(x), true)).collect() }, lab)); }
+                            // The text's middle sits at (0, 0); everything else was moved to match.
+                            if !style.text.trim().is_empty() { v.push((Kind::Text { style }, lab)); }
+                            (v, true)
+                        }));
+                    }
+                }
+                Tab::Pack => {
+                    ui.label("Folding card boxes. Cut on the outline, fold on the fold lines (scored lightly on their own layer), then glue the flap.");
+                    let layers = self.ed.doc.layers.len();
+                    let fl = m.fold_layer.filter(|&l| l < layers).unwrap_or((self.layer + 1) % layers.max(1));
+                    egui::Grid::new("pack").num_columns(2).show(ui, |ui| {
+                        ui.label("Style"); ui.horizontal_wrapped(|ui| {
+                            ui.radio_value(&mut m.pack.style, PackStyle::Tuck, "tuck-end box").on_hover_text("A carton that closes with a tuck flap at the top and another at the bottom (reverse tuck end), like many retail boxes.");
+                            ui.radio_value(&mut m.pack.style, PackStyle::Tray, "tray").on_hover_text("An open tray: walls fold up and corner flaps glue inside.");
+                            ui.radio_value(&mut m.pack.style, PackStyle::TrayLid, "tray with lid").on_hover_text("A tray, and a lid that fits over it.");
+                        }); ui.end_row();
+                        mm(ui, "Length", &mut m.pack.l, 10.0, 1000.0, "Inside, left to right across the front."); ui.end_row();
+                        mm(ui, "Width", &mut m.pack.w, 10.0, 1000.0, "Inside, front to back."); ui.end_row();
+                        mm(ui, "Depth", &mut m.pack.d, 10.0, 1000.0, "Inside, bottom to top."); ui.end_row();
+                        mm(ui, "Card thickness", &mut m.pack.t, 0.1, 3.0, "Measure the card. Each panel is made one thickness bigger so the box is not too tight."); ui.end_row();
+                        if m.pack.style == PackStyle::TrayLid { mm(ui, "Lid depth", &mut m.pack.lid_d, 5.0, 1000.0, "How far the lid comes down over the tray."); ui.end_row(); }
+                        ui.label("Fold lines on layer"); m.fold_layer = Some(layer_pick(ui, "fold layer", layers, fl)); ui.end_row();
+                    });
+                    let fl = m.fold_layer.filter(|&l| l < layers).unwrap_or(0);
+                    match packaging(&m.pack) {
+                        Ok(p) => { let b = p.iter().map(|x| bounds_of(&x.cut)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]); ui.weak(format!("{} piece(s), {} × {} mm of card.", p.len(), sketch::num((b[2] - b[0]).round()), sketch::num((b[3] - b[1]).round()))); }
+                        Err(e) => { ui.colored_label(Color32::from_rgb(230, 120, 60), e); }
+                    }
+                    if fl == self.layer { ui.colored_label(Color32::from_rgb(230, 120, 60), "The fold lines are on the same layer as the cut, so they would be cut right through.\n\nHow to fix it: choose another layer for the fold lines, and set it to score lightly (low power or fast) so the card folds but is not cut."); }
+                    else { ui.weak("Set the fold-line layer to score lightly: low power or fast, so the card folds but is not cut through."); }
+                    if ui.button("Make carton").clicked() {
+                        made = Some(packaging(&m.pack).map(|p| {
+                            let mut v = vec![];
+                            for d in p { v.push((Kind::Path { pts: d.cut, closed: true }, self.layer)); v.push((Kind::Multi { paths: d.folds.into_iter().map(|x| (x, false)).collect() }, fl)); }
+                            (v, true)
+                        }));
+                        if fl != self.layer { name_fold = Some(fl); }
+                    }
+                }
             }
         });
         if !open { m.open = false; }
         let (w, across) = (m.bridge, m.bridge_across);
         self.makers = m;
         match made {
-            Some(Ok((shapes, centre))) => self.add_made(shapes, centre),
+            Some(Ok((shapes, centre))) => {
+                self.add_made(shapes, centre);
+                // A fold-line layer still called "Layer N" gets a clear name (part of the same Undo step).
+                if let Some(l) = name_fold.filter(|&l| self.ed.doc.layers.get(l).is_some_and(|x| x.name == format!("Layer {}", l + 1))) { self.ed.doc.layers[l].name = FOLD_LAYER_NAME.into(); }
+            }
             Some(Err(e)) => self.message = Some(e),
             None => {}
         }
