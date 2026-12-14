@@ -104,6 +104,11 @@ mod bars;
 mod pecker_ui;
 #[path = "k40_ui.rs"]
 mod k40_ui;
+#[path = "ai_ui.rs"]
+mod ai_ui;
+#[path = "galvo_ui.rs"]
+mod galvo_ui;
+pub use galvo_ui::GalvoPrefs;
 #[path = "pictures_ui.rs"]
 mod pictures_ui;
 #[path = "trace_canvas.rs"]
@@ -239,6 +244,8 @@ pub struct App {
     /// Rearrange buttons (tool column): on, and the button being dragged (group, place).
     arrange: bool,
     arrange_drag: Option<(usize, usize)>,
+    /// The AI chat bar (ai_ui.rs).
+    ai: ai_ui::AiChat,
     two: Vec<Pt>,
     tab_size: f64,
     shear: bool,
@@ -437,7 +444,7 @@ impl Default for App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
             start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
-            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
+            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
@@ -545,6 +552,7 @@ impl App {
         self.bars_at(ui, bars::Edge::Bottom, &snap);
         self.bars_at(ui, bars::Edge::Left, &snap);
         self.bars_at(ui, bars::Edge::Right, &snap);
+        for e in [bars::Edge::Top, bars::Edge::Bottom, bars::Edge::Left, bars::Edge::Right] { self.ai_bar_at(ui, e); }
         self.bar_drop_hint(&ctx);
         if !self.side_hidden && self.panels.iter().any(|p| *p) {
             let side = if self.side_left { egui::Panel::left("side") } else { egui::Panel::right("side") };
@@ -561,6 +569,8 @@ impl App {
         self.settings_window(&ctx);
         self.agents_step(&ctx);
         self.agents_window(&ctx);
+        self.ai_step(&ctx);
+        self.ai_setup_window(&ctx);
         self.finish_windows(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
@@ -854,7 +864,9 @@ impl App {
                 ui.separator(); self.items(ui, &[UserTools], s);
             });
             ui.menu_button("Window", |ui| {
-                self.items(ui, &[ResetLayout], s); self.tool_column_menu(ui); ui.separator();
+                self.items(ui, &[ResetLayout], s); self.tool_column_menu(ui);
+                if ui.checkbox(&mut self.ai.place.show, "AI Chat bar").on_hover_text("Ask an AI (your own Claude, OpenAI-style or Ollama model) to change the design. It can never start, frame or fire the laser.").changed() { self.ai.save(); }
+                ui.separator();
                 self.items(ui, &[Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection], s); ui.separator();
                 ui.add_enabled(false, egui::Button::new("View Style:"));
                 for (n, f) in [("-  Wireframe / Coarse", false), ("-  Wireframe / Smooth", false), ("-  Filled / Coarse", true), ("-  Filled / Smooth", true)] { if ui.add(egui::Button::new(n).selected(self.filled == f)).on_hover_text("BurnWorks always draws smoothly; Filled shades the inside of closed shapes").clicked() { self.filled = f; } }
@@ -1589,6 +1601,7 @@ impl App {
         if self.laser.is_some() {
             if let Some(m) = self.machine(s) { ui.weak(format!("Reports: bed {:.0} × {:.0} mm, top speed {:.0} mm/min, 100% = S{}{}", m.width, m.height, m.max_speed, m.max_s.get(), if s.firmware.is_empty() || s.firmware == "not known yet" { String::new() } else { format!(", {}", s.firmware) })); }
             if burnworks_core::k40::is_k40(&s.firmware) { self.k40_connected(ui); }
+            if s.firmware.starts_with("Galvo ") { self.galvo_connected(ui); }
             if s.wco.is_some_and(|w| w[0].abs() > 0.01 || w[1].abs() > 0.01) { ui.label("Zero point is shifted."); if ui.button("Clear the shift").on_hover_text("Removes a shifted zero point left by another program (G92 or G10), so positions match the bed again.").clicked() { for c in ["G92.1", "G10 L2 P1 X0 Y0"] { if let Some(l) = &self.laser { l.send(c); } } } }
         }
         egui::Grid::new("laser-buttons").num_columns(2).spacing([6.0, 6.0]).show(ui, |ui| {
@@ -1643,7 +1656,7 @@ impl App {
                 });
                 self.pecker_section(ui);
             }
-            self.k40_section(ui);
+            egui::CollapsingHeader::new("More laser types (experimental): K40, galvo").id_salt("more-lasers").show(ui, |ui| { self.k40_section(ui); self.galvo_section(ui); });
         } else if ui.button("Disconnect").on_hover_text("Close the connection to the laser.").clicked() { self.laser = None; self.ready = None; }
     }
 

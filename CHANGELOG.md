@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.44.0 (2026-12-14) - beta
+
+AI chat bar, and galvo lasers (experimental)
+
+- AI chat bar: ask an AI to change the design in plain words. It docks to any edge of the window (drag its grip), and its arrow opens and closes the conversation. The first click into it opens the set-up: Claude with your own key, any OpenAI-style service, or a free model on this PC with Ollama. It changes the design only through BurnWorks's design tools (Ctrl+Z undoes each change) and can never start, frame or fire the laser. Window > AI Chat bar shows or hides it.
+- Galvo lasers (experimental): Laser panel > More laser types > Galvo laser has the lens field size, source, frequency, lens correction, speeds and delays. Practice galvo runs jobs on a pretend galvo at real speed. Connect galvo (USB) talks to LMC boards (the kind EZCAD uses) through Windows' WinUSB driver (install it for the board with Zadig); until it is checked on a real galvo, its laser stays OFF and Frame traces with the red aiming light only.
+
 ## 0.43.0 (2026-12-14) - beta
 
 AI agents over stdio, and drag a selection box from inside an outline

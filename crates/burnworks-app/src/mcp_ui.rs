@@ -38,16 +38,19 @@ impl App {
             self.agents.tried = Some(want);
         }
         let calls: Vec<mcp::Call> = match &self.agents.server { Some(s) => s.calls.try_iter().take(50).collect(), None => vec![] };
-        for c in calls {
-            let bed = self.bed_size();
-            let r = mcp::run(&mut self.ed, &c.tool, &c.args, self.layer, bed);
-            match &r {
-                Ok((_, line)) if !line.is_empty() => self.agent_note(&format!("Agent {line}.")),
-                Err(e) => self.agent_note(&format!("Agent tried {} and was refused: {}", c.tool, e.lines().next().unwrap_or(""))),
-                _ => {}
-            }
-            let _ = c.reply.send(r.map(|x| x.0));
+        for c in calls { self.run_design_call(c, "Agent"); }
+    }
+
+    /// Carries out one design tool use (from an AI agent or the AI chat) and answers it. Logged in the AI agents list.
+    pub(super) fn run_design_call(&mut self, c: mcp::Call, who: &str) {
+        let bed = self.bed_size();
+        let r = mcp::run(&mut self.ed, &c.tool, &c.args, self.layer, bed);
+        match &r {
+            Ok((_, line)) if !line.is_empty() => self.agent_note(&format!("{who} {line}.")),
+            Err(e) => self.agent_note(&format!("{who} tried {} and was refused: {}", c.tool, e.lines().next().unwrap_or(""))),
+            _ => {}
         }
+        let _ = c.reply.send(r.map(|x| x.0));
     }
 
     fn agent_note(&mut self, t: &str) {

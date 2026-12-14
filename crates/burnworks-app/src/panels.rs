@@ -77,8 +77,12 @@ pub struct Prefs {
     pub ruida_ip: String,
     /// The K40's bed size in mm (width, depth): a K40 does not report it.
     pub k40_bed: [f64; 2],
+    /// The galvo laser's lens, source and corrections (a galvo board does not report them).
+    pub galvo: crate::ui::GalvoPrefs,
     /// AI agents (local MCP server): on (off unless chosen), its port on this PC, and its secret key.
     pub mcp_on: bool, pub mcp_port: u16, pub mcp_key: String,
+    /// The AI chat bar: the service, model and the user's own key (kept on this PC: never in exported settings).
+    pub ai: crate::ai_chat::AiPrefs,
     /// New designs and each start of BurnWorks use the Make Default layer settings. Off (usual): each layer colour
     /// starts as it was last set by hand.
     pub load_default_layers: bool,
@@ -90,11 +94,13 @@ impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, tool_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false }
     }
 }
 impl Prefs {
     pub fn valid(&self) -> bool {
+        if !self.ai.valid() { return false; }
+        if !self.galvo.finite() { return false; }
         if self.tool_order.len() > 3 || self.tool_order.iter().any(|g| g.len() > 100 || g.iter().any(|k| k.len() > 60)) { return false; }
         let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && v >= lo && v <= hi;
         let step = |v: f64| v == 0.0 || ok(v, 0.1, 1000.0);

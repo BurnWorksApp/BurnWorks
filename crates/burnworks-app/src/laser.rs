@@ -99,6 +99,11 @@ impl Laser {
     }
 
     /// The practice K40 (M2 Nano board): the pretend board, at real speed, with this bed size (mm).
+    /// The practice galvo laser: the pretend LMC board, at real speed, with this lens set-up.
+    pub fn pretend_galvo(setup: burnworks_core::galvo::Setup) -> Laser {
+        use burnworks_core::galvo::{GalvoLink, GalvoSim};
+        Laser::start_with(Box::new(GalvoLink::new(GalvoSim::realtime(), setup)), true)
+    }
     pub fn pretend_k40(bed: [f64; 2]) -> Laser {
         use burnworks_core::k40::{K40Link, K40Sim};
         Laser::start_with(Box::new(K40Link::practice(K40Sim::realtime(), bed)), true)

@@ -42,7 +42,7 @@ impl App {
     /// Settings, devices, positions, macros and materials, as one file.
     pub(super) fn prefs_bundle(&self) -> Vec<u8> {
         // The AI agents switch and secret key stay on this PC: a shared file must not carry the key.
-        let settings = panels::Prefs { mcp_on: false, mcp_key: String::new(), ..self.prefs.clone() };
+        let settings = panels::Prefs { mcp_on: false, mcp_key: String::new(), ai: crate::ai_chat::AiPrefs { key: String::new(), ..self.prefs.ai.clone() }, ..self.prefs.clone() };
         serde_json::to_vec_pretty(&serde_json::json!({ "format": "BurnWorks preferences", "settings": settings, "devices": self.devices, "positions": self.positions, "macros": self.macros, "materials": self.library })).unwrap_or_default()
     }
     pub(super) fn load_prefs_bundle(&mut self, data: &[u8]) -> Result<(), String> {
@@ -53,7 +53,8 @@ impl App {
         let lib: Vec<panels::MatEntry> = serde_json::from_value(v["materials"].clone()).unwrap_or_default();
         for e in &lib { files::layer_from_json(e.layer.clone()).map_err(|x| format!("Material {} {} is unsafe: {x}", e.material, e.title))?; }
         // Someone else's file never turns AI agents on or sets their key: this PC's own choice is kept.
-        let p = panels::Prefs { mcp_on: self.prefs.mcp_on, mcp_port: self.prefs.mcp_port, mcp_key: self.prefs.mcp_key.clone(), ..p };
+        // The AI chat set-up too: a file must never send this PC's key to another address.
+        let p = panels::Prefs { mcp_on: self.prefs.mcp_on, mcp_port: self.prefs.mcp_port, mcp_key: self.prefs.mcp_key.clone(), ai: self.prefs.ai.clone(), ..p };
         self.prefs = p; self.apply_prefs();
         self.devices = serde_json::from_value(v["devices"].clone()).unwrap_or_default();
         self.positions = serde_json::from_value(v["positions"].clone()).unwrap_or_default();

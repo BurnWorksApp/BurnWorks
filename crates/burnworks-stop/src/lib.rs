@@ -350,3 +350,146 @@ mod win_ch341 {
         }
     }
 }
+
+/// A USB device through Windows' own WinUSB driver (galvo laser boards). The board must use the WinUSB driver
+/// (installed for it with a tool such as Zadig); while it does, the laser's original software cannot use it.
+pub mod usb {
+    /// An open USB device. Dropping it lets the device go.
+    pub struct UsbDevice {
+        #[cfg(windows)]
+        inner: super::win_usb::Open,
+    }
+
+    impl UsbDevice {
+        /// Opens the first plugged-in device with this vendor and product number. Reads and writes give up after
+        /// `timeout_ms`.
+        pub fn open(vendor: u16, product: u16, timeout_ms: u32) -> Result<UsbDevice, String> {
+            #[cfg(windows)]
+            { super::win_usb::Open::new(vendor, product, timeout_ms).map(|inner| UsbDevice { inner }) }
+            #[cfg(not(windows))]
+            { let _ = (vendor, product, timeout_ms); Err("galvo lasers over USB need Windows in this version of BurnWorks".into()) }
+        }
+        /// Writes all of `data` to bulk OUT endpoint `ep`.
+        pub fn write(&mut self, ep: u8, data: &[u8]) -> Result<(), String> {
+            #[cfg(windows)]
+            { self.inner.write(ep, data) }
+            #[cfg(not(windows))]
+            { let _ = (ep, data); Err("not available".into()) }
+        }
+        /// Reads exactly `buf.len()` bytes from bulk IN endpoint `ep`.
+        pub fn read(&mut self, ep: u8, buf: &mut [u8]) -> Result<(), String> {
+            #[cfg(windows)]
+            { self.inner.read(ep, buf) }
+            #[cfg(not(windows))]
+            { let _ = (ep, buf); Err("not available".into()) }
+        }
+    }
+}
+
+#[cfg(windows)]
+mod win_usb {
+    use std::ffi::c_void;
+    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW, DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W};
+    use windows_sys::Win32::Devices::Usb::{WinUsb_Free, WinUsb_Initialize, WinUsb_ReadPipe, WinUsb_SetPipePolicy, WinUsb_WritePipe, GUID_DEVINTERFACE_USB_DEVICE, PIPE_TRANSFER_TIMEOUT};
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
+
+    pub struct Open { file: HANDLE, usb: *mut c_void, timeout_ms: u32 }
+    // The handles are used from one thread at a time (the laser thread owns the device).
+    unsafe impl Send for Open {}
+
+    /// The device paths of every plugged-in USB device with this vendor and product number.
+    fn paths(vendor: u16, product: u16) -> Vec<Vec<u16>> {
+        let want = format!("vid_{vendor:04x}&pid_{product:04x}");
+        let mut out = Vec::new();
+        // SAFETY: the device list is destroyed below; every buffer passed is sized as the call asks.
+        unsafe {
+            let set = SetupDiGetClassDevsW(&GUID_DEVINTERFACE_USB_DEVICE, std::ptr::null(), std::ptr::null_mut(), DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+            if set as isize == -1 { return out; }
+            for index in 0..256 {
+                let mut data: SP_DEVICE_INTERFACE_DATA = std::mem::zeroed();
+                data.cbSize = std::mem::size_of::<SP_DEVICE_INTERFACE_DATA>() as u32;
+                if SetupDiEnumDeviceInterfaces(set, std::ptr::null(), &GUID_DEVINTERFACE_USB_DEVICE, index, &mut data) == 0 { break; }
+                let mut need = 0u32;
+                SetupDiGetDeviceInterfaceDetailW(set, &data, std::ptr::null_mut(), 0, &mut need, std::ptr::null_mut());
+                if need < 8 || need > 4096 { continue; }
+                let mut buf = vec![0u64; need as usize / 8 + 1];
+                let detail = buf.as_mut_ptr() as *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
+                (*detail).cbSize = std::mem::size_of::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>() as u32;
+                if SetupDiGetDeviceInterfaceDetailW(set, &data, detail, need, std::ptr::null_mut(), std::ptr::null_mut()) == 0 { continue; }
+                let start = std::ptr::addr_of!((*detail).DevicePath) as *const u16;
+                let max = (need as usize).saturating_sub(4) / 2;
+                let len = (0..max).take_while(|&i| *start.add(i) != 0).count();
+                let path: Vec<u16> = std::slice::from_raw_parts(start, len).to_vec();
+                if String::from_utf16_lossy(&path).to_ascii_lowercase().contains(&want) { out.push(path); }
+            }
+            SetupDiDestroyDeviceInfoList(set);
+        }
+        out
+    }
+
+    impl Open {
+        pub fn new(vendor: u16, product: u16, timeout_ms: u32) -> Result<Open, String> {
+            let list = paths(vendor, product);
+            let Some(path) = list.first() else {
+                return Err(format!("no galvo board was found (USB {vendor:04X}:{product:04X}). How to fix it: plug the laser in and switch it on; check the USB cable"));
+            };
+            let mut z = path.clone();
+            z.push(0);
+            // SAFETY: z is a 0-ended path; the handles are closed in Drop or on failure here.
+            unsafe {
+                let file = CreateFileW(z.as_ptr(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, std::ptr::null(), OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED, std::ptr::null_mut());
+                if file == INVALID_HANDLE_VALUE {
+                    let e = GetLastError();
+                    return Err(if e == 5 { "the galvo board is in use by another program. How to fix it: close the laser's other software (such as EZCAD), then try again".into() } else { format!("the galvo board could not be opened (Windows error {e}). How to fix it: unplug it, plug it in again and try again") });
+                }
+                let mut usb: *mut c_void = std::ptr::null_mut();
+                if WinUsb_Initialize(file, &mut usb) == 0 {
+                    let e = GetLastError();
+                    CloseHandle(file);
+                    return Err(format!("the galvo board is not using the WinUSB driver (Windows error {e}). How to fix it: install the WinUSB driver for it with Zadig (USB {vendor:04X}:{product:04X}). Note: while it uses WinUSB, the laser's original software (such as EZCAD) cannot use it until its own driver is put back"));
+                }
+                Ok(Open { file, usb, timeout_ms })
+            }
+        }
+        fn timeout(&self, ep: u8) {
+            let t = self.timeout_ms;
+            // SAFETY: usb is open; the value is a u32 as PIPE_TRANSFER_TIMEOUT expects.
+            unsafe { WinUsb_SetPipePolicy(self.usb, ep, PIPE_TRANSFER_TIMEOUT, 4, &t as *const u32 as *const c_void); }
+        }
+        pub fn write(&mut self, ep: u8, data: &[u8]) -> Result<(), String> {
+            self.timeout(ep);
+            let mut done = 0u32;
+            // SAFETY: data is valid for its length; synchronous call (no OVERLAPPED).
+            let ok = unsafe { WinUsb_WritePipe(self.usb, ep, data.as_ptr(), data.len() as u32, &mut done, std::ptr::null()) };
+            if ok == 0 { return Err(format!("sending to the galvo board failed (Windows error {})", unsafe { GetLastError() })); }
+            if done as usize != data.len() { return Err(format!("the galvo board took {done} of {} bytes", data.len())); }
+            Ok(())
+        }
+        pub fn read(&mut self, ep: u8, buf: &mut [u8]) -> Result<(), String> {
+            self.timeout(ep);
+            let mut done = 0u32;
+            // SAFETY: buf is valid and writable for its length; synchronous call.
+            let ok = unsafe { WinUsb_ReadPipe(self.usb, ep, buf.as_mut_ptr(), buf.len() as u32, &mut done, std::ptr::null()) };
+            if ok == 0 { return Err(format!("no answer from the galvo board (Windows error {})", unsafe { GetLastError() })); }
+            if done as usize != buf.len() { return Err(format!("the galvo board answered {done} of {} bytes", buf.len())); }
+            Ok(())
+        }
+    }
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // SAFETY: both handles were opened in new() and are closed once.
+            unsafe { WinUsb_Free(self.usb); CloseHandle(self.file); }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        /// A device that is not plugged in: a clear message saying how to fix it, and no crash.
+        #[test]
+        fn a_missing_galvo_board_says_how_to_fix_it() {
+            let e = super::Open::new(0xFFFE, 0xFFFE, 100).err().unwrap();
+            assert!(e.contains("How to fix it"), "{e}");
+        }
+    }
+}

@@ -22,6 +22,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Experimental, not yet tested on real hardware:** Ruida CO2 lasers over the network (Laser panel > CO2 laser on the network), and Marlin lasers built with the emergency parser (BurnWorks switches to Marlin commands by itself). Testers wanted: please report how it goes
 - **Experimental:** LaserPecker LX1 over USB. Until it has been checked on a real LX1 its laser stays off: moving and framing only. The LP1 to LP4 are not supported (Bluetooth only, or their own command language)
 - **Experimental:** K40 (M2 Nano board) over USB, through the chip maker's CH341PAR driver. Until it has been checked on a real K40 its laser stays off: Home, moving and framing only. Practice K40 tries the K40's way of working (bed size, Home first, power set on the machine) at real speed
+- **Experimental:** galvo lasers (fiber, UV, CO2 galvo) on LMC boards over USB through the WinUSB driver: lens field, source, frequency, lens correction, speeds and delays. Until it has been checked on a real galvo its laser stays off: Frame traces with the red aiming light. Practice galvo tries it without a laser
 - Controllers BurnWorks cannot control safely (Smoothieware, GRBL older than 1.1, Marlin without the emergency parser) are recognised and nothing is sent to them
 - Find my laser lists the USB devices; Connect picks the only one by itself
 - Saved device profiles with their own settings, a default device, export and import
@@ -102,6 +103,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - An Art Library for your saved shapes
 
 ## AI agents (optional)
+- **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, or a model on your PC with Ollama. Design tools only, every change can be undone, and it can never start, frame or fire the laser
 
 - Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add and change shapes and text, set layer speed and power, import files and save the project
 - An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
