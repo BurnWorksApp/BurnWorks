@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.28.0 (2026-12-14) - beta
+
+AI agents can work on your design (you still press Start)
+
+- New, off unless you turn it on: Edit > Settings > AI agents. An AI agent on this PC that speaks MCP (such as Claude Code) can look at your design, add shapes, lines and text, move and delete shapes, set a layer's mode, speed, power and passes, import files and save the project. The Details window has a ready-made command to connect Claude Code.
+- An agent can never start, frame or fire the laser, or move the head: there is no such tool. You check the design and press Start yourself. Every change an agent makes can be undone with Ctrl+Z, and the AI agents window lists what agents did.
+- Agents need the secret key shown in the AI agents window. Exported preference files never include the key, and importing someone else's preferences never turns agents on.
+
 ## 0.27.0 (2026-12-14) - beta
 
 Knife, Eraser and Freehand; fill the bed with copies

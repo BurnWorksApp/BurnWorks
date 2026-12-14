@@ -75,12 +75,14 @@ pub struct Prefs {
     pub update_check: bool, pub update_skip: String,
     /// The IP address of a network (Ruida) laser, kept for next time.
     pub ruida_ip: String,
+    /// AI agents (local MCP server): on (off unless chosen), its port on this PC, and its secret key.
+    pub mcp_on: bool, pub mcp_port: u16, pub mcp_key: String,
 }
 impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new() }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new() }
     }
 }
 impl Prefs {
@@ -88,7 +90,7 @@ impl Prefs {
         let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && v >= lo && v <= hi;
         let step = |v: f64| v == 0.0 || ok(v, 0.1, 1000.0);
         ok(self.jog, 0.05, 200.0) && ok(self.jog_speed, 10.0, 20000.0) && ok(self.frame_speed, 10.0, 20000.0) && ok(self.frame_power, 0.0, 0.5) && self.tune <= crate::tune::TUNES.len() && self.tune_own.len() <= 2000 && ok(self.zjog.0, 0.01, 50.0) && ok(self.zjog.1, 10.0, 5000.0) && ok(self.tab_size, 0.05, 20.0) && ok(self.text_height, 0.1, 2000.0) && self.text_font.len() < 200
-            && step(self.ruler_step) && step(self.grid_step) && ok(self.move_small, 0.01, 500.0) && ok(self.move_step, 0.01, 500.0) && ok(self.move_big, 0.01, 500.0) && self.theme <= 1 && (1..=3).contains(&self.grid_contrast) && self.autosave_min <= 60 && self.svg_dpi <= 2 && [1.0, 10.0, 25.4, 304.8, 1000.0, 1_000_000.0, 0.001].contains(&self.dxf_unit) && self.hotkeys.len() <= 400 && self.hotkeys.iter().all(|(a, k)| a.len() < 60 && k.len() < 40) && self.checklist.len() <= 10 && self.checklist.iter().all(|c| c.len() <= 120)
+            && step(self.ruler_step) && step(self.grid_step) && ok(self.move_small, 0.01, 500.0) && ok(self.move_step, 0.01, 500.0) && ok(self.move_big, 0.01, 500.0) && self.theme <= 1 && (1..=3).contains(&self.grid_contrast) && self.autosave_min <= 60 && self.svg_dpi <= 2 && [1.0, 10.0, 25.4, 304.8, 1000.0, 1_000_000.0, 0.001].contains(&self.dxf_unit) && self.hotkeys.len() <= 400 && self.hotkeys.iter().all(|(a, k)| a.len() < 60 && k.len() < 40) && self.checklist.len() <= 10 && self.checklist.iter().all(|c| c.len() <= 120) && self.mcp_port >= 1024 && self.mcp_key.len() <= 128
     }
 }
 
@@ -390,6 +392,7 @@ impl App {
                 ui.label("Grid contrast"); ui.horizontal(|ui| { for (k, n) in [(1u8, "Low"), (2, "Medium"), (3, "High")] { ui.radio_value(&mut p.grid_contrast, k, n); } }); ui.end_row();
                 ui.label("Pages"); ui.checkbox(&mut p.page_tabs, "Show page selection tabs").on_hover_text("The Page 1, Page 2... tabs above the design. Off: use the Pages panel."); ui.end_row();
                 ui.label("Auto-save"); ui.add(egui::DragValue::new(&mut p.autosave_min).range(0..=60).suffix(" min")).on_hover_text("Keep a copy of unsaved work every so many minutes (0: off). If BurnWorks closes unexpectedly, it offers the copy next time. Your own file is never changed."); ui.end_row();
+                ui.label("AI agents"); ui.horizontal(|ui| { ui.checkbox(&mut p.mcp_on, "Let AI agents on this PC work on the design").on_hover_text("An AI agent you set up (such as Claude Code) can look at the design, add and change shapes, and save. It can never start, frame or fire the laser: you always press Start. Off unless you turn it on."); if ui.button("Details...").clicked() { self.win_agents = true; } }); ui.end_row();
                 ui.label("Updates"); ui.checkbox(&mut p.update_check, "Check for a new version when BurnWorks starts").on_hover_text("Asks GitHub whether a newer BurnWorks is out (only when this computer is on the internet). If there is one, BurnWorks asks before anything is downloaded. Help > Update BurnWorks checks any time."); ui.end_row();
                 ui.label("Job log"); ui.checkbox(&mut p.job_log, "Save Job Log").on_hover_text("Write a line for each finished job to Documents\\BurnWorks job log.csv (date, project, layer settings). Kept on this PC only."); ui.end_row();
                 ui.label("SVG without units"); ui.horizontal(|ui| { ui.radio_value(&mut p.svg_dpi, 0, "Auto-detect").on_hover_text("72 DPI for Illustrator files that give no units, otherwise 96 DPI"); ui.radio_value(&mut p.svg_dpi, 1, "96 DPI (Inkscape)"); ui.radio_value(&mut p.svg_dpi, 2, "72 DPI (Illustrator)"); }); ui.end_row();

@@ -56,6 +56,7 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 - Outline objects from a photo of your tools for foam and drawer inserts, with outlines that follow the sliders
 - Export SVG, DXF, PDF and PNG
 - Movable panels and toolbars, light and dark themes
+- Optional: let an AI agent such as Claude Code work on your design over MCP (it can never start the laser)
 
 See the full [features list](docs/features.md). The built-in guide (Help > Getting Started) explains each part.
 

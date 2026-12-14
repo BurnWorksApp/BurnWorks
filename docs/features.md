@@ -83,6 +83,11 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Finger notches, and splitting a design bigger than the bed onto plates
 - An Art Library for your saved shapes
 
+## AI agents (optional)
+
+- Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add and change shapes and text, set layer speed and power, import files and save the project
+- An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
+
 ## Your layout
 
 - Panels and toolbars you can move to any edge, layout presets, light and dark themes
