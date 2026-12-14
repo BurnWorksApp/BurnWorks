@@ -16,7 +16,8 @@ pub struct PowerAsk { what: Do, then: Option<After>, name: String }
 /// The kinds of file each window lists, as named in the Windows window's file type box.
 fn kind_name(what: Do) -> &'static str {
     match what {
-        Do::Open | Do::Save | Do::ListAdd => "BurnWorks project",
+        Do::Open => "Projects (.bcraft, .lbrn, .lbrn2)",
+        Do::Save | Do::ListAdd => "BurnWorks project",
         Do::Import => "Drawings and pictures",
         Do::ToolPhoto | Do::ToolEmpty | Do::CamPhoto | Do::Replace | Do::ReplaceFit | Do::TraceFolder => "Pictures",
         Do::Svg => "SVG drawing",

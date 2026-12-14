@@ -567,7 +567,7 @@ impl App {
                 else { self.do_file(if project { Do::Open } else { Do::Import }, &p, None, s) };
             if let Err(e) = r { problems.push(format!("{}: {e}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())); }
         }
-        if !problems.is_empty() { self.message = Some(format!("Not opened:\n{}\n\nHow to fix it: BurnWorks opens .bcraft projects and imports SVG, DXF, PDF, HPGL, G-code (as shapes), STL, PNG, JPG, BMP, GIF, TIF, WebP and HEIC files.", problems.join("\n"))); }
+        if !problems.is_empty() { self.message = Some(format!("Not opened:\n{}\n\nHow to fix it: BurnWorks opens .bcraft projects and imports project files (.lbrn, .lbrn2), SVG, DXF, PDF, HPGL, G-code (as shapes), STL, PNG, JPG, BMP, GIF, TIF, WebP and HEIC files.", problems.join("\n"))); }
     }
 
 /// Shown when "Keep STOP on top of other programs" is turned off.
@@ -2463,6 +2463,17 @@ impl App {
     }
     pub fn do_file(&mut self, what: Do, p: &FsPath, then: Option<After>, s: &Snap) -> Result<(), String> {
         match what {
+            // A project file from another laser program opens as a new, unnamed design (Save asks for a name, so the
+            // original file is never written over).
+            Do::Open if crate::project_import::is_project(p) => {
+                let mut ed = Editor::default();
+                let notes = crate::project_import::import(&mut ed, &files::read(p)?, None)?;
+                ed.forget_history(); ed.sel.clear();
+                self.ed = ed; self.file = None; self.ready = None; self.remember(p);
+                let name = p.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+                if !notes.is_empty() { self.checkup = Some(checkup::Checkup { from: 0, name, fonts: vec![], issues: notes.iter().cloned().map(checkup::Issue::Note).collect(), notes, done: vec![] }); }
+                Ok(())
+            }
             Do::Open => { let d = files::load_project(&files::read(p)?)?; let show = d.notes_on_open && !d.notes.trim().is_empty(); self.ed = Editor::default(); self.ed.doc = d; self.ed.forget_history(); self.file = Some(p.into()); self.ready = None; self.remember(p); if show { self.tool_win = Some(Act::ShowNotes); } Ok(()) }
             Do::Save => { self.save_to(p, then); Ok(()) }
             Do::Import => {
@@ -2919,7 +2930,7 @@ pub(crate) fn save_ext(what: Do) -> &'static str {
 pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::Open | Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
+    match what { Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

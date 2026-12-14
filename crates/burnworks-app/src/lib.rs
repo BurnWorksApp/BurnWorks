@@ -42,6 +42,7 @@ pub mod logo;
 pub mod sketch;
 pub mod pdf;
 pub mod picsel;
+pub mod project_import;
 pub mod single_line;
 pub mod stl;
 pub mod text;

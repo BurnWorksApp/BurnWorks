@@ -9,9 +9,9 @@ pub fn about(a: Act) -> &'static str {
     use Act::*;
     match a {
         New => "Start a new, empty design (asks first if this one has unsaved changes).",
-        Open => "Open a saved BurnWorks design.",
+        Open => "Open a saved BurnWorks design, or a project file (.lbrn, .lbrn2) as a new design with its layers.",
         Save => "Save this design.",
-        Import => "Bring in a drawing or picture: SVG, DXF, PNG, JPG, BMP and more.",
+        Import => "Bring in a drawing or picture: SVG, DXF, PDF, project files (.lbrn, .lbrn2), PNG, JPG, BMP and more.",
         Undo => "Take back the last change.",
         Redo => "Put back the change you just undid.",
         Cut => "Remove the selected shapes and keep a copy to paste.",

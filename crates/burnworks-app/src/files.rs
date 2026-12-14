@@ -188,7 +188,7 @@ pub fn load_project(data: &[u8]) -> Result<Doc, String> {
     Ok(d)
 }
 
-fn sane(d: &Doc) -> Result<(), String> {
+pub(crate) fn sane(d: &Doc) -> Result<(), String> {
     let mut pts = 0usize;
     for o in &d.objs {
         if o.layer >= d.layers.len() || !o.at.iter().all(|v| v.is_finite() && v.abs() < 1e7) { return Err("A shape in this file is damaged.\n\nHow to fix it: open the backup copy (.bak) saved next to the file, or an auto-saved copy.".into()); }
@@ -697,6 +697,8 @@ pub fn import(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<(), String> { i
 /// As `import`, and returns notes on what the file had that was not brought in (each with how to fix it).
 pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<String>, String> {
     let data = read(p)?;
+    // Project files bring their layer settings too, so they are put in by their own reader.
+    if crate::project_import::is_project(p) { return crate::project_import::import(ed, &data, Some(center)); }
     let mut notes = vec![];
     let found = match p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
         "svg" => load_svg(&data)?,
@@ -712,7 +714,7 @@ pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<Strin
             let s = (100.0 / (*w).max(*h) as f64).max(1e-4); // longest side 100 mm to begin with
             vec![Found { kind: k, color: 0, filled: true, at: [s, 0.0, 0.0, s, 0.0, 0.0] }]
         }
-        _ => return Err("BurnWorks cannot open that kind of file yet.\n\nHow to fix it: save or export it as SVG, DXF, PDF, HPGL, PNG or JPG, then import that.".into()),
+        _ => return Err("BurnWorks cannot open that kind of file yet.\n\nHow to fix it: save or export it as SVG, DXF, PDF, HPGL, PNG or JPG, then import that. Project files (.lbrn, .lbrn2) can be imported too.".into()),
     };
     add(ed, found, Some(center))?;
     Ok(notes)

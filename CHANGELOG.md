@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.29.0 (2026-12-14) - beta
+
+Open project files (.lbrn, .lbrn2) from other laser programs
+
+- File > Open and File > Import now read project files saved as .lbrn or .lbrn2. Rectangles, ellipses, lines and curves, groups, pictures kept inside the file, and text that was saved with its outline all come in where they were.
+- Each layer keeps its settings from the file: name, Line / Fill / Offset Fill / Image mode, speed, power, passes, interval, angle, cross-hatch and dithering. Opening makes a new, unnamed design, so the original file is never written over; importing puts each layer on a free BurnWorks layer.
+- Power is never set above 100%. Anything that could not be brought in (text without its outline, pictures the file only names, shapes BurnWorks does not use) is listed afterwards with how to fix it. Damaged or very large files are refused with a message instead of hanging.
+
 ## 0.28.0 (2026-12-14) - beta
 
 AI agents can work on your design (you still press Start)

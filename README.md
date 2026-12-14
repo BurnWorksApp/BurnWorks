@@ -45,6 +45,7 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 
 - Drawing tools (including freehand), text, sketches with measurements, offsets, arrays, boolean shapes, knife and eraser, nesting
 - Import SVG, DXF, PDF, AI, HPGL, pictures and STL footprints, and bring G-code in as editable shapes
+- Open project files saved as `.lbrn` or `.lbrn2`, with their layers and settings
 - Trace pictures by shade or by colour with live sliders and a yellow preview; trace only the part you box
 - Magic Wand, Lasso and Magnet Lasso for pictures: erase a background, keep a part, or make a cut line
 - Makers for boxes, hinges, puzzles, gears, signs and packaging; bar codes, QR and Data Matrix codes

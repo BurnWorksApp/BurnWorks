@@ -41,6 +41,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 - Open and save BurnWorks projects (`.bcraft`), with notes and pages
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
+- Open or import project files saved as `.lbrn` or `.lbrn2`: shapes, curves, groups, pictures and outlined text, with each layer's mode, speed, power, passes, interval and dithering (power is never set above 100%)
 - Bring a G-code file in as shapes you can edit (one layer per power level)
 - Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
