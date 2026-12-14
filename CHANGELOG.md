@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.30.0 (2026-12-14) - beta
+
+Watch a job from your phone (with STOP)
+
+- New, off unless you turn it on: Laser Tools > Watch from Phone. A phone or tablet on the same home Wi-Fi can follow a job: progress, time left, the layer being burned, the design with the burned part in orange, the head position and the live camera. Scan the code shown in BurnWorks and type the PIN.
+- The phone page has STOP (the same stop as F9) and Pause only. It cannot start, resume, move, frame or fire the laser: that is always done in BurnWorks on the PC. It is not an emergency stop, because Wi-Fi can drop: stay where you can reach the laser.
+- The page opens only on home network addresses (like 192.168.x.x), never on a public one, needs the PIN, and slows down anyone guessing it. Help > Getting Started has a new chapter about it.
+
 ## 0.29.0 (2026-12-14) - beta
 
 Open project files (.lbrn, .lbrn2) from other laser programs

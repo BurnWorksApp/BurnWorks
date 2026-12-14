@@ -16,6 +16,19 @@ pub fn moves(g: &str, rapid: f64) -> Vec<Move> {
     out
 }
 
+/// Like `moves`, each with the number of the line it comes from, counted the way `line_times` counts the lines the
+/// laser link sends (for the phone monitor's picture of what has burned).
+pub fn moves_by_line(g: &str, rapid: f64) -> Vec<(usize, Move)> {
+    let mut r = Reader::default();
+    let (mut out, mut one) = (vec![], vec![]);
+    for (k, l) in g.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')).enumerate() {
+        one.clear();
+        r.step(l, rapid, &mut one);
+        out.extend(one.drain(..).map(|m| (k, m)));
+    }
+    out
+}
+
 /// Estimated seconds for each line the laser link sends (the same lines, in the same order: blank lines and
 /// `;` notes are never sent). Used for the progress bar and the time left while a job runs.
 pub fn line_times(g: &str, rapid: f64) -> Vec<f64> {

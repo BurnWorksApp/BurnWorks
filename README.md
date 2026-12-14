@@ -53,6 +53,7 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 - Material test, focus test and interval test grids
 - Framing (laser off, or at very low power), with continuous framing
 - Continue a stopped job from where it stopped
+- Watch a job from your phone on the home Wi-Fi, with STOP (the phone cannot start the laser)
 - Rotary, camera alignment, print and cut
 - Outline objects from a photo of your tools for foam and drawer inserts, with outlines that follow the sliders
 - Export SVG, DXF, PDF and PNG

@@ -49,3 +49,4 @@ pub mod text;
 pub mod toolphoto;
 pub mod tune;
 pub mod ui;
+pub mod webmon;
