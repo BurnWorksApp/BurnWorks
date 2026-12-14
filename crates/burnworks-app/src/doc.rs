@@ -122,14 +122,18 @@ pub struct Grid { pub b: [f64; 4], pub w: usize, pub h: usize, pub sx: f64, pub 
 pub struct Obj { pub kind: Kind, pub at: Mat, pub layer: usize, pub group: Option<u32>, pub locked: bool, pub opts: ShapeOpts }
 /// Per-shape settings (Shape Properties): Cut Order Priority (lower burns first, within its layer's turn) and Power
 /// Scale (this shape at this percent of its layer's power; never more than 100%).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 /// `see_through`: how see-through a picture is drawn on the design (0 to 90%), for drawing or tracing over it; it
-/// never changes how the picture burns.
-pub struct ShapeOpts { pub priority: i32, pub power_scale: f64, pub see_through: f64 }
-impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0, see_through: 0.0 } } }
+/// never changes how the picture burns. `name`: a picture's name in the Pictures list (its file name when imported).
+/// `hide`: a hidden picture is neither shown nor burned (Pictures list > Show). `measures`: Measure lines kept on a
+/// picture, [x0, y0, x1, y1] in its pixels, so they move and resize with it (never burned).
+pub struct ShapeOpts { pub priority: i32, pub power_scale: f64, pub see_through: f64, pub name: String, pub hide: bool, pub measures: Vec<[f64; 4]> }
+impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0, see_through: 0.0, name: String::new(), hide: false, measures: vec![] } } }
+/// The most Measure lines one picture keeps.
+pub const MAX_MEASURES: usize = 50;
 impl ShapeOpts {
     pub fn is_default(&self) -> bool { *self == ShapeOpts::default() }
-    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) && (0.0..=90.0).contains(&self.see_through) }
+    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) && (0.0..=90.0).contains(&self.see_through) && self.name.chars().count() <= 200 && self.measures.len() <= MAX_MEASURES && self.measures.iter().flatten().all(|v| v.is_finite()) }
 }
 
 impl Obj {
@@ -394,16 +398,17 @@ impl Editor {
         Some(j)
     }    pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
         let near = |pa: &Path| { let n = pa.pts.len(); (0..if pa.closed { n } else { n.saturating_sub(1) }).map(|i| seg_dist(p, pa.pts[i], pa.pts[(i + 1) % n])).fold(f64::MAX, f64::min) };
-        let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| o.outlines()).collect();
+        // A hidden picture (Pictures list > Show off) cannot be clicked.
+        let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| if o.opts.hide { vec![] } else { o.outlines() }).collect();
         if let Some(i) = (0..outs.len()).rev().find(|&i| outs[i].iter().any(|q| near(q) <= tol)) { return Some(i); }
         (0..outs.len()).rev().find(|&i| outs[i].iter().filter(|q| q.closed && geom::inside(&q.pts, p)).count() % 2 == 1)
     }
     pub fn shapes(&self, only_selected: bool) -> Vec<Shape> {
-        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS).map(|(_, o)| Shape { body: match &o.kind { Kind::Image { .. } => match o.raster(&self.doc.layers[o.layer]) { Some(r) => Body::Image(r), None => Body::Paths(vec![]) }, _ => Body::Paths(o.outlines()) }, layer: o.layer, group: o.group }).collect()
+        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS && !o.opts.hide).map(|(_, o)| Shape { body: match &o.kind { Kind::Image { .. } => match o.raster(&self.doc.layers[o.layer]) { Some(r) => Body::Image(r), None => Body::Paths(vec![]) }, _ => Body::Paths(o.outlines()) }, layer: o.layer, group: o.group }).collect()
     }
     /// Each job shape's own settings, in the same order as `shapes`.
     pub fn shape_opts(&self, only_selected: bool) -> Vec<ShapeOpts> {
-        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS).map(|(_, o)| o.opts).collect()
+        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS && !o.opts.hide).map(|(_, o)| o.opts.clone()).collect()
     }
     /// Traces picture `i` (with its adjustments) into shapes on `layer` that lie exactly over it. Returns how many.
     pub fn trace(&mut self, i: usize, s: &picture::TraceSettings, layer: usize) -> usize {
@@ -604,9 +609,9 @@ impl Editor {
     /// The shape settings a new shape made from shapes `s` keeps: theirs, and if they differ, the first one's cut
     /// order with the lowest Power Scale (a tool never makes anything burn hotter than it did).
     fn opts_of(&self, s: &[usize]) -> ShapeOpts {
-        let v: Vec<ShapeOpts> = s.iter().filter_map(|&i| self.doc.objs.get(i)).map(|o| o.opts).collect();
-        let Some(&first) = v.first() else { return ShapeOpts::default() };
-        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min), see_through: first.see_through }
+        let v: Vec<ShapeOpts> = s.iter().filter_map(|&i| self.doc.objs.get(i)).map(|o| o.opts.clone()).collect();
+        let Some(first) = v.first().cloned() else { return ShapeOpts::default() };
+        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min), see_through: first.see_through, name: String::new(), hide: false, measures: vec![] }
     }
 
     /// Weld: all the selected closed shapes become one outline.
@@ -703,7 +708,7 @@ impl Editor {
         self.keep();
         for (i, cut) in new {
             let o = &mut self.doc.objs[i];
-            let opts = o.opts;
+            let opts = o.opts.clone();
             *o = Obj { group: o.group, ..Self::shape_of(cut, o.layer, opts) };
         }
         if !gone.is_empty() {
@@ -743,11 +748,11 @@ impl Editor {
         let (mut gone, mut new) = (vec![], vec![]);
         for &i in &targets {
             let rings = self.rings(i);
-            let (layer, opts) = (self.doc.objs[i].layer, self.doc.objs[i].opts);
+            let (layer, opts) = (self.doc.objs[i].layer, self.doc.objs[i].opts.clone());
             let parts: Vec<Rings> = [shapeops::intersect(&rings, &left), shapeops::subtract(&rings, &left)].into_iter().filter(|r| !r.is_empty()).collect();
             if parts.len() < 2 { continue; }
             gone.push(i);
-            new.extend(parts.into_iter().map(|r| Self::shape_of(r, layer, opts)));
+            new.extend(parts.into_iter().map(|r| Self::shape_of(r, layer, opts.clone())));
         }
         if gone.is_empty() { return Err("The line does not cut any closed shape in two.\nHow to fix it: drag the knife right across the shape.".into()); }
         self.keep();
@@ -778,7 +783,7 @@ impl Editor {
         self.keep();
         let n = changed.len();
         let gone: Vec<usize> = changed.iter().map(|c| c.0).collect();
-        let new = changed.into_iter().filter(|c| !c.1.is_empty()).map(|(i, left)| Self::shape_of(left, self.doc.objs[i].layer, self.doc.objs[i].opts)).collect();
+        let new = changed.into_iter().filter(|c| !c.1.is_empty()).map(|(i, left)| Self::shape_of(left, self.doc.objs[i].layer, self.doc.objs[i].opts.clone())).collect();
         self.swap_in(&gone, new);
         Ok(n)
     }
@@ -793,7 +798,7 @@ impl Editor {
         let n = pieces.len();
         self.keep();
         let opts = self.opts_of(&s);
-        self.swap_in(&s, pieces.into_iter().map(|r| Self::shape_of(r, layer, opts)).collect());
+        self.swap_in(&s, pieces.into_iter().map(|r| Self::shape_of(r, layer, opts.clone())).collect());
         Ok(n)
     }
     /// New outlines `dist` mm outside (+) or inside (-) the selection; open lines get an outline all round.
@@ -811,7 +816,7 @@ impl Editor {
                 if both { out.extend(shapeops::offset(&rings, -dist, corner)); }
             }
             for p in o.outlines().into_iter().filter(|p| !p.closed) { out.extend(shapeops::outline_line(&p.pts, dist.abs(), corner)); }
-            if !out.is_empty() { new.push(Self::shape_of(out, o.layer, o.opts)); used.push(i); }
+            if !out.is_empty() { new.push(Self::shape_of(out, o.layer, o.opts.clone())); used.push(i); }
         }
         if new.is_empty() { return Err("Nothing was left (shrinking by that much removes the shapes).".into()); }
         let n = new.len();
@@ -842,7 +847,7 @@ impl Editor {
     fn put_lines(&mut self, gone: &[usize], lines: Vec<(Vec<Pt>, bool)>, layer: usize) {
         let opts = self.opts_of(gone);
         self.keep();
-        let new = lines.into_iter().filter(|l| l.0.len() > 1).map(|(pts, closed)| Obj { kind: Kind::Path { pts, closed }, at: ID, layer, group: None, locked: false, opts }).collect();
+        let new = lines.into_iter().filter(|l| l.0.len() > 1).map(|(pts, closed)| Obj { kind: Kind::Path { pts, closed }, at: ID, layer, group: None, locked: false, opts: opts.clone() }).collect();
         self.swap_in(gone, new);
     }
     /// Closes selected open lines whose ends are within `tol` mm. Returns how many were closed.
@@ -1261,7 +1266,7 @@ impl Editor {
     /// Picture pixels outside the shapes turn white, so they are never burned. With `crop`, the picture is also
     /// trimmed to the part inside the shapes. Returns false when nothing of the picture is inside.
     pub fn mask_picture(&mut self, i: usize, rings: &Rings, crop: bool) -> bool {
-        let Some(Obj { kind: Kind::Image { w, h, px, adj, rgb }, at, layer, group, locked, opts }) = self.doc.objs.get(i).cloned() else { return false };
+        let Some(Obj { kind: Kind::Image { w, h, px, adj, rgb }, at, layer, group, locked, mut opts }) = self.doc.objs.get(i).cloned() else { return false };
         if locked { return false; }
         let rb = rings.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
         let inside = |q: Pt| q.0 >= rb[0] && q.0 <= rb[2] && q.1 >= rb[1] && q.1 <= rb[3] && rings.iter().filter(|r| geom::inside(r, q)).count() % 2 == 1;
@@ -1280,6 +1285,7 @@ impl Editor {
             let sub: Vec<u8> = (y0..=y1).flat_map(|y| out[y * w + x0..=y * w + x1].to_vec()).collect();
             let shift = ((x0 + x1 + 1) as f64 / 2.0 - w as f64 / 2.0, h as f64 / 2.0 - (y0 + y1 + 1) as f64 / 2.0);
             let rgb = col.map(|c| Arc::new((y0..=y1).flat_map(|y| c[(y * w + x0) * 3..(y * w + x1 + 1) * 3].to_vec()).collect::<Vec<u8>>()));
+            for q in &mut opts.measures { q[0] -= x0 as f64; q[2] -= x0 as f64; q[1] -= y0 as f64; q[3] -= y0 as f64; }
             (Kind::Image { w: cw, h: ch, px: Arc::new(sub), adj, rgb }, mul(&at, &[1.0, 0.0, 0.0, 1.0, shift.0, shift.1]))
         } else { (Kind::Image { w, h, px: Arc::new(out), adj, rgb: col.map(Arc::new) }, at) };
         self.doc.objs[i] = Obj { kind, at: at2, layer, group, locked, opts };
@@ -1355,7 +1361,7 @@ impl Editor {
         }
         let layer = self.doc.objs[t].layer;
         self.keep();
-        let opts = self.doc.objs[t].opts;
+        let opts = self.doc.objs[t].opts.clone();
         self.swap_in(&[t], vec![Obj { kind: Kind::Multi { paths: out }, at: ID, layer, group: None, locked: false, opts }]);
         Ok(())
     }

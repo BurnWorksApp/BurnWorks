@@ -48,9 +48,10 @@ enum FileGaps { None, Dashes { burn: f64, skip: f64 }, Tabs { count: usize, size
 #[derive(Serialize, Deserialize)]
 enum FileKind { Rect { w: f64, h: f64, r: f64 }, Ellipse { rx: f64, ry: f64 }, Polygon { n: u32, r: f64 }, Star { n: u32, r: f64, inner: f64 }, Path { pts: Vec<Pt>, closed: bool }, Multi { paths: Vec<(Vec<Pt>, bool)> }, Picture { w: usize, h: usize, png: String, #[serde(default)] adjust: Option<FileAdjust>, #[serde(default, skip_serializing_if = "Option::is_none")] color_png: Option<String> }, Text { text: String, font: String, height: f64, bold: bool, italic: bool, upper: bool, welded: bool, #[serde(default)] distort: bool, hspace: f64, vspace: f64, align_x: u8, align_y: u8 }, Sketch { sketch: crate::sketch::Sketch } }
 #[derive(Serialize, Deserialize)]
-struct FileObj { kind: FileKind, at: [f64; 6], layer: usize, group: Option<u32>, locked: bool, #[serde(default)] priority: i32, #[serde(default = "full")] power_scale: f64, #[serde(default, skip_serializing_if = "is_zero")] see_through: f64 }
+struct FileObj { kind: FileKind, at: [f64; 6], layer: usize, group: Option<u32>, locked: bool, #[serde(default)] priority: i32, #[serde(default = "full")] power_scale: f64, #[serde(default, skip_serializing_if = "is_zero")] see_through: f64, #[serde(default, skip_serializing_if = "String::is_empty")] name: String, #[serde(default, skip_serializing_if = "is_false")] hide: bool, #[serde(default, skip_serializing_if = "Vec::is_empty")] measures: Vec<[f64; 4]> }
 fn full() -> f64 { 100.0 }
 fn is_zero(v: &f64) -> bool { *v == 0.0 }
+fn is_false(v: &bool) -> bool { !*v }
 #[derive(Serialize, Deserialize)]
 struct FilePage { name: String, objects: Vec<FileObj> }
 
@@ -129,7 +130,7 @@ fn file_obj(o: &Obj) -> Result<FileObj, String> {
                 FileKind::Picture { w: *w, h: *h, png: b64(&v.into_inner()), adjust: Some(FileAdjust { brightness: adj.brightness, contrast: adj.contrast, gamma: adj.gamma, sharpen_radius: adj.sharpen_radius, sharpen_amount: adj.sharpen_amount }), color_png }
             }
     };
-    Ok(FileObj { kind, at: o.at, layer: o.layer, group: o.group, locked: o.locked, priority: o.opts.priority, power_scale: o.opts.power_scale, see_through: o.opts.see_through })
+    Ok(FileObj { kind, at: o.at, layer: o.layer, group: o.group, locked: o.locked, priority: o.opts.priority, power_scale: o.opts.power_scale, see_through: o.opts.see_through, name: o.opts.name.clone(), hide: o.opts.hide, measures: o.opts.measures.clone() })
 }
 
 /// A shape read from a file (checked again as a whole by `sane`).
@@ -156,7 +157,7 @@ fn read_obj(o: FileObj) -> Result<Obj, String> {
                 match picture(&unb64(&png)?)? { Kind::Image { w: pw, h: ph, px, .. } if (pw, ph) == (w, h) => Kind::Image { w, h, px, adj: a, rgb }, _ => return Err(damaged()) }
             }
     };
-    let opts = ShapeOpts { priority: o.priority, power_scale: o.power_scale, see_through: o.see_through };
+    let opts = ShapeOpts { priority: o.priority, power_scale: o.power_scale, see_through: o.see_through, name: o.name, hide: o.hide, measures: o.measures };
     if !opts.valid() { return Err("A shape has a cut order priority power scale or see-through out of range (power scale must be 0 to 100%, see-through 0 to 90%).".into()); }
     Ok(Obj { kind, at: o.at, layer: o.layer, group: o.group, locked: o.locked, opts })
 }
@@ -717,6 +718,10 @@ pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<Strin
         }
         _ => return Err("BurnWorks cannot open that kind of file yet.\n\nHow to fix it: save or export it as SVG, DXF, PDF, HPGL, PNG or JPG, then import that. Project files (.lbrn, .lbrn2) can be imported too.".into()),
     };
+    let before = ed.doc.objs.len();
     add(ed, found, Some(center))?;
+    // A picture keeps its file name, for the Pictures list.
+    let stem: String = p.file_stem().map(|s| s.to_string_lossy().chars().take(200).collect()).unwrap_or_default();
+    for o in ed.doc.objs.iter_mut().skip(before) { if matches!(o.kind, Kind::Image { .. }) { o.opts.name = stem.clone(); } }
     Ok(notes)
 }

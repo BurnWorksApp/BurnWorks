@@ -287,6 +287,8 @@ pub fn keep_in(ed: &mut Editor, i: usize, m: &Mask) -> Result<(), String> {
         *w = cw; *h = ch; *px = Arc::new(v);
     }
     ob.at = crate::doc::mul(&o.at, &[1.0, 0.0, 0.0, 1.0, shift.0, shift.1]);
+    // Measure lines kept on the picture stay on the same spot of it.
+    for q in &mut ob.opts.measures { q[0] -= x0 as f64; q[2] -= x0 as f64; q[1] -= y0 as f64; q[3] -= y0 as f64; }
     Ok(())
 }
 /// Selection to Cut Line: the edge of the selection as a new shape on `layer`, exactly over the picture.

@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.41.0 (2026-12-14) - beta
+
+Trace over pictures: trace box on the design, picture Show and names, measures that stay on pictures
+
+- Trace: with the Trace window open, drag over the picture on the design to choose the part to trace; the box shows on the design.
+- Pictures list: each picture shows its file name; Show off hides a picture and leaves it out of the burn.
+- Measure: drag, or click two points. A measure started on a picture stays on it and resizes with it, so you can resize the picture until it reads the right size, or type the real length and press Scale picture to match. Lengths follow mm or inches.
+- Left tool column: Magic Wand, Box Select, Lasso, Polygon Lasso, Magnet Lasso and Trace Image each have their own button and icon; the selection actions (erase, keep only, invert, cut line) are in the button next to them.
+
 ## 0.40.0 (2026-12-14) - beta
 
 Box Select to trim pictures

@@ -115,9 +115,15 @@ impl App {
                 if resp.clicked() && !self.ed.notch_at(m, self.near_px(), self.tray.notch) { self.message = Some("Click right on a pocket's closed outline to add a finger notch there.".into()); }
                 true
             }
+            // Measure: drag, or click two points. A line that starts on a picture is kept on that picture.
             Tool::Measure => {
-                if resp.drag_started_by(egui::PointerButton::Primary) { self.measure = Some((start, m)); }
-                if resp.dragged_by(egui::PointerButton::Primary) { if let Some(x) = &mut self.measure { x.1 = m; } }
+                let left = egui::PointerButton::Primary;
+                if resp.drag_started_by(left) { self.measure_pick = None; self.measure = Some((start, m)); }
+                if resp.dragged_by(left) { if let Some(x) = &mut self.measure { x.1 = m; } }
+                if resp.drag_stopped_by(left) { self.finish_measure(); }
+                if resp.clicked_by(left) {
+                    match self.measure_pick.take() { Some(a) => { self.measure = Some((a, m)); self.finish_measure(); } None => { self.measure_pick = Some(m); self.measure = Some((m, m)); } }
+                } else if let Some(a) = self.measure_pick { self.measure = Some((a, m)); }
                 true
             }
             Tool::TwoPoint => {
@@ -152,7 +158,7 @@ impl App {
             Tool::Measure => if let Some((a, b)) = self.measure {
                 pa.line_segment([to(a), to(b)], Stroke::new(1.5, orange));
                 let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-                pa.text(to(b) + Vec2::new(10.0, -10.0), Align2::LEFT_BOTTOM, format!("{:.2} mm  {:.1}°\nacross {:.2}  up {:.2}", dx.hypot(dy), dy.atan2(dx).to_degrees(), dx, dy), FontId::proportional(13.0), Color32::WHITE);
+                pa.text(to(b) + Vec2::new(10.0, -10.0), Align2::LEFT_BOTTOM, format!("{}  {:.1}°\nacross {}  up {}", units::len_text(dx.hypot(dy)), dy.atan2(dx).to_degrees(), units::len_text(dx), units::len_text(dy)), FontId::proportional(13.0), Color32::WHITE);
             },
             Tool::TwoPoint => {
                 for (n, p) in self.two.iter().enumerate() { pa.circle_stroke(to(*p), 5.0, Stroke::new(2.0, orange)); pa.text(to(*p) + Vec2::new(8.0, -8.0), Align2::LEFT_BOTTOM, ["turn point", "from"][n.min(1)], FontId::proportional(12.0), Color32::WHITE); }

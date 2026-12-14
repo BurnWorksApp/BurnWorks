@@ -195,7 +195,7 @@ impl App {
                 }
                 ui.end_row();
             }
-            let mut op = o.opts;
+            let mut op = o.opts.clone();
             ui.label("Cut Order Priority");
             let r1 = ui.add_enabled(!o.locked, egui::DragValue::new(&mut op.priority).range(-1000..=1000)).on_hover_text("Within its layer's turn, shapes burn in this order: lower first (ordinary shapes are 0). For example -1 to cut inner parts before the outline.");
             ui.end_row();

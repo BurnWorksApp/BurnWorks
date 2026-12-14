@@ -106,6 +106,10 @@ mod pecker_ui;
 mod k40_ui;
 #[path = "pictures_ui.rs"]
 mod pictures_ui;
+#[path = "trace_canvas.rs"]
+mod trace_canvas;
+#[path = "measure_ui.rs"]
+mod measure_ui;
 #[path = "feel.rs"]
 pub mod feel;
 pub use camera::{apply_h, homography};
@@ -226,6 +230,10 @@ pub struct App {
     node_sel: Option<(usize, usize, usize)>,
     node_drag: bool,
     measure: Option<(Pt, Pt)>,
+    /// Measure by clicks: the first point, until the second click.
+    measure_pick: Option<Pt>,
+    /// The real length typed for "Scale picture to match", in mm.
+    measure_real: f64,
     two: Vec<Pt>,
     tab_size: f64,
     shear: bool,
@@ -424,7 +432,7 @@ impl Default for App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
             start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
-            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
+            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
@@ -942,7 +950,7 @@ impl App {
                 self.cut_bar(ui);
                 if self.tool == Tool::TwoPoint { icons::divider(ui); ui.weak("Click the turning point, then a point on the shapes, then where it goes (Shift: turn only)."); }
                 if self.tool == Tool::Trim { icons::divider(ui); ui.weak("Click a piece of line between two crossings to remove it."); }
-                if self.tool == Tool::Measure { icons::divider(ui); ui.weak("Drag to measure."); }
+                if self.tool == Tool::Measure { icons::divider(ui); self.measure_bar(ui); }
                 if self.tool == Tool::Tangent { icons::divider(ui); ui.weak("Click a light-red circle to keep it (hold Shift to keep several)."); }
                 if matches!(self.tool, Tool::Polygon | Tool::Star | Tool::DualStar) { icons::divider(ui); ui.label(if self.tool == Tool::Polygon { "Sides" } else { "Points" }); ui.add(egui::DragValue::new(&mut self.sides).range(3..=60)); }
                 icons::divider(ui);
@@ -1020,7 +1028,9 @@ impl App {
                 let shape = matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar);
                 self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, ellipse, triangle, pentagon, polygon, octagon, star", shape, &SHAPES, s);
                 for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure), (ToolFreehand, Icon::Freehand), (ToolKnife, Icon::Knife), (ToolEraser, Icon::Eraser)] { self.tb(ui, a, ic, s); }
-                self.tb_menu(ui, Icon::Wand, "Picture selection: Magic Wand, Box Select, Lasso, Polygon Lasso, Magnet Lasso, and what to do with the selection", self.picsel_tool(), &actions::PICSEL_ALL, s);
+                // Picture tools, one button each, then what to do with a picture selection.
+                for (a, ic) in [(ToolWand, Icon::Wand), (ToolBoxSel, Icon::BoxSel), (ToolLasso, Icon::Lasso), (ToolPolyLasso, Icon::PolyLasso), (ToolMagnet, Icon::Magnet), (TraceImage, Icon::Trace)] { self.tb(ui, a, ic, s); }
+                self.tb_menu(ui, Icon::PicMenu, "Picture selection: erase it, keep only it (trims the picture), invert it, or make a cut line round it", false, &actions::PICSEL_ACTS, s);
                 self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s);
                 ui.separator();
             }
@@ -1146,7 +1156,7 @@ impl App {
             }
             ui.horizontal(|ui| {
                 ui.label("Trace area:");
-                match s.area { Some(a) => { ui.label(format!("{} × {} px box", a[2] - a[0], a[3] - a[1])); if ui.button("Whole picture").clicked() { s.area = None; } } None => { ui.weak("the whole picture (drag a box on it to choose a part)"); } }
+                match s.area { Some(a) => { ui.label(format!("{} × {} px box", a[2] - a[0], a[3] - a[1])); if ui.button("Whole picture").clicked() { s.area = None; } } None => { ui.weak("the whole picture (drag a box on it, or on the picture on the design, to choose a part)"); } }
             });
             egui::Grid::new("tr").num_columns(2).show(ui, |ui| {
                 if let Some((c, mut tol)) = s.by_color {
@@ -2728,6 +2738,7 @@ impl App {
         for i in 0..self.ed.doc.objs.len() {
             let o = self.ed.doc.objs[i].clone();
             if self.ed.doc.hidden.get(o.layer).copied().unwrap_or(false) { continue; }
+            if o.opts.hide { continue; }
             if let Kind::Image { w, h, px, .. } = &o.kind {
                 // As it will burn, except while being dragged (then the plain picture, which is quicker).
                 let lay = self.ed.doc.layers[o.layer].clone();
@@ -2784,6 +2795,8 @@ impl App {
         }
         self.canvas_tools_draw(&pa, &to);
         self.picsel_draw(ui.ctx(), &pa, &to);
+        self.trace_canvas_draw(&pa, &to);
+        self.picture_measures_draw(&pa, &to);
         self.cut_draw(&pa, &to);
         self.sketch_draw(&pa, &to);
         self.debug_draw(&pa, &to);
@@ -2818,7 +2831,7 @@ impl App {
     }
 
     fn tool_input(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) {
-        if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
+        if self.trace_canvas(ui, resp, from) || self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
         // Shift adds to the selection; Ctrl adds or takes away (toggles).

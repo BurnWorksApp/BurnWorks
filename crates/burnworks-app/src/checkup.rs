@@ -237,7 +237,7 @@ pub fn apply(ed: &mut Editor, from: usize, issue: &Issue) -> String {
             let mut add = vec![];
             for (i, p) in plan {
                 gone.push(i);
-                if let Some(lines) = p { let o = &ed.doc.objs[i]; add.push(Obj { kind: Kind::Multi { paths: lines }, at: ID, layer: o.layer, group: o.group, locked: false, opts: o.opts }); }
+                if let Some(lines) = p { let o = &ed.doc.objs[i]; add.push(Obj { kind: Kind::Multi { paths: lines }, at: ID, layer: o.layer, group: o.group, locked: false, opts: o.opts.clone() }); }
             }
             let mut k = 0;
             ed.doc.objs.retain(|_| { let keep = !gone.contains(&k); k += 1; keep });

@@ -523,7 +523,6 @@ impl App {
 /// The picture selection tools, and what can be done with a selection.
 pub const PICSEL_TOOLS: [Act; 5] = [Act::ToolWand, Act::ToolBoxSel, Act::ToolLasso, Act::ToolPolyLasso, Act::ToolMagnet];
 pub const PICSEL_ACTS: [Act; 4] = [Act::PicErase, Act::PicKeep, Act::PicInvert, Act::PicOutline];
-pub const PICSEL_ALL: [Act; 9] = [Act::ToolWand, Act::ToolBoxSel, Act::ToolLasso, Act::ToolPolyLasso, Act::ToolMagnet, Act::PicErase, Act::PicKeep, Act::PicInvert, Act::PicOutline];
 
 /// Every command, so tests can check each one.
 pub const ALL_ACTS: &[Act] = {

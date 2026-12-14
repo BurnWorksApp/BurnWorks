@@ -59,7 +59,7 @@ impl App {
         let hit = |i: usize| -> bool {
             let o = &self.ed.doc.objs[i];
             let Kind::Image { w, h, .. } = &o.kind else { return false };
-            if self.ed.doc.hidden.get(o.layer).copied().unwrap_or(false) { return false; }
+            if o.opts.hide || self.ed.doc.hidden.get(o.layer).copied().unwrap_or(false) { return false; }
             picsel::to_pixels(&o.at, *w, *h, p).is_some_and(|q| q.0 >= 0.0 && q.1 >= 0.0 && q.0 < *w as f64 && q.1 < *h as f64)
         };
         if let Some(i) = self.picsel_target().filter(|&i| hit(i)) { return Some(i); }

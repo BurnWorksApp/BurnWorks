@@ -541,7 +541,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "burnworks-app"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "barcoders",
  "burnworks-core",
@@ -566,11 +566,11 @@ dependencies = [
 
 [[package]]
 name = "burnworks-core"
-version = "0.40.0"
+version = "0.41.0"
 
 [[package]]
 name = "burnworks-job"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "burnworks-core",
  "geo",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "burnworks-stop"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "windows-sys 0.61.2",
 ]

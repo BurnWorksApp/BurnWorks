@@ -275,7 +275,7 @@ pub fn split_at(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(
                 let mut paths: Vec<(Vec<Pt>, bool)> = if rings.is_empty() { vec![] } else { shapeops::intersect(&rings, &vec![cell.clone()]).into_iter().map(|r| (r, true)).collect() };
                 for p in lines.iter().filter(|p| !p.closed) { paths.extend(clip_open(&p.pts, &cell).into_iter().map(|r| (r, false))); }
                 // Each piece keeps its shape's own settings (Power Scale, Cut Order Priority), so it burns the same.
-                if !paths.is_empty() { pieces.push(Obj { kind: Kind::Multi { paths }, at: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], layer: o.layer, group: o.group, locked: false, opts: o.opts }); }
+                if !paths.is_empty() { pieces.push(Obj { kind: Kind::Multi { paths }, at: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], layer: o.layer, group: o.group, locked: false, opts: o.opts.clone() }); }
             }
             if pieces.is_empty() { continue; }
             // Put the piece on the bed, its lower-left corner at the margin.

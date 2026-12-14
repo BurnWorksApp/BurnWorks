@@ -15,9 +15,10 @@ pub enum Icon {
     Pan, ZoomSel, Preview, Settings, Device, MirrorLine, AlignCenters, DistH, DistV, SameW, SameH, MoveSel, Shapes,
     Nodes, Trim, Tabs, Text, Pin, Measure, Knife, Eraser, Freehand, Offset, Boolean, Array, Rotary, Dock, RotCw, RotCcw, Unlock,
     Spline, Arc3, SketchLine, Sketch, Join, Unsnap, Fillet, Chamfer, Trim2, Extend, SketchMirror, Helper, Makers, Bridges, Wand,
+    BoxSel, Lasso, PolyLasso, Magnet, PicMenu,
 }
 
-pub const ALL: [Icon; 85] = [
+pub const ALL: [Icon; 90] = [
     Icon::New, Icon::Open, Icon::Save, Icon::Import, Icon::Export, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste, Icon::Duplicate, Icon::Delete,
     Icon::ZoomIn, Icon::ZoomOut, Icon::ZoomFit, Icon::Select, Icon::Pen, Icon::Rect, Icon::Ellipse, Icon::Polygon, Icon::Star,
     Icon::Group, Icon::Ungroup, Icon::Lock, Icon::MirrorH, Icon::MirrorV, Icon::AlignL, Icon::AlignCx, Icon::AlignR, Icon::AlignT, Icon::AlignCy, Icon::AlignB,
@@ -25,6 +26,7 @@ pub const ALL: [Icon; 85] = [
     Icon::Pan, Icon::ZoomSel, Icon::Preview, Icon::Settings, Icon::Device, Icon::MirrorLine, Icon::AlignCenters, Icon::DistH, Icon::DistV, Icon::SameW, Icon::SameH, Icon::MoveSel, Icon::Shapes,
     Icon::Nodes, Icon::Trim, Icon::Tabs, Icon::Text, Icon::Pin, Icon::Measure, Icon::Knife, Icon::Eraser, Icon::Freehand, Icon::Offset, Icon::Boolean, Icon::Array, Icon::Rotary, Icon::Dock, Icon::RotCw, Icon::RotCcw, Icon::Unlock,
     Icon::Spline, Icon::Arc3, Icon::SketchLine, Icon::Sketch, Icon::Join, Icon::Unsnap, Icon::Fillet, Icon::Chamfer, Icon::Trim2, Icon::Extend, Icon::SketchMirror, Icon::Helper, Icon::Makers, Icon::Bridges, Icon::Wand,
+    Icon::BoxSel, Icon::Lasso, Icon::PolyLasso, Icon::Magnet, Icon::PicMenu,
 ];
 
 /// A square toolbar button. Returns true when clicked (never when disabled).
@@ -191,6 +193,32 @@ pub fn paint(p: &Painter, r: Rect, ic: Icon, col: Color32, acc: Color32, bg: Col
         Icon::Eraser => { line(&[(0.04, 0.86), (0.3, 0.86)], st); line(&[(0.62, 0.86), (0.96, 0.86)], st); shut(&[(0.3, 0.62), (0.62, 0.3), (0.9, 0.58), (0.58, 0.9)], st); fill(&[(0.3, 0.62), (0.46, 0.46), (0.74, 0.74), (0.58, 0.9)], acc); }
         // A pencil and the wavy line it drew.
         Icon::Freehand => { let v: Vec<(f32, f32)> = (0..=20).map(|i| { let t = i as f32 / 20.0; (0.06 + 0.5 * t, 0.78 + 0.12 * (t * 9.0).sin()) }).collect(); line(&v, sa); fill(&[(0.56, 0.7), (0.88, 0.18), (0.98, 0.28), (0.66, 0.8)], col); fill(&[(0.56, 0.7), (0.66, 0.8), (0.52, 0.86)], acc); }
+        // Picture selection tools: a dashed box, a lasso loop with its rope, a lasso of straight sides with its corners,
+        // a horseshoe magnet, and a picture with a dashed selection (what to do with the selection).
+        Icon::BoxSel => {
+            let d = |a: (f32, f32), b: (f32, f32)| { for k in 0..4 { let (t0, t1) = (k as f32 / 4.0, (k as f32 + 0.55) / 4.0); line(&[(a.0 + (b.0 - a.0) * t0, a.1 + (b.1 - a.1) * t0), (a.0 + (b.0 - a.0) * t1, a.1 + (b.1 - a.1) * t1)], st); } };
+            d((0.1, 0.12), (0.9, 0.12)); d((0.9, 0.12), (0.9, 0.82)); d((0.9, 0.82), (0.1, 0.82)); d((0.1, 0.82), (0.1, 0.12));
+            boxf((0.06, 0.08), (0.18, 0.2), acc); boxf((0.82, 0.74), (0.94, 0.86), acc);
+        }
+        Icon::Lasso => {
+            let mut v = arc((0.52, 0.36), 0.34, 0.0, 360.0); v.iter_mut().for_each(|p| p.1 = 0.36 + (p.1 - 0.36) * 0.7); line(&v, st);
+            line(&[(0.3, 0.56), (0.24, 0.72), (0.3, 0.84), (0.18, 0.96)], sa); circ((0.25, 0.73), 0.05, sa);
+        }
+        Icon::PolyLasso => {
+            let v = [(0.12, 0.3), (0.5, 0.1), (0.9, 0.36), (0.72, 0.84), (0.24, 0.76)];
+            shut(&v, st);
+            for c in v { boxf((c.0 - 0.06, c.1 - 0.06), (c.0 + 0.06, c.1 + 0.06), acc); }
+        }
+        Icon::Magnet => {
+            let v = arc((0.5, 0.48), 0.3, 0.0, 180.0); let mut u = vec![(0.2, 0.08)]; u.extend(v.iter().rev().copied()); u.push((0.8, 0.08));
+            line(&u, Stroke::new(4.0, col));
+            boxf((0.12, 0.04), (0.28, 0.2), acc); boxf((0.72, 0.04), (0.88, 0.2), acc);
+        }
+        Icon::PicMenu => {
+            rect((0.06, 0.12), (0.94, 0.88), st);
+            line(&[(0.1, 0.82), (0.38, 0.46), (0.56, 0.68), (0.7, 0.54), (0.9, 0.8)], st); circ((0.72, 0.3), 0.07, st);
+            for (a, b) in [((0.22, 0.3), (0.46, 0.3)), ((0.22, 0.3), (0.22, 0.5))] { line(&[a, b], sa); }
+        }
         Icon::Measure => { shut(&[(0.04, 0.7), (0.7, 0.04), (0.96, 0.3), (0.3, 0.96)], st); for i in 1..6 { let t = i as f32 / 6.0; let (x, y) = (0.04 + 0.66 * t, 0.7 - 0.66 * t); let k = if i % 2 == 0 { 0.16 } else { 0.1 }; line(&[(x, y), (x + k, y + k)], sa); } }
         Icon::Offset => { circ((0.5, 0.5), 0.42, sa); circ((0.5, 0.5), 0.26, st); circ((0.5, 0.5), 0.1, st); }
         Icon::Boolean => { rect((0.08, 0.08), (0.62, 0.62), st); boxf((0.38, 0.38), (0.62, 0.62), acc); rect((0.38, 0.38), (0.92, 0.92), st); }
