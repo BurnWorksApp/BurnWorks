@@ -30,7 +30,7 @@ impl Default for PicSel {
 const NO_PICTURE: &str = "Click on a picture. These tools pick parts of pictures only.\nHow to fix it: import a picture (File > Import), then click on it.";
 
 impl App {
-    pub(super) fn picsel_tool(&self) -> bool { matches!(self.tool, Tool::Wand | Tool::Lasso | Tool::PolyLasso | Tool::Magnet) }
+    pub(super) fn picsel_tool(&self) -> bool { matches!(self.tool, Tool::Wand | Tool::BoxSel | Tool::Lasso | Tool::PolyLasso | Tool::Magnet) }
 
     /// Magnet Lasso: bed point `p` moved onto the strongest edge near it in the picture under it (or the one being
     /// worked on). The picture's edge strengths are worked out the first time and kept while it is unchanged.
@@ -90,6 +90,11 @@ impl App {
     }
 
     /// A closed lasso outline (bed mm) on the picture under its first point (or the current one).
+    /// Box Select: the box from `a` to `b` (bed millimetres, square to the bed) selects that part of the picture.
+    pub(super) fn box_apply(&mut self, a: Pt, b: Pt, how: Combine) {
+        if (a.0 - b.0).abs() < 1e-6 || (a.1 - b.1).abs() < 1e-6 { return; }
+        self.lasso_apply(&[a, (b.0, a.1), b, (a.0, b.1)], how);
+    }
     pub(super) fn lasso_apply(&mut self, pts: &[Pt], how: Combine) {
         if pts.len() < 3 { return; }
         let Some(i) = pts.iter().find_map(|p| self.picture_under(*p)).or_else(|| self.picsel_target()) else { self.message = Some(NO_PICTURE.into()); return };
@@ -128,7 +133,7 @@ impl App {
     /// Mouse handling while a picture selection tool is on. Returns true when one is.
     pub(super) fn picsel_tools(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) -> bool {
         if self.tool != Tool::PolyLasso { self.picsel.poly.clear(); }
-        if !matches!(self.tool, Tool::Lasso | Tool::Magnet) { self.picsel.drawing.clear(); }
+        if !matches!(self.tool, Tool::Lasso | Tool::Magnet | Tool::BoxSel) { self.picsel.drawing.clear(); }
         if !self.picsel_tool() { return false; }
         let (shift, alt) = ui.input(|i| (i.modifiers.shift, i.modifiers.alt));
         let how = if shift { Combine::Add } else if alt { Combine::Subtract } else { Combine::Replace };
@@ -154,6 +159,13 @@ impl App {
                     if far { self.picsel.drawing.push(s); }
                 }
                 if resp.drag_stopped() { let pts = std::mem::take(&mut self.picsel.drawing); self.lasso_apply(&pts, how); }
+                if resp.clicked() && how == Combine::Replace { self.picsel_clear(); }
+            }
+            // Box Select: the box from where the drag started to the pointer (drawing = [start, pointer]).
+            Tool::BoxSel => {
+                if resp.drag_started_by(left) { let start = ui.input(|i| i.pointer.press_origin()).map(from).unwrap_or(m); self.picsel.drawing = vec![start, m]; }
+                if resp.dragged_by(left) && self.picsel.drawing.len() == 2 { self.picsel.drawing[1] = m; }
+                if resp.drag_stopped() { let d = std::mem::take(&mut self.picsel.drawing); if d.len() == 2 { self.box_apply(d[0], d[1], how); } }
                 if resp.clicked() && how == Combine::Replace { self.picsel_clear(); }
             }
             Tool::PolyLasso => {
@@ -215,6 +227,12 @@ impl App {
                 pa.circle_stroke(to(self.mouse), (self.picsel.reach as f32 * scale).max(3.0), Stroke::new(1.0, icons::ACCENT.gamma_multiply(0.7)));
             }
         }
+        if self.tool == Tool::BoxSel && self.picsel.drawing.len() == 2 {
+            let (a, b) = (self.picsel.drawing[0], self.picsel.drawing[1]);
+            let mut v: Vec<Pos2> = [a, (b.0, a.1), b, (a.0, b.1)].iter().map(|q| to(*q)).collect();
+            v.push(v[0]);
+            pa.add(egui::Shape::line(v, st));
+        }
         if self.tool == Tool::PolyLasso && !self.picsel.poly.is_empty() {
             let mut v: Vec<Pos2> = self.picsel.poly.iter().map(|q| to(*q)).collect();
             for p in &v { pa.circle_filled(*p, 3.0, icons::ACCENT); }
@@ -238,6 +256,7 @@ impl App {
         }
         if let Some(h) = match self.tool {
             Tool::Wand => Some("Click the picture. Shift adds, Alt takes away. Esc clears."),
+            Tool::BoxSel => Some("Drag a box over the picture, then Keep Only Selected Area to trim to it. Shift adds, Alt takes away. Esc clears."),
             Tool::Lasso => Some("Drag round part of the picture. Shift adds, Alt takes away. Esc clears."),
             Tool::Magnet => Some("Drag along an edge: the line snaps to it. Let go to select what it went round. Shift adds, Alt takes away."),
             Tool::PolyLasso => Some("Click corners; click the first one, double-click or press Enter to close. Backspace takes one back. Shift adds, Alt takes away."),

@@ -7,6 +7,8 @@ param([switch]$Replace)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
+# At most 4 compile jobs at once: 12 at once ran this PC low on memory (2026-12-14).
+if (-not $env:CARGO_BUILD_JOBS) { $env:CARGO_BUILD_JOBS = "4" }
 Push-Location $root
 try {
     $version = (Select-String -Path "Cargo.toml" -Pattern '^version = "(\d+\.\d+\.\d+)"').Matches[0].Groups[1].Value

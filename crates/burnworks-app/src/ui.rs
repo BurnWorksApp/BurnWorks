@@ -120,7 +120,7 @@ pub const REAL_LASER_UNLOCKED: bool = true;
 const RED: Color32 = Color32::from_rgb(214, 30, 30);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, Knife, Eraser, Freehand, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet }
+pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, Knife, Eraser, Freehand, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet, BoxSel }
 
 #[derive(Clone, Copy)]
 enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64), Shear(bool, Pt, Pt) }
@@ -1020,7 +1020,7 @@ impl App {
                 let shape = matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar);
                 self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, ellipse, triangle, pentagon, polygon, octagon, star", shape, &SHAPES, s);
                 for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure), (ToolFreehand, Icon::Freehand), (ToolKnife, Icon::Knife), (ToolEraser, Icon::Eraser)] { self.tb(ui, a, ic, s); }
-                self.tb_menu(ui, Icon::Wand, "Picture selection: Magic Wand, Lasso, Polygon Lasso, Magnet Lasso, and what to do with the selection", self.picsel_tool(), &actions::PICSEL_ALL, s);
+                self.tb_menu(ui, Icon::Wand, "Picture selection: Magic Wand, Box Select, Lasso, Polygon Lasso, Magnet Lasso, and what to do with the selection", self.picsel_tool(), &actions::PICSEL_ALL, s);
                 self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s);
                 ui.separator();
             }

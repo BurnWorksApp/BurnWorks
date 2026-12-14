@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.40.0 (2026-12-14) - beta
+
+Box Select to trim pictures
+
+- Box Select (Tools > Picture Selection, and the picture selection button): drag a box over a picture, then Keep Only Selected Area trims the picture to it, or Erase Selected Area whitens it.
+- The Pictures list in Cuts / Layers shows a small picture of each picture.
+
 ## 0.39.0 (2026-12-14) - beta
 
 Pictures list and see-through pictures

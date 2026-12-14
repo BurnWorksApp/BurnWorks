@@ -102,6 +102,7 @@ pub fn about(a: Act) -> &'static str {
         ToolFreehand => "Drag to draw a line freehand; it is smoothed when you let go. End near where you started to make a closed shape.",
         ToolWand => "Click a picture to select the part of it in a similar shade. Set Tolerance (0 to 100) and Contiguous in the Numbers bar. Shift-click adds, Alt-click takes away, Esc clears.",
         ToolLasso => "Drag round part of a picture to select it. Shift adds to the selection, Alt takes away, Esc clears.",
+        ToolBoxSel => "Drag a box over part of a picture to select it. Then Keep Only Selected Area trims the picture to the box (Erase whitens it). Shift adds, Alt takes away, Esc clears.",
         ToolMagnet => "Drag along the edge of something in a picture: the line snaps to the nearest strong edge (set how far it reaches in the Numbers bar), then let go to select what it went round. Shift adds, Alt takes away, Esc clears.",
         ToolPolyLasso => "Click corners round part of a picture; click the first corner, double-click or press Enter to close. Shift adds, Alt takes away, Esc clears.",
         PicErase => "Make the selected part of the picture white, so it is never burned. Del does it too. Undo puts it back.",
@@ -169,7 +170,7 @@ impl App {
             MoveToLaser | LaserToCenter | LaserToUL | LaserToUR | LaserToLL | LaserToLR | LaserToTop | LaserToBottom | LaserToLeft | LaserToRight
                 if n > 0 => laser().into(),
             ShowLastPos => "Nothing has been framed yet. Press Frame first.".into(),
-            ToolWand | ToolLasso | ToolPolyLasso | ToolMagnet => "Select a picture first: click it with the Select tool, then pick this tool.".into(),
+            ToolWand | ToolBoxSel | ToolLasso | ToolPolyLasso | ToolMagnet => "Select a picture first: click it with the Select tool, then pick this tool.".into(),
             PicErase | PicKeep | PicInvert | PicOutline => "Nothing is selected in a picture yet. Select part of a picture first with the Magic Wand, Lasso, Polygon Lasso or Magnet Lasso.".into(),
             AdjustImage | TraceImage | SaveProcessedBitmap | ReplaceImage | ReplaceImageFit | RefreshImage => "Select one picture first.".into(),
             ClosePath => "Select a shape whose ends do not meet (an open shape).".into(),

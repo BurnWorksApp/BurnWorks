@@ -16,10 +16,16 @@ impl App {
                 let o = &self.ed.doc.objs[i];
                 let b = o.bounds();
                 let (layer, locked, see) = (o.layer, o.locked, o.opts.see_through);
+                // A small picture of the picture, so each row is easy to tell apart (same texture as the design uses).
+                let thumb = if let Kind::Image { w, h, px, .. } = &o.kind { let (w, h, px) = (*w, *h, px.clone()); Some((self.texture(ui.ctx(), w, h, &px), w as f32 / h.max(1) as f32)) } else { None };
                 let picked = self.ed.sel.contains(&i);
                 ui.push_id(("pic", i), |ui| { ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 14.0), egui::Sense::hover());
                     ui.painter().rect_filled(r, 2.0, layer_color(layer));
+                    if let Some((id, ratio)) = thumb {
+                        let size = if ratio >= 1.0 { egui::vec2(32.0, 32.0 / ratio) } else { egui::vec2(32.0 * ratio, 32.0) };
+                        ui.add(egui::Image::new((id, size)).bg_fill(Color32::WHITE));
+                    }
                     let name = format!("Picture {}  {} × {}", pics.len() - row, units::len_text(b[2] - b[0]), units::len_text(b[3] - b[1]));
                     if ui.selectable_label(picked, name).on_hover_text("Select this picture (Shift or Ctrl: add it to the selection)").clicked() {
                         let more = ui.input(|i| i.modifiers.shift || i.modifiers.ctrl);
