@@ -54,7 +54,7 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 - Framing (laser off, or at very low power), with continuous framing
 - Continue a stopped job from where it stopped
 - Watch a job from your phone on the home Wi-Fi, with STOP (the phone cannot start the laser)
-- Rotary, camera alignment, print and cut
+- Rotary, camera alignment (USB or network camera), print and cut
 - Outline objects from a photo of your tools for foam and drawer inserts, with outlines that follow the sliders
 - Export SVG, DXF, PDF and PNG
 - Movable panels and toolbars, light and dark themes

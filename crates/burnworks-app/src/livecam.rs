@@ -13,6 +13,10 @@ pub fn cameras() -> Vec<(u32, String)> {
 /// A camera that is running: the newest grey picture (width, height, pixels) arrives on `rx`.
 pub struct Live { pub rx: Receiver<Result<(usize, usize, Vec<u8>), String>>, stop: Arc<AtomicBool>, pub name: String }
 impl Drop for Live { fn drop(&mut self) { self.stop.store(true, Ordering::SeqCst); } }
+impl Live {
+    /// A camera fed by another source (network cameras): its thread sends pictures on `rx` and ends when `stop` is set.
+    pub fn new(rx: Receiver<Result<(usize, usize, Vec<u8>), String>>, stop: Arc<AtomicBool>, name: String) -> Live { Live { rx, stop, name } }
+}
 
 pub fn start(index: u32, name: String) -> Live {
     let (tx, rx) = sync_channel(1);

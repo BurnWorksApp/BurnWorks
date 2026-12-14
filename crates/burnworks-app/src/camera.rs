@@ -171,15 +171,23 @@ impl App {
             if ui.button("Import camera picture...").clicked() { self.browse(Do::CamPhoto, None); }
             if ui.add_enabled(self.cam.img.is_some(), egui::Button::new("Align...")).clicked() { self.cam.win = true; }
         });
+        // The list: USB cameras first, then network cameras.
+        let names: Vec<String> = self.cam_list.iter().map(|c| c.1.clone()).chain(self.net.cams.iter().map(|c| format!("{} (network)", c.label()))).collect();
         ui.horizontal(|ui| {
-            let name = self.cam_list.get(self.cam_pick).map(|c| c.1.clone()).unwrap_or_else(|| "(press Find cameras)".into());
-            egui::ComboBox::from_id_salt("cams").selected_text(name).width(170.0).show_ui(ui, |ui| for (k, c) in self.cam_list.iter().enumerate() { ui.selectable_value(&mut self.cam_pick, k, &c.1); });
-            if ui.button("Find cameras").clicked() { self.cam_list = crate::livecam::cameras(); self.cam_pick = 0; if self.cam_list.is_empty() { self.message = Some("No camera found.\n\nHow to fix it: plug the camera in (USB), wait a few seconds, and press Find cameras again. Any camera that works in the Windows Camera app works here.".into()); } }
+            let name = names.get(self.cam_pick).cloned().unwrap_or_else(|| "(press Find cameras)".into());
+            egui::ComboBox::from_id_salt("cams").selected_text(name).width(170.0).show_ui(ui, |ui| for (k, n) in names.iter().enumerate() { ui.selectable_value(&mut self.cam_pick, k, n); });
+            if ui.button("Find cameras").clicked() { self.cam_list = crate::livecam::cameras(); self.cam_pick = 0; if self.cam_list.is_empty() && self.net.cams.is_empty() { self.message = Some("No camera found.\n\nHow to fix it: plug the camera in (USB), wait a few seconds, and press Find cameras again. Any camera that works in the Windows Camera app works here. For a camera on your network, use Network cameras below.".into()); } }
         });
         ui.horizontal(|ui| {
-            if self.live.is_none() { if ui.add_enabled(!self.cam_list.is_empty(), egui::Button::new("Start live")).clicked() { if let Some((i, n)) = self.cam_list.get(self.cam_pick).cloned() { self.live = Some(crate::livecam::start(i, n)); } } }
+            if self.live.is_none() {
+                if ui.add_enabled(self.cam_pick < names.len(), egui::Button::new("Start live")).clicked() {
+                    if let Some((i, n)) = self.cam_list.get(self.cam_pick).cloned() { self.live = Some(crate::livecam::start(i, n)); }
+                    else if let Some(c) = self.net.cams.get(self.cam_pick - self.cam_list.len()).cloned() { self.live = Some(crate::netcam::start(c)); }
+                }
+            }
             else { ui.label(RichText::new(format!("LIVE: {}", self.live.as_ref().map(|l| l.name.clone()).unwrap_or_default())).color(Color32::LIGHT_GREEN)); if ui.button("Stop live").clicked() { self.live = None; } }
         });
+        self.net.panel(ui);
         if self.cam.overlay.is_some() {
             ui.checkbox(&mut self.cam.show, "Show the photo under the design");
             ui.add(egui::Slider::new(&mut self.cam.opacity, 0.1..=1.0).text("Strength"));
@@ -202,6 +210,7 @@ impl App {
                     if let Some(o) = straighten(&self.cam, bed, 0.5) { self.cam.overlay = Some(o); self.cam.show = true; self.cam_overlay_tex = None; }
                 }
             }
+            Err(e) if e.contains("How to fix it") => { self.live = None; self.message = Some(e); }
             Err(e) => { self.live = None; self.message = Some(format!("{e}\n\nHow to fix it: check the camera is plugged in and not in use by another program (close the Windows Camera app), then Start live again.")); }
         }
     }

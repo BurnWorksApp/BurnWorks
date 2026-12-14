@@ -76,6 +76,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Time estimates that learn from your laser
 - Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups
 - Camera overlay and Print and Cut with two printed marks
+- Network cameras: a snapshot or MJPEG address (with user name and password if needed) works as a live camera, just like a USB camera
 - A tune played by the laser's motors when a job finishes (optional)
 
 ## Tool trays and foam inserts

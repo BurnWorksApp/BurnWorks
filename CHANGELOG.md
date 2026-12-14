@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.31.0 (2026-12-14) - beta
+
+Network cameras
+
+- The Camera panel can now use a camera on your network as well as a USB camera. Press Network cameras, add the camera's picture (snapshot) or MJPEG address, and its user name and password if it has one. It then appears in the camera list after the USB cameras, and lens correction, alignment and the overlay work the same.
+- Test shows one picture from the camera before you save it. Plain http addresses work; for https or RTSP (video) addresses, BurnWorks says which kind of address to use instead. A camera that drops out is reconnected; live view stops with a message if it stays away for two minutes.
+
 ## 0.30.0 (2026-12-14) - beta
 
 Watch a job from your phone (with STOP)

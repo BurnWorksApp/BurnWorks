@@ -39,6 +39,7 @@ pub mod jobtime;
 pub mod laser;
 pub mod livecam;
 pub mod logo;
+pub mod netcam;
 pub mod sketch;
 pub mod pdf;
 pub mod picsel;
