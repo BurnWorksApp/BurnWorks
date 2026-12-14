@@ -45,7 +45,8 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 
 - Drawing tools, text, sketches with measurements, offsets, arrays, boolean shapes, nesting
 - Import SVG, DXF, PDF, AI, HPGL, pictures and STL footprints, and bring G-code in as editable shapes
-- Trace pictures with live sliders and a yellow preview; trace only the part you box
+- Trace pictures by shade or by colour with live sliders and a yellow preview; trace only the part you box
+- Magic Wand, Lasso and Magnet Lasso for pictures: erase a background, keep a part, or make a cut line
 - Makers for boxes, hinges, puzzles, gears, signs and packaging; bar codes, QR and Data Matrix codes
 - Line, fill, outline fill and picture layers, each with its own power, speed and passes
 - Material test, focus test and interval test grids

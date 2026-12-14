@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.25.0 (2026-12-13) - beta
+
+Trace by colour, Magic Wand, Lasso and Magnet Lasso for pictures
+
+- Trace by colour: in Trace picture, choose Trace by colour, click a colour on the preview, and set Tolerance. Only that colour is traced, even where it is as light or dark as the colours round it. Pictures now keep their colours for this (pictures imported with an older version: import them again).
+- Picture selection tools (Tools > Picture Selection, or the wand button): Magic Wand (click a shade; Tolerance and Contiguous), Lasso (drag round a part), Polygon Lasso (click corners) and Magnet Lasso (drag along an edge and the line snaps to it). Shift adds to the selection, Alt takes away, Esc clears.
+- With a selection: Erase it (it turns white and never burns), Keep only it (the picture is trimmed to it), Invert it, or turn it into a cut line. Cut lines from a selection are smooth, not stair-stepped.
+- Trace picture's mode choices are now named Trace by shade and Trace by colour.
+
 ## 0.24.0 (2026-12-13) - beta
 
 Trace like a cutting program, makers, more bar codes, HPGL and G-code import

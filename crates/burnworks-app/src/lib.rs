@@ -38,6 +38,7 @@ pub mod livecam;
 pub mod logo;
 pub mod sketch;
 pub mod pdf;
+pub mod picsel;
 pub mod single_line;
 pub mod stl;
 pub mod text;

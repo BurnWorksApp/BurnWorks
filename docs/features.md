@@ -59,7 +59,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 - 11 picture modes (dithering), with brightness, contrast and gamma
 - Minimum and maximum power, threshold, negative, scan angle and dot width
-- Trace a picture into shapes with a live yellow preview: threshold, high pass, low pass and scale sliders, a box to trace only part of the picture, and Trace, Trace outer edge, or Trace and detach (cuts the picture to the traced part)
+- Trace a picture into shapes with a live yellow preview: by shade (threshold, high pass, low pass and scale sliders) or by colour (click a colour, set the tolerance); a box to trace only part of the picture; and Trace, Trace outer edge, or Trace and detach (cuts the picture to the traced part)
+- Select part of a picture with the Magic Wand, Lasso, Polygon Lasso or Magnet Lasso (snaps to edges), then erase it, keep only it, or turn it into a smooth cut line
 - Crop and mask pictures
 
 ## Running jobs

@@ -46,7 +46,7 @@ struct FileAdjust { brightness: f64, contrast: f64, gamma: f64, sharpen_radius: 
 #[derive(Serialize, Deserialize)]
 enum FileGaps { None, Dashes { burn: f64, skip: f64 }, Tabs { count: usize, size: f64 }, TabsEvery { spacing: f64, size: f64 } }
 #[derive(Serialize, Deserialize)]
-enum FileKind { Rect { w: f64, h: f64, r: f64 }, Ellipse { rx: f64, ry: f64 }, Polygon { n: u32, r: f64 }, Star { n: u32, r: f64, inner: f64 }, Path { pts: Vec<Pt>, closed: bool }, Multi { paths: Vec<(Vec<Pt>, bool)> }, Picture { w: usize, h: usize, png: String, #[serde(default)] adjust: Option<FileAdjust> }, Text { text: String, font: String, height: f64, bold: bool, italic: bool, upper: bool, welded: bool, #[serde(default)] distort: bool, hspace: f64, vspace: f64, align_x: u8, align_y: u8 }, Sketch { sketch: crate::sketch::Sketch } }
+enum FileKind { Rect { w: f64, h: f64, r: f64 }, Ellipse { rx: f64, ry: f64 }, Polygon { n: u32, r: f64 }, Star { n: u32, r: f64, inner: f64 }, Path { pts: Vec<Pt>, closed: bool }, Multi { paths: Vec<(Vec<Pt>, bool)> }, Picture { w: usize, h: usize, png: String, #[serde(default)] adjust: Option<FileAdjust>, #[serde(default, skip_serializing_if = "Option::is_none")] color_png: Option<String> }, Text { text: String, font: String, height: f64, bold: bool, italic: bool, upper: bool, welded: bool, #[serde(default)] distort: bool, hspace: f64, vspace: f64, align_x: u8, align_y: u8 }, Sketch { sketch: crate::sketch::Sketch } }
 #[derive(Serialize, Deserialize)]
 struct FileObj { kind: FileKind, at: [f64; 6], layer: usize, group: Option<u32>, locked: bool, #[serde(default)] priority: i32, #[serde(default = "full")] power_scale: f64 }
 fn full() -> f64 { 100.0 }
@@ -120,10 +120,12 @@ fn file_obj(o: &Obj) -> Result<FileObj, String> {
             Kind::Multi { paths } => FileKind::Multi { paths: paths.clone() },
             Kind::Sketch { sk } => FileKind::Sketch { sketch: (**sk).clone() },
             Kind::Text { style: s } => FileKind::Text { text: s.text.clone(), font: s.font.clone(), height: s.height, bold: s.bold, italic: s.italic, upper: s.upper, welded: s.welded, distort: s.distort, hspace: s.hspace, vspace: s.vspace, align_x: s.align_x, align_y: s.align_y },
-            Kind::Image { w, h, px, adj } => {
+            Kind::Image { w, h, px, adj, rgb } => {
                 let mut v = std::io::Cursor::new(vec![]);
                 image::write_buffer_with_format(&mut v, px, *w as u32, *h as u32, image::ExtendedColorType::L8, image::ImageFormat::Png).map_err(|e| e.to_string())?;
-                FileKind::Picture { w: *w, h: *h, png: b64(&v.into_inner()), adjust: Some(FileAdjust { brightness: adj.brightness, contrast: adj.contrast, gamma: adj.gamma, sharpen_radius: adj.sharpen_radius, sharpen_amount: adj.sharpen_amount }) }
+                // The colour copy (for Trace by Color) as a second PNG; older versions skip it.
+                let color_png = match rgb { Some(c) if c.len() == w * h * 3 => { let mut cv = std::io::Cursor::new(vec![]); image::write_buffer_with_format(&mut cv, c, *w as u32, *h as u32, image::ExtendedColorType::Rgb8, image::ImageFormat::Png).map_err(|e| e.to_string())?; Some(b64(&cv.into_inner())) } _ => None };
+                FileKind::Picture { w: *w, h: *h, png: b64(&v.into_inner()), adjust: Some(FileAdjust { brightness: adj.brightness, contrast: adj.contrast, gamma: adj.gamma, sharpen_radius: adj.sharpen_radius, sharpen_amount: adj.sharpen_amount }), color_png }
             }
     };
     Ok(FileObj { kind, at: o.at, layer: o.layer, group: o.group, locked: o.locked, priority: o.opts.priority, power_scale: o.opts.power_scale })
@@ -144,11 +146,13 @@ fn read_obj(o: FileObj) -> Result<Obj, String> {
                 if !style.valid() { return Err("A piece of text in this project is damaged.\n\nHow to fix it: open the backup copy (.bak) saved next to the file, or an auto-saved copy.".into()); }
                 Kind::Text { style }
             }
-            FileKind::Picture { w, h, png, adjust } => {
+            FileKind::Picture { w, h, png, adjust, color_png } => {
                 let damaged = || "A picture in this project is damaged.\n\nHow to fix it: open the backup copy (.bak) saved next to the file, or an auto-saved copy.".to_string();
                 let a = adjust.map(|a| Adjust { brightness: a.brightness, contrast: a.contrast, gamma: a.gamma, sharpen_radius: a.sharpen_radius, sharpen_amount: a.sharpen_amount }).unwrap_or_default();
                 if !a.valid() { return Err(damaged()); }
-                match picture(&unb64(&png)?)? { Kind::Image { w: pw, h: ph, px, .. } if (pw, ph) == (w, h) => Kind::Image { w, h, px, adj: a }, _ => return Err(damaged()) }
+                // A damaged or missing colour copy only means Trace by Color is not offered; the picture itself is fine.
+                let rgb = color_png.and_then(|c| unb64(&c).ok()).and_then(|d| color_picture(&d).ok()).filter(|c| (c.0, c.1) == (w, h)).map(|c| Arc::new(c.2.into_iter().flatten().collect::<Vec<u8>>()));
+                match picture(&unb64(&png)?)? { Kind::Image { w: pw, h: ph, px, .. } if (pw, ph) == (w, h) => Kind::Image { w, h, px, adj: a, rgb }, _ => return Err(damaged()) }
             }
     };
     let opts = ShapeOpts { priority: o.priority, power_scale: o.power_scale };
@@ -223,7 +227,14 @@ pub fn picture(data: &[u8]) -> Result<Kind, String> {
     let img = decode(data)?;
     let g = img.to_luma_alpha8();
     let px: Vec<u8> = g.pixels().map(|p| { let a = p.0[1] as u32; ((p.0[0] as u32 * a + 255 * (255 - a) + 127) / 255) as u8 }).collect();
-    Ok(Kind::Image { w: g.width() as usize, h: g.height() as usize, px: Arc::new(px), adj: Adjust::default() })
+    // A colour copy, kept only when the picture has colour in it (a grey picture needs none).
+    let rgb = if img.color().has_color() {
+        let c = img.to_rgba8();
+        let v: Vec<u8> = c.pixels().flat_map(|p| { let a = p.0[3] as u32; let m = |x: u8| ((x as u32 * a + 255 * (255 - a) + 127) / 255) as u8; [m(p.0[0]), m(p.0[1]), m(p.0[2])] }).collect();
+        let grey = v.chunks_exact(3).all(|q| q[0] == q[1] && q[1] == q[2]);
+        (!grey).then(|| Arc::new(v))
+    } else { None };
+    Ok(Kind::Image { w: g.width() as usize, h: g.height() as usize, px: Arc::new(px), adj: Adjust::default(), rgb })
 }
 
 /// A photo in colour (red, green, blue per pixel; see-through parts made white), the right way up.

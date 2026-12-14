@@ -27,9 +27,12 @@ pub struct TraceUi {
     pub drag: Option<((f32, f32), (f32, f32))>,
     /// The high pass size to go back to when it is turned on again.
     pub hp_last: f64,
+    /// Trace by Color: the colour picked and its tolerance, kept while tracing by shade.
+    pub color: [u8; 3],
+    pub color_tol: f64,
 }
 
-impl Default for TraceUi { fn default() -> Self { TraceUi { busy: None, tex: None, drag: None, hp_last: 10.0 } } }
+impl Default for TraceUi { fn default() -> Self { TraceUi { busy: None, tex: None, drag: None, hp_last: 10.0, color: [0, 0, 0], color_tol: 15.0 } } }
 
 /// The key for picture `i` traced with `s`, or None if it is not a picture.
 pub fn key(i: usize, o: &Obj, s: TraceSettings) -> Option<Key> {
@@ -68,20 +71,21 @@ impl TraceUi {
 
 /// Works out one preview: the picture with its ink in yellow, and the outlines placed on the design.
 pub fn work(key: Key, o: &Obj) -> Done {
-    let s = key.1;
-    let Kind::Image { w, h, px, adj } = &o.kind else { return Done { key, paths: vec![], overlay: egui::ColorImage::from_rgba_unmultiplied([1, 1], &[255; 4]) } };
-    let (w, h) = (*w, *h);
-    let mut light = (**px).clone();
-    adj.apply(&mut light, w, h, 1.0);
-    let overlay = overlay(&light, w, h, &s);
+    let blank = || egui::ColorImage::from_rgba_unmultiplied([1, 1], &[255; 4]);
+    let Kind::Image { px, adj, .. } = &o.kind else { return Done { key, paths: vec![], overlay: blank() } };
+    // What is traced (shades, or for Trace by Color closeness to the colour picked), and what is shown.
+    let Some((light, w, h, s)) = crate::doc::trace_input(o, &key.1) else { return Done { key, paths: vec![], overlay: blank() } };
+    let mut show = (**px).clone();
+    adj.apply(&mut show, w, h, 1.0);
+    let overlay = overlay(&show, &light, w, h, &s);
     let found = picture::trace(&light, w, h, &s);
     let paths = if found.is_empty() { vec![] } else { Obj { kind: Kind::Multi { paths: found }, at: o.at, layer: 0, group: None, locked: false, opts: Default::default() }.outlines() };
     Done { key, paths, overlay }
 }
 
-/// The picture in grey with what will be traced in yellow (at most `PREVIEW` pixels across).
-pub fn overlay(light: &[u8], w: usize, h: usize, s: &TraceSettings) -> egui::ColorImage {
-    if w == 0 || h == 0 || light.len() != w * h { return egui::ColorImage::from_rgba_unmultiplied([1, 1], &[255; 4]); }
+/// The picture (`show`, in grey) with what will be traced from `light` in yellow (at most `PREVIEW` pixels across).
+pub fn overlay(show: &[u8], light: &[u8], w: usize, h: usize, s: &TraceSettings) -> egui::ColorImage {
+    if w == 0 || h == 0 || light.len() != w * h || show.len() != w * h { return egui::ColorImage::from_rgba_unmultiplied([1, 1], &[255; 4]); }
     let field = picture::trace_field(light, w, h, s);
     let level = picture::trace_level(s);
     let k = (PREVIEW / w.max(h) as f64).min(1.0);
@@ -92,7 +96,7 @@ pub fn overlay(light: &[u8], w: usize, h: usize, s: &TraceSettings) -> egui::Col
         for x in 0..pw {
             let sx = (((x as f64 + 0.5) / k) as usize).min(w - 1);
             let i = sy * w + sx;
-            let g = light[i] as f32;
+            let g = show[i] as f32;
             let c = if field[i] > level { [255.0 * 0.75 + g * 0.25, 215.0 * 0.75 + g * 0.25, g * 0.25] } else { [g, g, g] };
             rgba.extend([c[0] as u8, c[1] as u8, c[2] as u8, 255]);
         }

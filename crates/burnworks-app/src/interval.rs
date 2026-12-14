@@ -35,7 +35,7 @@ impl IntervalTest {
                 // Dithered Image: a mid-grey picture square, burned as dots (Stucki) with this square's line spacing.
                 let l = Layer { name: format!("Interval {:.3} mm", self.at(i)), mode: Mode::Image, speed: self.speed, power: Power::saturating(self.power), interval: self.at(i), ..Default::default() };
                 let n = 64;
-                let o = Obj { kind: Kind::Image { w: n, h: n, px: std::sync::Arc::new(vec![128u8; n * n]), adj: Default::default() }, at: [self.size / n as f64, 0.0, 0.0, self.size / n as f64, x + self.size / 2.0, y + self.size / 2.0], layer: 0, group: None, locked: false, opts: Default::default() };
+                let o = Obj { kind: Kind::Image { w: n, h: n, px: std::sync::Arc::new(vec![128u8; n * n]), adj: Default::default(), rgb: None }, at: [self.size / n as f64, 0.0, 0.0, self.size / n as f64, x + self.size / 2.0, y + self.size / 2.0], layer: 0, group: None, locked: false, opts: Default::default() };
                 let r = o.raster(&l).ok_or("The dithered square could not be made.")?;
                 layers.push(l);
                 shapes.push(Shape { body: Body::Image(r), layer: layers.len() - 1, group: None });

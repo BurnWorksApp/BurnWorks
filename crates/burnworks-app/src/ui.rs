@@ -18,6 +18,8 @@ use units::Len;
 mod actions;
 #[path = "edit_tools.rs"]
 mod edit_tools;
+#[path = "picsel_ui.rs"]
+pub mod picsel_ui;
 #[path = "sketch_ui.rs"]
 pub mod sketch_ui;
 #[path = "checkup.rs"]
@@ -100,7 +102,7 @@ pub const REAL_LASER_UNLOCKED: bool = true;
 const RED: Color32 = Color32::from_rgb(214, 30, 30);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend }
+pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet }
 
 #[derive(Clone, Copy)]
 enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64), Shear(bool, Pt, Pt) }
@@ -356,6 +358,8 @@ pub struct App {
     /// The Import Check-up window (None: closed).
     pub checkup: Option<checkup::Checkup>,
     pub makers: makers::Makers,
+    /// Picture selections: Magic Wand and Lasso (picsel_ui.rs).
+    pub picsel: picsel_ui::PicSel,
 }
 
 /// Settings remembered by the shape tool windows.
@@ -386,7 +390,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(),
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(),
         };
         a.apply_prefs();
         a.tstyle.welded = true;
@@ -436,6 +440,7 @@ impl App {
         let s = self.snap();
         let (f9, esc) = ctx.input(|i| (i.key_pressed(Key::F9), i.key_pressed(Key::Escape)));
         if f9 || (esc && (s.may_be_on || s.busy)) { self.stop(); }
+        else if esc && !ctx.memory(|m| m.focused().is_some()) && self.picsel_esc() {}
         else if esc && self.tool != Tool::Select && !ctx.memory(|m| m.focused().is_some()) { self.tool = Tool::Select; self.drag = None; }
     }
 
@@ -679,7 +684,7 @@ impl App {
     /// Keyboard shortcuts: the table in actions.rs plus the usual Windows ones.
     fn shortcuts(&mut self, ctx: &egui::Context) {
         if ctx.egui_wants_keyboard_input() || self.ready.is_some() || self.browser.is_some() || self.file_window_open() || self.ask.is_some() || self.hk_listen { return; }
-        if self.node_keys(ctx) || self.sketch_keys(ctx) { return; }
+        if self.node_keys(ctx) || self.sketch_keys(ctx) || self.picsel_keys(ctx) { return; }
         let s = self.snap();
         let pressed = |ctrl: bool, alt: bool, shift: bool, key: Key| ctx.input(|i| i.key_pressed(key) && i.modifiers.command == ctrl && i.modifiers.alt == alt && i.modifiers.shift == shift);
         // Windows turns Ctrl+C, Ctrl+X and Ctrl+V into copy, cut and paste.
@@ -752,6 +757,7 @@ impl App {
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerPack], s));
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
+                ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch], s);
             });
             ui.menu_button("Arrange", |ui| {
@@ -883,6 +889,7 @@ impl App {
                 if self.tool == Tool::Tabs { icons::divider(ui); ui.label("Tab size"); ui.add(egui::DragValue::new(&mut self.tab_size).range(0.05..=20.0).speed(0.05).len_unit()); ui.weak("Click a line to leave an unburned gap"); }
                 if self.tool == Tool::Nodes { icons::divider(ui); ui.weak("Drag points. Double-click a line to add a point. Del deletes, B breaks, C closes."); }
                 if let Some(h) = self.sketch_hint() { icons::divider(ui); ui.weak(h); }
+                self.picsel_bar(ui, s);
                 if self.tool == Tool::TwoPoint { icons::divider(ui); ui.weak("Click the turning point, then a point on the shapes, then where it goes (Shift: turn only)."); }
                 if self.tool == Tool::Trim { icons::divider(ui); ui.weak("Click a piece of line between two crossings to remove it."); }
                 if self.tool == Tool::Measure { icons::divider(ui); ui.weak("Drag to measure."); }
@@ -958,6 +965,7 @@ impl App {
                 let shape = matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar);
                 self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, ellipse, triangle, pentagon, polygon, octagon, star", shape, &SHAPES, s);
                 for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure)] { self.tb(ui, a, ic, s); }
+                self.tb_menu(ui, Icon::Wand, "Picture selection: Magic Wand, Lasso, Polygon Lasso, Magnet Lasso, and what to do with the selection", self.picsel_tool(), &actions::PICSEL_ALL, s);
                 self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s);
                 ui.separator();
             }
@@ -1033,21 +1041,39 @@ impl App {
         let Some((i, _, w, h)) = self.picture_at(self.trace_win) else { self.trace_win = None; self.trace_prev = None; self.trace_ui.tex = None; return };
         let mut s = self.trace_set;
         if s.area.is_some_and(|a| a[2] > w || a[3] > h || a[0] >= a[2] || a[1] >= a[3]) { s.area = None; }
+        // Trace by Color needs the picture's colour copy (pictures imported before 0.25.0, or grey ones, have none).
+        let color = self.ed.has_color(i);
+        if !color { s.by_color = None; }
+        let rgb = match &self.ed.doc.objs[i].kind { Kind::Image { rgb: Some(c), .. } if color => Some(c.clone()), _ => None };
         // The preview is worked out in the background; this collects it and starts the next when the sliders moved.
         if let Some(k) = trace_ui::key(i, &self.ed.doc.objs[i], s) { self.trace_ui.step(ctx, k, &self.ed.doc.objs[i], &mut self.trace_prev); }
         let (mut open, mut go) = (true, 0u8);
         let fresh = self.trace_ui.tex.as_ref().is_some_and(|t| trace_ui::key(i, &self.ed.doc.objs[i], s) == Some(t.0)) && !self.trace_ui.working();
         let tu = &mut self.trace_ui;
         egui::Window::new("Trace picture").open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
-            ui.label("Turns the dark parts of the picture into shapes you can cut, fill or edit. What will be traced shows in yellow.");
+            ui.label("Turns parts of the picture into shapes you can cut, fill or edit. What will be traced shows in yellow.");
+            ui.horizontal(|ui| {
+                let mut by = s.by_color.is_some();
+                let a = ui.radio_value(&mut by, false, "Trace by shade").on_hover_text("Traces the dark parts (set by Threshold, or High pass for photos)");
+                let b = ui.add_enabled(color, egui::RadioButton::new(by, "Trace by colour")).on_hover_text("Traces one colour: click it on the picture below, and set how close a colour must be with Tolerance").on_disabled_hover_text("This picture has no colour (it is grey, or was imported before BurnWorks 0.25.0: import it again to trace by colour).");
+                if b.clicked() { by = true; }
+                if a.changed() || b.clicked() { s.by_color = by.then_some((tu.color, tu.color_tol)); }
+            });
             // The picture with the yellow preview; drag a box on it to trace only that part.
             if let Some((_, tex)) = &tu.tex {
                 let fit = (340.0 / w.max(h) as f32).min(4.0);
-                let (r, resp) = ui.allocate_exact_size(Vec2::new(w as f32 * fit, h as f32 * fit), Sense::drag());
+                let (r, resp) = ui.allocate_exact_size(Vec2::new(w as f32 * fit, h as f32 * fit), Sense::click_and_drag());
                 let pa = ui.painter_at(r);
                 pa.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                 let to_px = |p: Pos2| (((p.x - r.min.x) / fit).clamp(0.0, w as f32), ((p.y - r.min.y) / fit).clamp(0.0, h as f32));
                 let to_scr = |q: (f32, f32)| Pos2::new(r.min.x + q.0 * fit, r.min.y + q.1 * fit);
+                // A click: Trace by Color picks the colour there; otherwise it goes back to the whole picture.
+                if resp.clicked() {
+                    match (&rgb, s.by_color, resp.interact_pointer_pos()) {
+                        (Some(c), Some((_, tol)), Some(p)) => { let q = to_px(p); let k = ((q.1 as usize).min(h - 1) * w + (q.0 as usize).min(w - 1)) * 3; tu.color = [c[k], c[k + 1], c[k + 2]]; s.by_color = Some((tu.color, tol)); }
+                        _ => s.area = None,
+                    }
+                }
                 if resp.drag_started() { if let Some(p) = resp.interact_pointer_pos() { let q = to_px(p); tu.drag = Some((q, q)); } }
                 if resp.dragged() { if let (Some(p), Some(d)) = (resp.interact_pointer_pos(), tu.drag.as_mut()) { d.1 = to_px(p); } }
                 if resp.drag_stopped() {
@@ -1059,7 +1085,7 @@ impl App {
                 }
                 let boxed = match tu.drag { Some((a, b)) => Some(Rect::from_two_pos(to_scr(a), to_scr(b))), None => s.area.map(|a| Rect::from_min_max(to_scr((a[0] as f32, a[1] as f32)), to_scr((a[2] as f32, a[3] as f32)))) };
                 if let Some(b) = boxed { pa.rect_stroke(b, CornerRadius::ZERO, Stroke::new(1.5, Color32::from_rgb(90, 200, 255)), StrokeKind::Middle); }
-                resp.on_hover_cursor(egui::CursorIcon::Crosshair).on_hover_text("Drag a box to trace only the part inside it. Click once to trace the whole picture again.");
+                resp.on_hover_cursor(egui::CursorIcon::Crosshair).on_hover_text(if s.by_color.is_some() { "Click a colour to trace it. Drag a box to trace only the part inside it." } else { "Drag a box to trace only the part inside it. Click once to trace the whole picture again." });
             } else {
                 ui.horizontal(|ui| { ui.spinner(); ui.label("Getting the preview ready..."); });
             }
@@ -1068,10 +1094,18 @@ impl App {
                 match s.area { Some(a) => { ui.label(format!("{} × {} px box", a[2] - a[0], a[3] - a[1])); if ui.button("Whole picture").clicked() { s.area = None; } } None => { ui.weak("the whole picture (drag a box on it to choose a part)"); } }
             });
             egui::Grid::new("tr").num_columns(2).show(ui, |ui| {
+                if let Some((c, mut tol)) = s.by_color {
+                    ui.label("Colour");
+                    ui.horizontal(|ui| { let (sw, _) = ui.allocate_exact_size(Vec2::new(28.0, 16.0), Sense::hover()); ui.painter().rect_filled(sw, CornerRadius::same(2), Color32::from_rgb(c[0], c[1], c[2])); ui.painter().rect_stroke(sw, CornerRadius::same(2), Stroke::new(1.0, Color32::GRAY), StrokeKind::Middle); ui.weak("click the picture above to pick another"); }); ui.end_row();
+                    ui.label("Tolerance").on_hover_text("How different a colour may be from the one picked and still be traced: 0 only that very colour, higher takes in more shades of it.");
+                    if ui.add(egui::Slider::new(&mut tol, 0.0..=100.0).integer()).changed() { tu.color_tol = tol; s.by_color = Some((c, tol)); }
+                    ui.end_row();
+                } else {
                 ui.label("Threshold").on_hover_text("How dark a part must be to be traced. Raise it to take in lighter parts too."); let mut t = s.threshold as f64; if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { s.threshold = t as u8; } ui.end_row();
                 let mut hp = s.high_pass > 0.0;
                 if ui.checkbox(&mut hp, "High pass").on_hover_text("Traces what is darker than the area round it, so a shaded background or uneven light matters less. Good for photos; it finds edges and fine detail.").changed() { s.high_pass = if hp { tu.hp_last.max(1.0) } else { 0.0 }; }
                 ui.add_enabled_ui(hp, |ui| { let mut v = if hp { s.high_pass } else { tu.hp_last }; if ui.add(egui::Slider::new(&mut v, 1.0..=100.0).logarithmic(true).suffix(" px")).changed() { tu.hp_last = v; if hp { s.high_pass = v; } } }); ui.end_row();
+                }
                 ui.label("Low pass (smoothing)").on_hover_text("Blurs the picture a little first, so specks and rough edges are smoothed away."); ui.add(egui::Slider::new(&mut s.smooth, 0.0..=10.0).step_by(1.0).suffix(" px")); ui.end_row();
                 ui.label("Scale").on_hover_text("Lower: quicker and rounder, with less detail. Higher: smoother edges on small or pixelated pictures."); ui.add(egui::Slider::new(&mut s.scale, 25.0..=400.0).logarithmic(true).suffix(" %")); ui.end_row();
                 ui.label(if s.centre_line { "Leave out lines shorter than" } else { "Leave out specks smaller than" }); ui.add(egui::Slider::new(&mut s.ignore, 0.0..=500.0).logarithmic(true).suffix(if s.centre_line { " px" } else { " px²" })); ui.end_row();
@@ -2656,6 +2690,7 @@ impl App {
             for p in paths { let pts: Vec<Pos2> = p.pts.iter().map(|q| to(*q)).collect(); pa.add(if p.closed { egui::Shape::closed_line(pts, st) } else { egui::Shape::line(pts, st) }); }
         }
         self.canvas_tools_draw(&pa, &to);
+        self.picsel_draw(ui.ctx(), &pa, &to);
         self.sketch_draw(&pa, &to);
         self.debug_draw(&pa, &to);
         if let Some((n, _, h, _, _)) = &self.bend {
@@ -2682,7 +2717,7 @@ impl App {
     }
 
     fn tool_input(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) {
-        if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) { return; }
+        if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
         let press = ui.input(|i| i.pointer.press_origin());

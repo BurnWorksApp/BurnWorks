@@ -7,6 +7,22 @@ use burnworks_job::picture;
 pub use burnworks_job::shapeops::{self, Corner, Rings};
 use std::sync::Arc;
 
+/// What tracing picture shape `o` works on: the shades (the picture with its adjustments, or for Trace by Color the
+/// closeness of each pixel's colour to the one picked), its size, and the settings to trace them with. None if it is
+/// not a picture, or Trace by Color is asked for and it has no colour copy.
+pub fn trace_input(o: &Obj, s: &picture::TraceSettings) -> Option<(Vec<u8>, usize, usize, picture::TraceSettings)> {
+    let Kind::Image { w, h, px, adj, rgb } = &o.kind else { return None };
+    let (w, h) = (*w, *h);
+    match s.by_color {
+        Some((c, tol)) => {
+            let rgb = rgb.as_ref().filter(|r| r.len() == w * h * 3)?;
+            // Colour closeness is traced at the middle shade; the high pass does not apply.
+            Some((picture::color_light(rgb, c, tol), w, h, picture::TraceSettings { threshold: 128, high_pass: 0.0, ..*s }))
+        }
+        None => { let mut light = (**px).clone(); adj.apply(&mut light, w, h, 1.0); Some((light, w, h, *s)) }
+    }
+}
+
 /// Which way two shapes are combined.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Bool { Union, Subtract, SubtractOther, Intersect }
@@ -83,7 +99,9 @@ pub enum Kind {
     Multi { paths: Vec<(Vec<Pt>, bool)> },
     /// Shades of gray, top row first, one unit per pixel, centred. The original pixels are never changed;
     /// adjustments are applied whenever the picture is used.
-    Image { w: usize, h: usize, px: Arc<Vec<u8>>, adj: Adjust },
+    /// A picture: shades of grey (0 black to 255 white, top row first), and when it has colour, the same pixels
+    /// in colour (red, green, blue each), used by Trace by Color.
+    Image { w: usize, h: usize, px: Arc<Vec<u8>>, adj: Adjust, rgb: Option<Arc<Vec<u8>>> },
     /// Text in a font on this PC; its outlines are worked out (and kept) when needed.
     Text { style: crate::text::TextStyle },
     /// Lines, three-point arcs and smooth curves kept in shape by rules and dimensions (sketch.rs).
@@ -140,7 +158,7 @@ impl Obj {
     /// The picture as it lies on the bed, sampled about every `sx` by `sy` mm, adjusted, as darkness
     /// (bottom row first). Outside the picture the darkness is 0, so it is never burned.
     pub fn grid(&self, sx: f64, sy: f64, negative: bool, limit: usize) -> Option<Grid> {
-        let Kind::Image { w, h, px, adj } = &self.kind else { return None };
+        let Kind::Image { w, h, px, adj, .. } = &self.kind else { return None };
         let b = self.bounds();
         if !(sx > 0.0 && sy > 0.0) { return None; }
         let (nw, nh) = (((b[2] - b[0]) / sx).round().max(1.0), ((b[3] - b[1]) / sy).round().max(1.0));
@@ -364,14 +382,16 @@ impl Editor {
     }
     /// Traces picture `i` (with its adjustments) into shapes on `layer` that lie exactly over it. Returns how many.
     pub fn trace(&mut self, i: usize, s: &picture::TraceSettings, layer: usize) -> usize {
-        let Some(Obj { kind: Kind::Image { w, h, px, adj }, at, .. }) = self.doc.objs.get(i).cloned() else { return 0 };
-        let mut light = (*px).clone();
-        adj.apply(&mut light, w, h, 1.0);
-        let paths = picture::trace(&light, w, h, s);
+        let Some(o) = self.doc.objs.get(i) else { return 0 };
+        let Some((light, w, h, s)) = trace_input(o, s) else { return 0 };
+        let at = o.at;
+        let paths = picture::trace(&light, w, h, &s);
         let n = paths.len();
         if n > 0 { self.add(Obj { kind: Kind::Multi { paths }, at, layer, group: None, locked: false, opts: Default::default() }); }
         n
     }
+    /// True when picture `i` has a colour copy, so Trace by Color can be used.
+    pub fn has_color(&self, i: usize) -> bool { matches!(self.doc.objs.get(i).map(|o| &o.kind), Some(Kind::Image { w, h, rgb: Some(c), .. }) if c.len() == w * h * 3) }
     /// Trace and detach: traces the outer edges of picture `i` onto `layer`, then cuts the picture to them (the
     /// rest turns white, so it never burns, and the picture is trimmed). Returns how many shapes were made.
     pub fn trace_detach(&mut self, i: usize, s: &picture::TraceSettings, layer: usize) -> usize {
@@ -1069,12 +1089,12 @@ impl Editor {
     /// Puts a new picture in place of picture `i`, keeping its position, turn and adjustments. Same pixel size,
     /// or with `fit`, sized to fit where the old picture was.
     pub fn replace_picture(&mut self, i: usize, new: Kind, fit: bool) -> bool {
-        let (Some(Obj { kind: Kind::Image { w, h, adj, .. }, .. }), Kind::Image { w: nw, h: nh, px, .. }) = (self.doc.objs.get(i), new) else { return false };
+        let (Some(Obj { kind: Kind::Image { w, h, adj, .. }, .. }), Kind::Image { w: nw, h: nh, px, rgb, .. }) = (self.doc.objs.get(i), new) else { return false };
         let (w, h, adj) = (*w, *h, *adj);
         self.keep();
         let o = &mut self.doc.objs[i];
         if fit { let k = (w as f64 / nw as f64).min(h as f64 / nh as f64); o.at = mul(&o.at, &[k, 0.0, 0.0, k, 0.0, 0.0]); }
-        o.kind = Kind::Image { w: nw, h: nh, px, adj };
+        o.kind = Kind::Image { w: nw, h: nh, px, adj, rgb };
         true
     }
 
@@ -1149,15 +1169,17 @@ impl Editor {
     /// Picture pixels outside the shapes turn white, so they are never burned. With `crop`, the picture is also
     /// trimmed to the part inside the shapes. Returns false when nothing of the picture is inside.
     pub fn mask_picture(&mut self, i: usize, rings: &Rings, crop: bool) -> bool {
-        let Some(Obj { kind: Kind::Image { w, h, px, adj }, at, layer, group, locked, opts }) = self.doc.objs.get(i).cloned() else { return false };
+        let Some(Obj { kind: Kind::Image { w, h, px, adj, rgb }, at, layer, group, locked, opts }) = self.doc.objs.get(i).cloned() else { return false };
         if locked { return false; }
         let rb = rings.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
         let inside = |q: Pt| q.0 >= rb[0] && q.0 <= rb[2] && q.1 >= rb[1] && q.1 <= rb[3] && rings.iter().filter(|r| geom::inside(r, q)).count() % 2 == 1;
         let mut out = (*px).clone();
+        // The colour copy, if any, is masked and trimmed the same way.
+        let mut col: Option<Vec<u8>> = rgb.as_ref().filter(|c| c.len() == w * h * 3).map(|c| (**c).clone());
         let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
         for y in 0..h { for x in 0..w {
             let q = ap(&at, (x as f64 + 0.5 - w as f64 / 2.0, h as f64 / 2.0 - y as f64 - 0.5));
-            if inside(q) { x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x); y1 = y1.max(y); } else { out[y * w + x] = 255; }
+            if inside(q) { x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x); y1 = y1.max(y); } else { out[y * w + x] = 255; if let Some(c) = col.as_mut() { c[(y * w + x) * 3..(y * w + x) * 3 + 3].fill(255); } }
         } }
         if x0 == usize::MAX { return false; }
         self.keep();
@@ -1165,8 +1187,9 @@ impl Editor {
             let (cw, ch) = (x1 - x0 + 1, y1 - y0 + 1);
             let sub: Vec<u8> = (y0..=y1).flat_map(|y| out[y * w + x0..=y * w + x1].to_vec()).collect();
             let shift = ((x0 + x1 + 1) as f64 / 2.0 - w as f64 / 2.0, h as f64 / 2.0 - (y0 + y1 + 1) as f64 / 2.0);
-            (Kind::Image { w: cw, h: ch, px: Arc::new(sub), adj }, mul(&at, &[1.0, 0.0, 0.0, 1.0, shift.0, shift.1]))
-        } else { (Kind::Image { w, h, px: Arc::new(out), adj }, at) };
+            let rgb = col.map(|c| Arc::new((y0..=y1).flat_map(|y| c[(y * w + x0) * 3..(y * w + x1 + 1) * 3].to_vec()).collect::<Vec<u8>>()));
+            (Kind::Image { w: cw, h: ch, px: Arc::new(sub), adj, rgb }, mul(&at, &[1.0, 0.0, 0.0, 1.0, shift.0, shift.1]))
+        } else { (Kind::Image { w, h, px: Arc::new(out), adj, rgb: col.map(Arc::new) }, at) };
         self.doc.objs[i] = Obj { kind, at: at2, layer, group, locked, opts };
         true
     }
@@ -1210,7 +1233,7 @@ impl Editor {
         let c = (left + w as f64 * mm_per_px / 2.0, top - h as f64 * mm_per_px / 2.0);
         let opts = self.opts_of(&s);
         self.keep();
-        self.swap_in(&s, vec![Obj { kind: Kind::Image { w, h, px: Arc::new(px), adj: Adjust::default() }, at: [mm_per_px, 0.0, 0.0, mm_per_px, c.0, c.1], layer, group: None, locked: false, opts }]);
+        self.swap_in(&s, vec![Obj { kind: Kind::Image { w, h, px: Arc::new(px), adj: Adjust::default(), rgb: None }, at: [mm_per_px, 0.0, 0.0, mm_per_px, c.0, c.1], layer, group: None, locked: false, opts }]);
         true
     }
 

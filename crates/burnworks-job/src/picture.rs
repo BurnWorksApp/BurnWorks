@@ -277,8 +277,26 @@ pub struct TraceSettings {
     pub area: Option<[usize; 4]>,
     /// Keep only the outer edges (no holes or shapes inside other shapes).
     pub outer_only: bool,
+    /// Trace by Color: the colour picked (red, green, blue) and how different a colour may be and still count
+    /// (0 to 100). The picture's colour copy is turned into shades by color_light before tracing.
+    pub by_color: Option<([u8; 3], f64)>,
 }
-impl Default for TraceSettings { fn default() -> Self { TraceSettings { threshold: 128, smooth: 1.0, ignore: 2.0, tolerance: 0.2, centre_line: false, high_pass: 0.0, scale: 100.0, area: None, outer_only: false } } }
+impl Default for TraceSettings { fn default() -> Self { TraceSettings { threshold: 128, smooth: 1.0, ignore: 2.0, tolerance: 0.2, centre_line: false, high_pass: 0.0, scale: 100.0, area: None, outer_only: false, by_color: None } } }
+
+/// Trace by Color: a shade per pixel from a colour picture (red, green, blue each): black where the colour is the
+/// picked one, white where it is far from it, and grey 128 just past `tol` (0 to 100: how far, as a share of the
+/// biggest possible difference). Traced at threshold 128, the outline follows the tolerance with a soft edge, so it
+/// is smooth rather than stepped.
+pub fn color_light(rgb: &[u8], target: [u8; 3], tol: f64) -> Vec<u8> {
+    let most = (3.0f64 * 255.0 * 255.0).sqrt();
+    let t = tol.clamp(0.0, 100.0);
+    rgb.chunks_exact(3).map(|c| {
+        let d = ((c[0] as f64 - target[0] as f64).powi(2) + (c[1] as f64 - target[1] as f64).powi(2) + (c[2] as f64 - target[2] as f64).powi(2)).sqrt() / most * 100.0;
+        // The edge (grey 128) is 1 % past the tolerance, so a colour exactly at it (or an exact match with
+        // tolerance 0) still counts; 4 % either side of the edge goes from black to white.
+        (128.0 + (d - t - 1.0) * 32.0).clamp(0.0, 255.0) as u8
+    }).collect()
+}
 
 /// The darkness field tracing works on (0 paper to 255 ink, one value per pixel), after the high pass, low pass
 /// (smoothing) and trace area. Ink is where it is above `trace_level`.
