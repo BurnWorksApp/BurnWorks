@@ -127,6 +127,7 @@ pub fn about(a: Act) -> &'static str {
         ExportPdf => "Save the design as a PDF at true size: sharp lines in the layer colours, filled where the layer fills, with your pictures. Page: the design with a margin, or the whole bed.",
         ExportPng => "Save the design as a PNG picture in the layer colours, at the resolution you choose (96 to 1000 DPI), on white or a see-through background.",
         RunGcode => "Send a G-code file. It gets the same checks as a job, including the 100% power limit.",
+        JobQueue => "Line up jobs to burn one after another, each with its copies and a note. The queue never starts a job by itself: you press Start next, then START BURNING.",
         Home => "Move the head to its home corner to find its true position.",
         GoOrigin => "Move the head to the User Origin (laser off).",
         ShowLastPos => "Show where the last Frame went on the design.",

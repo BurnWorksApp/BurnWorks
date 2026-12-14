@@ -44,7 +44,7 @@ pub enum Act {
     About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp,
     SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
     // Laser panel
-    Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices,
+    Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue,
 }
 
 /// Name, shortcut, and when it arrives: 0 works now, 6 to 12 is that stage, 99 is left out until you say.
@@ -114,7 +114,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Update BurnWorks...", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
         ShowPoints => ("Show Shape Points", "", 0), Performance => ("Performance", "", 0), NextStepHints => ("Show Next-Step Hints", "", 0),
         Start => ("Start", "Alt+S", 0), Pause => ("Pause", "Pause", 0), Resume => ("Resume", "", 0), Stop => ("Stop", "F9", 0), Frame => ("Frame", "Alt+R", 0), FrameRubber => ("Frame (rubber band)", "Alt+Shift+R", 0),
-        RunGcode => ("Run G-code...", "", 0), Home => ("Home", "Ctrl+H", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
+        RunGcode => ("Run G-code...", "", 0), JobQueue => ("Job Queue...", "", 0), Home => ("Home", "Ctrl+H", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
     }
 }
 
@@ -379,6 +379,7 @@ impl App {
             Settings => self.win_settings = true,
             PcWizard => self.pc_win = true,
             RunGcode => self.browse(Do::RunGcode, None),
+            JobQueue => self.win_queue = true,
             ImportPrefs => self.browse(Do::PrefsOpen, None), ExportPrefs => self.browse(Do::PrefsSave, None),
             OpenPrefsFolder => self.open_prefs_folder(), LoadPrefsBackup => self.load_prefs_backup(),
             EditHotkeys => self.win_keys = true,
@@ -542,5 +543,5 @@ pub const ALL_ACTS: &[Act] = {
       PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
       Cuttle, MyLaserTools, UserTools, ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
       About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
-      Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices]
+      Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue]
 };

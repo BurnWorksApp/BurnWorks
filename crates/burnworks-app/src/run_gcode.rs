@@ -33,6 +33,16 @@ pub fn precheck(text: &str, s: &Snap, bed: (f64, f64)) -> Result<Vec<String>, St
 }
 
 impl App {
+    /// Checks a whole G-code file against this laser (safety gate, bed size) and opens the Run G-code window for it.
+    /// Used by Run G-code and by the job queue, so both get exactly the same checks.
+    pub(super) fn offer_gcode(&mut self, name: &str, text: &str, s: &Snap) -> Result<(), String> {
+        let bed = self.machine(s).map(|m| (m.width, m.height)).ok_or("Connect the laser first, so BurnWorks knows its bed size and 100% value.")?;
+        let lines = precheck(text, s, bed)?;
+        self.run_g = Some((name.to_string(), lines));
+        self.run_checks = [false; 4];
+        Ok(())
+    }
+
     pub(super) fn run_gcode_window(&mut self, ctx: &egui::Context, s: &Snap) {
         let Some((name, lines)) = self.run_g.clone() else { return };
         let mut open = true;
@@ -57,7 +67,7 @@ impl App {
         });
         // Sent as one file: gated whole again on the laser's own thread, run like a job (progress, a rejected line stops
         // it, the laser goes to the finish position at the end).
-        if go { if let Some(l) = &self.laser { l.cmd(Cmd::Stream(lines)); } open = false; }
+        if go { self.queue_went(s); if let Some(l) = &self.laser { l.cmd(Cmd::Stream(lines)); } open = false; }
         if !open { self.run_g = None; self.run_checks = [false; 4]; }
     }
 

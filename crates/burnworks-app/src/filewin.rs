@@ -24,6 +24,7 @@ fn kind_name(what: Do) -> &'static str {
         Do::Dxf => "DXF drawing",
         Do::Pdf => "PDF document",
         Do::Gcode | Do::MtGcode | Do::ItGcode | Do::RunGcode => "Laser file (G-code)",
+        Do::QueueAdd => "Project or laser file (.bcraft, G-code)",
         Do::Png | Do::CamSave | Do::PngDesign => "PNG picture",
         Do::Csv => "Spreadsheet (CSV)",
         Do::Support | Do::DebugLog => "Text file",

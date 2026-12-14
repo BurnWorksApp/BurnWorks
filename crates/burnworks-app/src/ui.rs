@@ -88,6 +88,8 @@ pub mod units;
 pub mod interval;
 #[path = "resume_ui.rs"]
 pub mod resume_ui;
+#[path = "queue.rs"]
+pub mod queue;
 #[path = "webmon_ui.rs"]
 pub mod webmon_ui;
 #[path = "autosave.rs"]
@@ -379,6 +381,9 @@ pub struct App {
     pub picsel: picsel_ui::PicSel,
     /// Laser Tools > Watch from Phone (webmon.rs).
     pub web: webmon_ui::WebUi,
+    /// The job queue (queue.rs) and whether its window is open.
+    pub queue: queue::Queue,
+    pub win_queue: bool,
 }
 
 /// Settings remembered by the shape tool windows.
@@ -393,7 +398,7 @@ impl Default for ToolParams {
 struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign }
+pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd }
 /// What to do once unsaved work has been dealt with.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum After { New, Open, Quit, Recent(usize) }
@@ -409,7 +414,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(),
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
         a.tstyle.welded = true;
@@ -551,6 +556,8 @@ impl App {
         self.align_window(&ctx, &snap);
         self.help_window(&ctx, &snap);
         self.run_gcode_window(&ctx, &snap);
+        self.queue_tick(&snap);
+        self.queue_window(&ctx, &snap);
         self.notice_window(&ctx, &snap);
         self.draw_spots(&ctx);
         self.draw_hint(&ctx, &snap);
@@ -803,7 +810,7 @@ impl App {
                 ui.separator(); self.items(ui, &[ManageCameras], s);
                 ui.separator(); self.items(ui, &[RotarySetup], s);
                 ui.separator(); self.items(ui, &[FocusTest, IntervalTest, MaterialTest, MakerComb, CenterFinder, TaperWarp], s);
-                ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s);
+                ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s); self.items(ui, &[JobQueue], s);
                 if ui.button("Watch from Phone...").on_hover_text("Follow a job from a phone on your home network, with a STOP button. The phone cannot start or move the laser.").clicked() { self.web.win = true; }
                 ui.separator();
                 if self.laser.is_none() { if ui.button("Connect Practice Laser").clicked() { self.laser = Some(Laser::pretend()); } }
@@ -1679,7 +1686,7 @@ impl App {
                 ui.label(RichText::new(format!("Cutting: {}", names[self.ed.doc.page.min(names.len() - 1)])).strong());
                 if names.iter().any(|n| n.starts_with("Plate ")) { ui.label(format!("Plates not cut yet: {}", if left.is_empty() { "none".to_string() } else { left.iter().map(|n| n.split(" (").next().unwrap_or(n).to_string()).collect::<Vec<_>>().join(", ") })); }
             }
-            if let Some(info) = &self.ready_info { ui.label(RichText::new("Test job (your design is not burned)").strong()); for x in info { ui.label(x); } }
+            if let Some(info) = &self.ready_info { ui.label(RichText::new(self.queue.heading().unwrap_or_else(|| "Test job (your design is not burned)".into())).strong()); for x in info { ui.label(x); } }
             else { for (i, l) in self.ed.doc.layers.iter().enumerate() { if l.output && self.ed.doc.objs.iter().any(|o| o.layer == i) {
                 ui.label(format!("Layer {:02}: {}, {:.1}% power, {}, {} pass(es){}", i, mode_name(l.mode), l.power.percent(), units::speed_text(l.speed), l.passes, if l.air { ", air" } else { "" }));
                 for (_, sl) in self.ed.doc.subs.iter().filter(|(p, sl)| *p == i && sl.output) { ui.label(format!("   then sub-layer: {}, {:.1}% power, {}, {} pass(es){}", mode_name(sl.mode), sl.power.percent(), units::speed_text(sl.speed), sl.passes, if sl.air { ", air" } else { "" })); }
@@ -1702,13 +1709,17 @@ impl App {
             for (k, item) in self.prefs.checklist.iter().enumerate() { ui.checkbox(&mut self.extra_checked[k], item).on_hover_text("Your own checklist item (Device Settings > Basic Settings)"); }
             let tune_label = format!("Optional: play a tune when this job finishes ({})", self.tune_name()); ui.checkbox(&mut self.play_tune, tune_label).on_hover_text("Not needed to start. When the job finishes (not when stopped), the motors play a short tune of 15 seconds or less, laser off. Choose the tune in Device Settings. STOP ends it at once.");
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.checked.iter().all(|c| *c) && self.extra_checked.iter().all(|c| *c) && (self.pump_on || !pump) && script_bad.is_none() && s.connected && !s.busy && !s.stopped, egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
+                if ui.add_enabled(self.checked.iter().all(|c| *c) && self.extra_checked.iter().all(|c| *c) && (self.pump_on || !pump) && script_bad.is_none() && self.idle(s), egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
                 if ui.button("Cancel").clicked() { cancel = true; }
             });
+            // A job sent while the head is still moving (for example back to the finish position after the last job)
+            // would be refused by the laser, so START BURNING waits for it to stand still.
+            if s.connected && !s.busy && !s.stopped && !matches!(s.state, Some(State::Idle)) { ui.weak("Waiting for the laser to stand still..."); }
         });
         if go {
             let burn: Vec<Pt> = crate::jobsim::moves(&j.gcode(), 1000.0).into_iter().filter(|m| m.burn).flat_map(|m| [m.a, m.b]).collect();
             if !burn.is_empty() { self.last_frame = Some(burn.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])); }
+            self.queue_went(s);
             self.web_job_starting(&j, s);
             if let Some(l) = &self.laser { l.cmd(Cmd::StartWith(j, self.gc_start.clone(), self.gc_end.clone())); }
             self.tune_armed = self.play_tune;            self.coach_done(coach::SEEN_START);
@@ -2555,12 +2566,10 @@ impl App {
                 Ok(())
             }
             Do::RunGcode => {
-                let bed = self.machine(s).map(|m| (m.width, m.height)).ok_or("Connect the laser first, so BurnWorks knows its bed size and 100% value.")?;
                 let text = String::from_utf8_lossy(&files::read(p)?).into_owned();
-                let lines = run_gcode::precheck(&text, s, bed)?;
-                self.run_g = Some((p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), lines));
-                Ok(())
+                self.offer_gcode(&p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), &text, s)
             }
+            Do::QueueAdd => self.queue_add_file(p, s),
             Do::CamPhoto => match files::picture(&files::read(p)?)? {
                 Kind::Image { w, h, px, .. } => { self.cam.img = Some((w, h, px)); self.cam.px.clear(); self.cam_tex = None; self.cam.win = true; Ok(()) }
                 _ => Err("Could not read that photo.".into()),
@@ -2930,17 +2939,17 @@ fn load_recent() -> Vec<PathBuf> {
 fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
 /// The title of the window for choosing a file.
 pub(crate) fn title(what: Do) -> &'static str {
-    match what { Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
+    match what { Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
 }
 /// The ending added to a saved file's name.
 pub(crate) fn save_ext(what: Do) -> &'static str {
     match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Pdf => ".pdf", Do::PngDesign => ".png", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
 }
 /// Whether the window saves a file (true) or opens one.
-pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
+pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::QueueAdd | Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
+    match what { Do::QueueAdd => &["bcraft", "gcode", "nc", "gc", "ngc", "tap", "txt"], Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

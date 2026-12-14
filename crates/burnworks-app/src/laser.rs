@@ -114,6 +114,16 @@ impl Drop for Laser {
     }
 }
 
+/// How long after sending a jog the head counts as moving even if the laser's last report said Idle (it reports
+/// every 150 ms), and the longest a job waits for the head to stop.
+const JOG_SETTLE: Duration = Duration::from_millis(400);
+const HOLD_MAX: Duration = Duration::from_secs(30);
+
+/// Commands that start the head moving on a job (and that the laser refuses while it is jogging).
+fn starts_motion(c: &Cmd) -> bool { matches!(c, Cmd::StartWith(..) | Cmd::Start(_) | Cmd::Stream(_) | Cmd::Continue(_) | Cmd::Dot(..)) }
+/// The head is still moving from a jog (or one was sent a moment ago).
+fn moving(state: Option<State>, jog_at: Option<Instant>) -> bool { matches!(state, Some(State::Jog)) || jog_at.is_some_and(|t| t.elapsed() < JOG_SETTLE) }
+
 /// If the link thread ever panics, this still resets the laser on the way out.
 struct Guard(Box<dyn Controller>);
 impl Drop for Guard { fn drop(&mut self) { self.0.stop(); } }
@@ -137,13 +147,35 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
     // STOP keeps the job it interrupted; saves tells a STOP that kept one from a later one that kept nothing
     // (an ALARM straight after STOP stops again, and must not lose the burn).
     let mut saves = 0u64;
+    // A job (or framing, a G-code file, Continue, the Align dot) that arrives while the head is still moving, such as
+    // the move back to the finish position after the last job, would be refused by the laser (error 9) and stopped at
+    // once. It is held here until the laser stands still. STOP drops it. `jog_at`: when the last jog was sent (the
+    // laser's next report may still say Idle).
+    let mut held: Option<(Cmd, Instant)> = None;
+    let mut jog_at: Option<Instant> = None;
     loop {
-        if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); }
+        if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); if held.take().is_some() { log.push("The job waiting for the head to stop moving was not started (STOP).".into()); } }
+        let mut next: Option<Cmd> = None;
         match rx.recv_timeout(Duration::from_millis(3)) {
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => {}
             Ok(c) => {
-                if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); }
+                if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); if held.take().is_some() { log.push("The job waiting for the head to stop moving was not started (STOP).".into()); } }
+                if starts_motion(&c) && (held.is_some() || moving(g.0.status().state, jog_at)) {
+                    if held.is_some() { log.push("BLOCKED job: another job is already waiting for the head to stop moving.".into()); }
+                    else { log.push("Waiting for the head to stop moving before the job starts...".into()); held = Some((c, Instant::now())); }
+                } else { next = Some(c); }
+            }
+        }
+        if next.is_none() {
+            if let Some((_, since)) = &held {
+                if !moving(g.0.status().state, jog_at) { next = held.take().map(|h| h.0); }
+                else if since.elapsed() > HOLD_MAX { held = None; log.push("BLOCKED job: the head did not stop moving within 30 seconds, so the job was not started. How to fix it: wait until the head stands still, then start it again.".into()); }
+            }
+        }
+        if let Some(c) = next {
+            {
+                if let Cmd::Send(l) = &c { if l.trim_start().to_ascii_uppercase().starts_with("$J=") { jog_at = Some(Instant::now()); } }
                 match c {
                     Cmd::Send(l) => match g.0.send(&l) { Ok(()) => log.push(format!("> {l}")), Err(e) => log.push(format!("BLOCKED {l}: {e}")) },
                     Cmd::StartWith(j, a, b) => match g.0.start_job_with(&j, &a, &b) { Ok(()) => { burning = true; log.push("Job started (with the device's start and end scripts).".into()) } Err(e) => log.push(format!("BLOCKED job: {e}")) },

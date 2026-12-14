@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.32.0 (2026-12-14) - beta
+
+Job queue
+
+- New: Laser Tools > Job Queue. Line up jobs to burn one after another: the design on screen, saved projects or G-code files, each with how many copies and a note for whoever is at the laser (for example: change to 3 mm plywood). Each job is a frozen copy taken when you add it; Refresh takes a new one. It shows the time left for the whole queue.
+- The queue never starts a job by itself. When a job finishes it shows the next one, with its note, and waits. Start next makes and checks the job exactly as Start does and opens the Start window: nothing burns until you tick the checks and press START BURNING.
+- STOP pauses the queue and holds the stopped job, so it is never burned again from the start by mistake. The queue is kept when BurnWorks closes; a job that was burning when it closed comes back held.
+- Fix: a job started straight after the previous one finished could be sent while the head was still moving back to its finish position; the laser refused it and it stopped. A job now waits for the head to stand still (STOP still cancels it), and START BURNING waits for that too.
+
 ## 0.31.0 (2026-12-14) - beta
 
 Network cameras

@@ -10,6 +10,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Nothing burns until BurnWorks has read the laser's own bed size, top speed and 100% power value
 - The Start window shows the time a job takes and asks you to confirm the safety checks
 - Laser-mode check (`$32`), protected safety settings, and Windows kept awake during jobs
+- **Job Queue**: designs, projects or G-code files lined up with copies and a note each. The queue never starts a job by itself: Start next opens the normal Start window, and STOP pauses the queue and holds the stopped job
+- A job sent while the head is still moving waits for it to stand still instead of being refused
 - **Watch from Phone** (off unless you turn it on): progress, time left, layer, the design with the burned part shown, head position and live camera on a phone on the home network, behind a PIN. The page has STOP and Pause only; it cannot start, resume, move or fire the laser
 - **Continue after STOP**: carry on a stopped job from a little before where it stopped, with Align to check the material has not moved
 - A built-in **practice laser** for trying everything with no hardware
