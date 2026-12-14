@@ -40,6 +40,9 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a path, tabs, finger notches
 - Undo history, snapping to the grid and to other shapes
+- Box select by direction: drag right to pick shapes wholly inside the box, drag left to pick every shape it touches
+- Right-click quick menu on the design: Trace, copy, delete, group, align, arrange, move to layer and more
+- Up/down arrows beside the position, size and turn boxes for small nudges (Shift x10, Ctrl x0.1)
 
 ## Files
 
@@ -55,6 +58,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 ## Layers and cut settings
 
 - A colour per layer, each with its own mode, speed, power and passes
+- Change speed and power right in the Cuts / Layers list, with arrows; click a layer to select all its shapes
+- Layer settings are remembered for your next design
 - Modes: Line (cut or score), Fill (engrave), Outline fill, Picture
 - Fill interval, angle, cross-hatch, overscan, flood fill and bi-directional fill
 - Kerf offset, perforation, tabs, overcut, lead-in and lead-out

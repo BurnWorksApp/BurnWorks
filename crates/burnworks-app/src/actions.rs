@@ -182,9 +182,9 @@ pub const P_CUTS: usize = 4;
 pub const P_LASER: usize = 5;
 pub const P_MATERIALS: usize = 8;
 pub const P_MOVE: usize = 9;
-/// Lower dock group, and the upper group in tab order.
-pub const LOWER: [usize; 2] = [P_LASER, P_MATERIALS];
-pub const UPPER: [usize; 11] = [P_CUTS, P_MOVE, P_CONSOLE, 7, 2, 12, 10, 0, 6, 11, 1];
+/// Lower dock group, and the upper group in tab order: the panels used while burning go below, design ones above.
+pub const LOWER: [usize; 4] = [P_LASER, P_MOVE, P_MATERIALS, P_CONSOLE];
+pub const UPPER: [usize; 9] = [P_CUTS, 11, 7, 2, 12, 10, 0, 6, 1];
 
 /// Writes docs/FEATURES.md: every command and where it stands. Run with `cargo test -- --ignored features_list`.
 #[cfg(test)]

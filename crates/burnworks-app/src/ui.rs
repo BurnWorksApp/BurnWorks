@@ -102,6 +102,8 @@ mod dock;
 mod bars;
 #[path = "pecker_ui.rs"]
 mod pecker_ui;
+#[path = "feel.rs"]
+pub mod feel;
 pub use camera::{apply_h, homography};
 
 
@@ -312,6 +314,12 @@ pub struct App {
     dock_asked: (usize, usize),
     /// The arrangement as last saved, so it is saved again only when it changes.
     dock_saved: String,
+    /// Layer colours changed by hand, to be remembered for new designs when the mouse is let go (feel.rs).
+    layers_to_keep: Vec<usize>,
+    /// How many layer colours have been remembered this session.
+    layers_kept: usize,
+    /// The side panels' width, kept between sessions (0: never changed).
+    side_width: f32,
     /// Which edge each toolbar group sits at (see bars.rs).
     bar_at: [bars::Edge; 4],
     /// The toolbar being drawn runs down a side (set while drawing it).
@@ -415,7 +423,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -523,7 +531,8 @@ impl App {
         self.bar_drop_hint(&ctx);
         if !self.side_hidden && self.panels.iter().any(|p| *p) {
             let side = if self.side_left { egui::Panel::left("side") } else { egui::Panel::right("side") };
-            side.default_size(360.0).show(ui, |ui| self.side(ui, &snap));
+            let w = side.default_size(feel::side_width_or_default(self.side_width)).show(ui, |ui| self.side(ui, &snap)).response.rect.width();
+            self.keep_side_width(w, &ctx);
         }
         self.small_windows(&ctx, &snap);
         self.sketch_windows(&ctx);
@@ -537,7 +546,9 @@ impl App {
         self.agents_window(&ctx);
         self.finish_windows(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
+        let before = self.ed.doc.layers.clone();
         self.layer_window(&ctx);
+        self.remember_layers(&before, &ctx);
         self.adjust_window(&ctx);
         self.trace_window(&ctx);
         self.browser_window(&ctx, &snap);
@@ -956,8 +967,12 @@ impl App {
             ui.label(*l);
             let dv = egui::DragValue::new(&mut v[i]).speed(0.2).max_decimals(3);
             let r = ui.add(if i == 4 { dv.suffix("°") } else { dv.len_unit() });
-            if r.changed() && (v[i] - now[i]).abs() > 1e-9 {
-                if !r.dragged() || !self.kept { self.ed.keep(); self.kept = r.dragged(); }
+            // Arrows: 1 mm (0.1 inch) or 1 degree a click.
+            let step = if i == 4 { 1.0 } else if units::inch() { 2.54 } else { 1.0 };
+            let ar = feel::arrows(ui, ["Move right or left", "Move up or down", "Wider or narrower", "Taller or shorter", "Turn"][i]);
+            if let Some((d, _)) = ar { v[i] += d * step; }
+            if (r.changed() || ar.is_some()) && (v[i] - now[i]).abs() > 1e-9 {
+                match ar { Some((_, first)) => if first { self.ed.keep(); }, None => if !r.dragged() || !self.kept { self.ed.keep(); self.kept = r.dragged(); } }
                 let k = |a: f64, b: f64| if b > 1e-9 && a > 0.01 { Some(a / b) } else { None };
                 let m = match i {
                     0 => [1.0, 0.0, 0.0, 1.0, v[0] - now[0], 0.0],
@@ -1244,12 +1259,12 @@ impl App {
 
     fn panel(&mut self, ui: &mut egui::Ui, p: usize, s: &Snap) {
         match p {
-            P_CUTS => self.layers(ui),
+            P_CUTS => { let before = self.ed.doc.layers.clone(); self.layers(ui); self.remember_layers(&before, ui.ctx()); }
             P_LASER => self.laser_panel(ui, s),
             P_MOVE => self.move_panel(ui, s),
             P_CONSOLE => self.console_panel(ui, s),
             7 => self.macro_panel(ui, s),
-            8 => self.material_panel(ui),
+            8 => { let before = self.ed.doc.layers.clone(); self.material_panel(ui); self.remember_layers(&before, ui.ctx()); }
             0 => self.art_panel(ui, s),
             12 => self.vartext_panel(ui),
             10 => self.pages_panel(ui),
@@ -1281,8 +1296,9 @@ impl App {
         used.dedup();
         if used.is_empty() { ui.label("Draw or import something and its layer appears here. Pick the layer for new shapes from the colours at the bottom."); }
         else {
-            egui::Grid::new("layer-grid").striped(true).num_columns(8).spacing([7.0, 4.0]).show(ui, |ui| {
-                for h in [" #", "Layer", "Mode", "Spd/Pwr", "Output", "Show", "Air", ""] { ui.weak(h); }
+            let add = ui.input(|i| i.modifiers.shift || i.modifiers.command);
+            egui::Grid::new("layer-grid").striped(true).num_columns(9).spacing([7.0, 4.0]).show(ui, |ui| {
+                for h in [" #", "Layer", "Mode", "Speed", "Power %", "Output", "Show", "Air", ""] { ui.weak(h); }
                 ui.end_row();
                 for &i in &used {
                     let (r, sw) = ui.allocate_exact_size(Vec2::new(26.0, 18.0), Sense::click());
@@ -1292,15 +1308,20 @@ impl App {
                     let l = &mut self.ed.doc.layers[i];
                     let a = ui.add(egui::Label::new(l.name.trim().to_string()).sense(Sense::click()));
                     let b = ui.add(egui::Label::new(mode_name(l.mode)).sense(Sense::click()));
-                    let c = ui.add(egui::Label::new(format!("{} / {:.1}", units::speed_num(l.speed), l.power.percent())).sense(Sense::click())).on_hover_text(format!("Speed {} / power %", units::unit()));
+                    let tip = "Click to select this layer's shapes (Shift or Ctrl: add or take away). Double-click for every setting.";
+                    let (a, b) = (a.on_hover_text(tip), b.on_hover_text(tip));
+                    let was = l.clone();
+                    ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::speed_spin(ui, &mut l.speed); });
+                    ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::power_spin(ui, l); });
+                    if *l != was { self.ed.changed = true; }
                     ui.checkbox(&mut l.output, "").on_hover_text("Untick to skip this layer when burning");
                     let mut show = !self.ed.doc.hidden[i];
                     if ui.checkbox(&mut show, "").on_hover_text("Untick to hide this layer on screen (it still burns if Output is ticked)").changed() { self.ed.doc.hidden[i] = !show; self.ed.changed = true; }
                     ui.checkbox(&mut l.air, "").on_hover_text("Air assist");
                     let e = ui.small_button("Edit");
                     ui.end_row();
-                    if sw.clicked() || a.clicked() || b.clicked() || c.clicked() { self.layer = i; }
-                    if e.clicked() || [&sw, &a, &b, &c].iter().any(|r| r.double_clicked()) { self.edit_layer = Some(i); self.coach_done(coach::SEEN_LAYER); }
+                    if sw.clicked() || a.clicked() || b.clicked() { self.layer = i; self.select_layer_shapes(i, add); }
+                    if e.clicked() || [&sw, &a, &b].iter().any(|r| r.double_clicked()) { self.edit_layer = Some(i); self.coach_done(coach::SEEN_LAYER); }
                 }
             });
         }
@@ -1319,13 +1340,13 @@ impl App {
         let l = &mut self.ed.doc.layers[cur];
         egui::Grid::new("layer-quick").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
             ui.label("Layer Color"); let (r, _) = ui.allocate_exact_size(Vec2::new(60.0, 18.0), Sense::hover()); ui.painter().rect_filled(r, CornerRadius::same(3), layer_color(cur));
-            ui.label("Speed"); units::speed_edit(ui, &mut l.speed, 1.0, 60000.0); ui.end_row();
+            ui.label("Speed"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; units::speed_edit(ui, &mut l.speed, 1.0, 60000.0); if let Some((d, _)) = feel::arrows(ui, "Faster or slower") { l.speed = (l.speed + d * feel::speed_step()).clamp(1.0, 60000.0); } }); ui.end_row();
             ui.label("Interval (mm)"); ui.add_enabled(l.mode != Mode::Line, egui::DragValue::new(&mut l.interval).range(0.02..=10.0).speed(0.01));
             ui.label("Pass Count"); ui.add(egui::DragValue::new(&mut l.passes).range(1..=100)); ui.end_row();
-            let mut p = l.power.percent();
-            ui.label("Power Max (%)"); if ui.add(egui::DragValue::new(&mut p).range(0.0..=100.0).speed(0.2)).changed() { l.power = Power::saturating(p); if l.min_power.percent() > p { l.min_power = l.power; } }
+            ui.label("Power Max (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::power_spin(ui, l); });
+            let p = l.power.percent();
             let mut q = l.min_power.percent();
-            ui.label("Power Min (%)"); if ui.add(egui::DragValue::new(&mut q).range(0.0..=p).speed(0.2)).changed() { l.min_power = Power::saturating(q.min(l.power.percent())); }
+            ui.label("Power Min (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; if feel::spin(ui, &mut q, 1.0, 0.0, p, "More or less power at corners and slow parts") { l.min_power = Power::saturating(q.min(p)); } });
             ui.end_row();
         });
         ui.weak("Power can never be set above 100%. Double-click a row (or Edit) for every setting.");
@@ -2670,12 +2691,13 @@ impl App {
         let to = move |p: Pt| Pos2::new(r.center().x + ((p.0 - c.0) as f32) * z, r.center().y - ((p.1 - c.1) as f32) * z);
         let from = move |p: Pos2| -> Pt { (c.0 + ((p.x - r.center().x) / z) as f64, c.1 - ((p.y - r.center().y) / z) as f64) };
         let pa = ui.painter_at(r);
-        pa.rect_filled(r, CornerRadius::ZERO, Color32::from_rgb(28, 30, 34));
+        let ink = self.ink(); let light = self.light();
+        pa.rect_filled(r, CornerRadius::ZERO, ink.back);
         let br = Rect::from_two_pos(to((0.0, 0.0)), to(bed));
-        pa.rect_filled(br, CornerRadius::ZERO, Color32::from_rgb(46, 49, 55));
+        pa.rect_filled(br, CornerRadius::ZERO, ink.bed);
         self.camera_overlay(ui.ctx(), &pa, &to, bed);
         self.draw_grid(&pa, &to, bed);
-        pa.rect_stroke(br, CornerRadius::ZERO, Stroke::new(1.5, Color32::from_rgb(130, 136, 148)), StrokeKind::Outside);
+        pa.rect_stroke(br, CornerRadius::ZERO, Stroke::new(1.5, ink.edge), StrokeKind::Outside);
         if self.prefs.center_cross { let c = br.center(); let st = Stroke::new(1.0, Color32::from_rgba_unmultiplied(230, 120, 40, 140)); pa.line_segment([Pos2::new(c.x - 12.0, c.y), Pos2::new(c.x + 12.0, c.y)], st); pa.line_segment([Pos2::new(c.x, c.y - 12.0), Pos2::new(c.x, c.y + 12.0)], st); }
         // zoom and pan
         if let Some(p) = resp.hover_pos() {
@@ -2687,6 +2709,11 @@ impl App {
         let near = (8.0 / self.zoom) as f64;
         let cutting = self.plate_cuts_on_canvas(&pa, &resp, &to, &from, near);
         if !self.pan && !cutting { self.tool_input(ui, &resp, &to, &from); }
+        // Right click: the quick menu. A shape under the pointer that is not selected is selected first.
+        if resp.secondary_clicked() && self.tool == Tool::Select {
+            if let Some(i) = self.ed.hit(self.mouse, (6.0 / self.zoom) as f64) { if !self.ed.sel.contains(&i) { self.ed.select(i, false); } }
+        }
+        if self.tool == Tool::Select { resp.context_menu(|ui| self.canvas_menu(ui, s)); }
         // A shape dragged in from the Art Library lands where it is dropped.
         if let Some(d) = resp.dnd_release_payload::<tray::ArtDrag>() { if let Some(p) = ui.input(|i| i.pointer.interact_pos()) { self.place_art(d.0, from(p)); } }
         let flash = self.flash.filter(|f| f.1.elapsed().as_secs_f32() < 1.6).map(|f| (f.0, (f.1.elapsed().as_millis() / 200) % 2 == 0));
@@ -2730,15 +2757,15 @@ impl App {
             }
             let lit = flash.is_some_and(|f| f.0 == o.layer && f.1);
             let w = if lit { 4.0 } else if self.ed.sel.contains(&i) { 2.6 } else { 1.4 };
-            let mut col = if lit { Color32::WHITE } else { layer_color(o.layer) };
+            let mut col = if lit { ink.sel } else { feel::line_color(o.layer, light) };
             if !self.ed.doc.layers[o.layer].output { col = col.gamma_multiply(0.35); }
             let st = Stroke::new(w, col);
             for p in o.outlines() { let pts: Vec<Pos2> = p.pts.iter().map(|q| to(*q)).collect(); if p.closed { pa.add(egui::Shape::closed_line(pts, st)); } else { pa.add(egui::Shape::line(pts, st)); } }
         }
         if self.tool == Tool::Select {
             if let Some(b) = self.ed.bounds() {
-                pa.rect_stroke(Rect::from_two_pos(to((b[0], b[1])), to((b[2], b[3]))), CornerRadius::ZERO, Stroke::new(1.0, Color32::WHITE), StrokeKind::Outside);
-                for h in handles(b) { pa.rect_filled(Rect::from_center_size(to(h), Vec2::splat(8.0)), CornerRadius::ZERO, Color32::WHITE); }
+                pa.rect_stroke(Rect::from_two_pos(to((b[0], b[1])), to((b[2], b[3]))), CornerRadius::ZERO, Stroke::new(1.0, ink.sel), StrokeKind::Outside);
+                for h in handles(b) { pa.rect_filled(Rect::from_center_size(to(h), Vec2::splat(8.0)), CornerRadius::ZERO, ink.sel); }
                 let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
                 pa.circle_filled(t, 6.0, Color32::from_rgb(255, 150, 60));
             }
@@ -2756,8 +2783,13 @@ impl App {
             let st = Stroke::new(1.0, icons::ACCENT);
             for j in 0..*n { for i in 0..*n { let p = to(h[j * n + i]); if i + 1 < *n { pa.line_segment([p, to(h[j * n + i + 1])], st); } if j + 1 < *n { pa.line_segment([p, to(h[(j + 1) * n + i])], st); } pa.circle_filled(p, 5.0, icons::ACCENT); } }
         }
-        if let Some(Drag::Box(a)) = self.drag { pa.rect_stroke(Rect::from_two_pos(to(a), to(self.mouse)), CornerRadius::ZERO, Stroke::new(1.0, Color32::LIGHT_BLUE), StrokeKind::Middle); }
-        if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, layer_color(self.layer)))); } }
+        // Dragged right: a solid box picks whole shapes. Dragged left: a dashed box picks every shape it touches.
+        if let Some(Drag::Box(a)) = self.drag {
+            let (p, q) = (to(a), to(self.mouse));
+            if self.mouse.0 >= a.0 { pa.rect_stroke(Rect::from_two_pos(p, q), CornerRadius::ZERO, Stroke::new(1.0, ink.boxed), StrokeKind::Middle); }
+            else { pa.add(egui::Shape::dashed_line(&[p, Pos2::new(q.x, p.y), q, Pos2::new(p.x, q.y), p], Stroke::new(1.2, ink.crossing), 6.0, 4.0)); }
+        }
+        if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, feel::line_color(self.layer, light)))); } }
         if !self.pen.is_empty() { let mut v: Vec<Pos2> = self.pen.iter().map(|q| to(*q)).collect(); v.push(to(self.mouse)); pa.add(egui::Shape::line(v, Stroke::new(1.5, layer_color(self.layer)))); }
         if self.laser.is_some() && s.connected { let p = to((s.work[0], s.work[1])); let st = Stroke::new(1.5, RED); pa.line_segment([p - Vec2::new(8.0, 0.0), p + Vec2::new(8.0, 0.0)], st); pa.line_segment([p - Vec2::new(0.0, 8.0), p + Vec2::new(0.0, 8.0)], st); }
         if self.start == 2 { pa.circle_stroke(to(self.origin), 6.0, Stroke::new(2.0, Color32::from_rgb(90, 220, 120))); }
@@ -2867,7 +2899,7 @@ impl App {
                 Some(Drag::Draw(a)) => if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { self.ed.add(o); if self.prefs.select_after_draw { self.tool = Tool::Select; } },
                 Some(Drag::Box(a)) => {
                     let q = [a.0.min(self.mouse.0), a.1.min(self.mouse.1), a.0.max(self.mouse.0), a.1.max(self.mouse.1)];
-                    let hit: Vec<usize> = (0..self.ed.doc.objs.len()).filter(|&i| { let b = self.ed.doc.objs[i].bounds(); b[0] >= q[0] && b[1] >= q[1] && b[2] <= q[2] && b[3] <= q[3] }).collect();
+                    let hit = feel::box_pick(&self.ed, q, self.mouse.0 < a.0);
                     if !shift { self.ed.sel.clear(); }
                     for i in hit { if !self.ed.sel.contains(&i) { self.ed.select(i, true); } }
                 }

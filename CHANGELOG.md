@@ -14,6 +14,19 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.34.0 (2026-12-14) - beta
+
+Everyday handling: box select by drag direction, right-click menu, arrows, quicker layers, full Light theme
+
+- Box select: drag to the right to pick only shapes wholly inside the box (solid box); drag to the left to pick every shape the box touches (dashed box).
+- Right-click the design for a quick menu: Trace, Adjust Picture, Undo, Cut, Copy, Paste, Duplicate, Delete, Group, Convert to Path, Break Apart, Offset, Weld, flips and turns, Align, Arrange, Move to Layer, Lock and Zoom to Selection. A right click on a shape selects it first.
+- Small up/down arrows beside XPos, YPos, Width, Height and Rotate: 1 mm (or 1 degree) a click, Shift 10, Ctrl 0.1; hold to repeat. One press is one undo step.
+- Cuts / Layers: change speed and power right in each layer's row, with arrows (100 mm/min or 1 mm/s, and 1% a click). Power never goes above 100%.
+- Click a layer in Cuts / Layers to select all its shapes; Shift- or Ctrl-click adds another layer, or takes one away.
+- Layer settings are remembered: a colour you set to 3300 mm/min and 50% starts the next design the same way (Settings > Remember layer settings, on by default).
+- Light theme now reaches the design area: light bed, grid and rulers, dark selection box, and line colours deep enough to see on white.
+- The side panels' width is remembered between sessions. Move and Console now start in the lower group beside Laser (a layout you arranged yourself is kept).
+
 ## 0.33.0 (2026-12-14) - beta
 
 LaserPecker LX1 (experimental)

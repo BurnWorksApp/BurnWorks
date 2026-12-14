@@ -70,11 +70,11 @@ impl App {
         if !self.prefs.grid { return; }
         let g = self.grid_drawn();
         let major = g * 5.0;
+        let ink = self.ink();
         for (n, across) in [(bed.0, true), (bed.1, false)] {
             for v in steps(n, g) {
-                // Grid Contrast (Settings): 1 low, 2 medium, 3 high.
-                let k = [0, 0, 14, 32][self.prefs.grid_contrast.min(3) as usize];
-                let col = if on(v, major) { Color32::from_rgb(74 + k, 78 + k, 86 + k) } else { Color32::from_rgb(56 + k, 59 + k, 66 + k) };
+                // Grid Contrast (Settings): 1 low, 2 medium, 3 high; the colours follow the Light or Dark theme.
+                let col = if on(v, major) { ink.major } else { ink.minor };
                 let (a, b) = if across { ((v, 0.0), (v, bed.1)) } else { ((0.0, v), (bed.0, v)) };
                 pa.line_segment([to(a), to(b)], Stroke::new(1.0, col));
             }
@@ -93,9 +93,10 @@ impl App {
             pa.line_segment([Pos2::new(r.left(), g.y), Pos2::new(r.right(), g.y)], st);
         }
         if !self.prefs.rulers { return; }
-        let bg = Color32::from_rgb(36, 38, 43);
-        let edge = Stroke::new(1.0, Color32::from_rgb(80, 84, 92));
-        let ink = Color32::from_rgb(170, 174, 182);
+        let colours = self.ink();
+        let bg = colours.ruler;
+        let edge = Stroke::new(1.0, colours.ruler_edge);
+        let ink = colours.ruler_ink;
         let top = Rect::from_min_max(r.min, Pos2::new(r.right(), r.top() + RULER));
         let left = Rect::from_min_max(r.min, Pos2::new(r.left() + RULER_LEFT, r.bottom()));
         pa.rect_filled(top, CornerRadius::ZERO, bg);
