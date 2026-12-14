@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.26.0 (2026-12-14) - beta
+
+Export PDF and PNG; tool outlines that follow the sliders
+
+- File > Export > PDF document: a one-page PDF at true size. Shapes stay sharp lines in their layer colours, filled where the layer fills, with your pictures. It prints at 100% scale.
+- File > Export > PNG picture: a picture of the design at the resolution you choose (96 to 1000 DPI or your own), on white or a see-through background, with smooth edges. The resolution is saved in the file, so it prints at true size.
+- Outline Objects from Photo: once the tools are found, the outlines update by themselves as you move Background, Sensitivity, Clearance, Smoothing, Ignore smaller than or Fill holes. No more Update button. Clearance, Smoothing and Ignore smaller than are now sliders.
+
 ## 0.25.0 (2026-12-13) - beta
 
 Trace by colour, Magic Wand, Lasso and Magnet Lasso for pictures

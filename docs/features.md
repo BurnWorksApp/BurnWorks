@@ -41,7 +41,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Open and save BurnWorks projects (`.bcraft`), with notes and pages
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
 - Bring a G-code file in as shapes you can edit (one layer per power level)
-- Export SVG, DXF and G-code; print your design
+- Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
 - Bundles: a design with its materials and macros in one file
 - Auto-saved copies
@@ -77,7 +77,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Tool trays and foam inserts
 
-- **Outline objects from a photo**: photograph your tools and get true-size outlines with clearance
+- **Outline objects from a photo**: photograph your tools and get true-size outlines with clearance; the outlines update as you move the sliders
 - Size from printed marks, a coin, four corners, two points, or the insert you already cut
 - Finger notches, and splitting a design bigger than the bed onto plates
 - An Art Library for your saved shapes

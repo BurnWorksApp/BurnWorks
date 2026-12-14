@@ -7,7 +7,7 @@ use eframe::egui::Key;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
     // File
-    New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf,
+    New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng,
     ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors,
     SaveProcessedBitmap, SaveBackgroundCapture, Exit,
     // Edit
@@ -54,6 +54,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         New => ("New", "Ctrl+N", 0), NewWindow => ("New Window", "", 0), RecentTemplates => ("Recent Templates", "", 0), Open => ("Open...", "Ctrl+O", 0),
         Import => ("Import...", "Ctrl+I", 0), ShowNotes => ("Show Notes", "Ctrl+Alt+N", 0), Save => ("Save", "Ctrl+S", 0), SaveAs => ("Save As...", "Ctrl+Shift+S", 0),
         SaveTemplate => ("Save As Template...", "", 0), SaveGcode => ("Save G-code...", "Alt+Shift+L", 0), ExportSvg => ("SVG drawing...", "Alt+X", 0), ExportDxf => ("DXF drawing...", "", 0),
+        ExportPdf => ("PDF document...", "", 0), ExportPng => ("PNG picture...", "", 0),
         ImportPrefs => ("Import Prefs...", "", 0), ExportPrefs => ("Export Prefs...", "", 0), OpenPrefsFolder => ("Open Prefs Folder", "", 0), LoadPrefsBackup => ("Load Prefs Backup", "", 0),
         EditHotkeys => ("Edit Hotkeys", "", 0), ImportBundle => ("Import Bundle...", "", 0), ExportBundle => ("Export Bundle...", "", 0),
         PrintBlack => ("Print (Black Only)", "Ctrl+P", 0), PrintColors => ("Print (Keep Colors)", "Ctrl+Shift+P", 0), SaveProcessedBitmap => ("Save Processed Bitmap...", "", 0),
@@ -310,7 +311,7 @@ impl App {
             New => self.leave(After::New),
             NewWindow => { if let Ok(p) = std::env::current_exe() { if let Err(e) = std::process::Command::new(p).spawn() { self.message = Some(format!("Could not open a new window: {e}")); } } }
             Open => self.leave(After::Open), Import => self.browse(Do::Import, None), Save => self.save(None), SaveAs => self.browse(Do::Save, None),
-            SaveGcode => self.browse(Do::Gcode, None), ExportSvg => self.browse(Do::Svg, None), ExportDxf => self.browse(Do::Dxf, None), Exit => self.leave(After::Quit),
+            SaveGcode => self.browse(Do::Gcode, None), ExportSvg => self.browse(Do::Svg, None), ExportDxf => self.browse(Do::Dxf, None), ExportPdf => self.open_export(Do::Pdf, bed), ExportPng => self.open_export(Do::PngDesign, bed), Exit => self.leave(After::Quit),
             Undo => self.ed.undo(), Redo => self.ed.redo(), SelectAll => self.ed.select_all(), InvertSelection => self.ed.invert_selection(),
             Cut => self.cut(), Copy => self.ed.copy(), Duplicate => self.ed.duplicate(), Paste => self.ed.paste(5.0), PasteInPlace => self.ed.paste(0.0), Delete => self.ed.delete(),
             ClosePath => self.ed.close_paths(), ReverseDirection => self.ed.reverse(),
@@ -525,7 +526,7 @@ pub const PICSEL_ALL: [Act; 8] = [Act::ToolWand, Act::ToolLasso, Act::ToolPolyLa
 /// Every command, so tests can check each one.
 pub const ALL_ACTS: &[Act] = {
     use Act::*;
-    &[New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors, SaveProcessedBitmap, SaveBackgroundCapture, Exit,
+    &[New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng, ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors, SaveProcessedBitmap, SaveBackgroundCapture, Exit,
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,

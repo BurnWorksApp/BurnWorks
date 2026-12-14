@@ -49,3 +49,8 @@ impl Len for egui::DragValue<'_> {
         if inch() { self.custom_formatter(|v, _| format!("{:.4} in", v / 25.4)).custom_parser(parse_len) } else { self.suffix(" mm") }
     }
 }
+impl Len for egui::Slider<'_> {
+    fn len_unit(self) -> Self {
+        if inch() { self.custom_formatter(|v, _| format!("{:.3} in", v / 25.4)).custom_parser(parse_len) } else { self.suffix(" mm") }
+    }
+}

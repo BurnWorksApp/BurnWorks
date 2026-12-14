@@ -53,7 +53,8 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 - Framing (laser off, or at very low power), with continuous framing
 - Continue a stopped job from where it stopped
 - Rotary, camera alignment, print and cut
-- Outline objects from a photo of your tools for foam and drawer inserts
+- Outline objects from a photo of your tools for foam and drawer inserts, with outlines that follow the sliders
+- Export SVG, DXF, PDF and PNG
 - Movable panels and toolbars, light and dark themes
 
 See the full [features list](docs/features.md). The built-in guide (Help > Getting Started) explains each part.

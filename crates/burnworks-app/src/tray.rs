@@ -518,6 +518,11 @@ pub struct Tray {
     pub cuts: Option<(Vec<f64>, Vec<f64>)>,
     pub cuts_for: [f64; 4],
     pub cut_drag: Option<(bool, usize)>,
+    /// Live outlines: the settings the shown outlines were found with, the finding running now (its settings and
+    /// where it leaves its result), and the straightened photo shared with it (which photo and size it is).
+    pub traced: Option<tp::Settings>,
+    live: Option<(tp::Settings, (usize, u64), Arc<std::sync::Mutex<Option<(Vec<tp::Found>, usize)>>>)>,
+    live_sheet: Option<((usize, u64), Arc<tp::Sheet>)>,
 }
 impl Default for Tray {
     fn default() -> Self {
@@ -525,7 +530,7 @@ impl Default for Tray {
         Tray { lib, cat: String::new(), find: String::new(), sel: None, new_cat: String::new(), add_name: String::new(), add_cat: "Wrenches".into(), cats_open: false, thumbs: vec![], view: if cfg!(test) { ArtView::default() } else { Some(panels::load_json::<ArtView>("art-view.json")).filter(|v| (ICON_MIN..=ICON_MAX).contains(&v.icon)).unwrap_or_default() },
             win: false, photo: None, photo_name: String::new(), photo_rgb: None, empty: None, empty_name: String::new(), empty_clicks: vec![], on_empty: false, method: Method::Marks, a4: false, poster: false, marks: tp::sheet_marks(false), coin: 0, coin_mm: 24.26, clicks: vec![], real: (300.0, 200.0), two_mm: 300.0,
             set: tp::Settings::default(), sheet: None, coin_at: None, piece: None, piece_used: None, piece_outline: true, found: vec![], names: vec![], edge_left: 0, note: String::new(), tex: None, layer: 0, fix_pick: 0, fix_len: 0.0, notch: 20.0,
-            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::default(), cuts: None, cuts_for: [0.0; 4], cut_drag: None }
+            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::default(), cuts: None, cuts_for: [0.0; 4], cut_drag: None, traced: None, live: None, live_sheet: None }
     }
 }
 /// A photo made at most 2400 pixels across (ample for 1 mm), any kind of pixel.
@@ -798,6 +803,13 @@ impl App {
         let t = &mut self.tray;
         let Some(sh) = &t.sheet else { return };
         let (f, edge) = tp::find_tools(sh, &t.set, t.coin_at);
+        t.traced = Some(t.set);
+        self.show_found(f, edge);
+    }
+    /// Shows tools found with the current photo: their names, the note under the settings, and the outlines.
+    fn show_found(&mut self, f: Vec<tp::Found>, edge: usize) {
+        let t = &mut self.tray;
+        let Some(sh) = &t.sheet else { return };
         t.names = (1..=f.len()).map(|k| format!("Tool {k}")).collect();
         t.edge_left = edge;
         let warn = tp::check(sh, &t.set, &f);
@@ -806,6 +818,30 @@ impl App {
             else { format!("Found {} object(s). 1 pixel = {:.3} mm.{}", f.len(), sh.mm, if edge > 0 { format!("\n{edge} thing(s) touching the edge of the photo or marked area were left out; move tools fully inside and take the photo again if one is missing.") } else { String::new() }) };
         t.found = f;
         t.tex = None;
+    }
+
+    /// Live outlines: when a setting has moved since the outlines were found, finds them again on a background
+    /// thread (one at a time; when it finishes and the settings have moved on, the next starts), so the sliders
+    /// stay smooth and the outlines follow them.
+    fn live_retrace(&mut self, ctx: &egui::Context) {
+        let done = self.tray.live.as_ref().and_then(|(s, id, slot)| slot.lock().ok().and_then(|mut d| d.take()).map(|r| (*s, *id, r)));
+        if let Some((s, id, (f, edge))) = done {
+            self.tray.live = None;
+            // Only if the photo is still the one it was found in.
+            if self.tray.sheet.as_ref().is_some_and(|sh| (sh.px.as_ptr() as usize, sh.mm.to_bits()) == id) { self.tray.traced = Some(s); self.show_found(f, edge); }
+        }
+        let t = &mut self.tray;
+        let Some(sh) = &t.sheet else { t.traced = None; return };
+        if t.live.is_some() { ctx.request_repaint_after(std::time::Duration::from_millis(50)); return; }
+        if t.traced == Some(t.set) { return; }
+        let id = (sh.px.as_ptr() as usize, sh.mm.to_bits());
+        if t.live_sheet.as_ref().is_none_or(|l| l.0 != id) { t.live_sheet = Some((id, Arc::new(sh.clone()))); }
+        let Some(shared) = t.live_sheet.as_ref().map(|l| l.1.clone()) else { return };
+        let (set, coin, slot) = (t.set, t.coin_at, Arc::new(std::sync::Mutex::new(None)));
+        let (out, c) = (slot.clone(), ctx.clone());
+        std::thread::spawn(move || { let r = tp::find_tools(&shared, &set, coin); if let Ok(mut s) = out.lock() { *s = Some(r); } c.request_repaint(); });
+        t.live = Some((set, id, slot));
+        ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
 
     /// Tools > Outline Objects from Photo.
@@ -900,14 +936,15 @@ impl App {
                     ui.selectable_value(&mut t.set.background, tp::Background::Auto, "Detect contrasting colours");
                 }); ui.end_row();
                 ui.label("Sensitivity"); ui.add(egui::Slider::new(&mut t.set.sensitivity, 0..=254).custom_formatter(|v, _| if v == 0.0 { "automatic".into() } else { format!("{v:.0}") })).on_hover_text("0 picks it by itself. Raise it if parts of shiny tools are missing; lower it if shadows are included."); ui.end_row();
-                ui.label("Clearance"); ui.add(egui::DragValue::new(&mut t.set.clearance).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Gap added all round each tool, so it drops in and lifts out easily"); ui.end_row();
-                ui.label("Smoothing"); ui.add(egui::DragValue::new(&mut t.set.smooth).range(0.0..=3.0).speed(0.05).len_unit()); ui.end_row();
-                ui.label("Ignore smaller than"); ui.add(egui::DragValue::new(&mut t.set.min_area).range(1.0..=5000.0).suffix(" mm²")); ui.end_row();
-                ui.label(""); ui.checkbox(&mut t.set.fill_holes, "Fill holes (the pocket is the tool's whole shape)").on_hover_text("Off: holes in a tool (such as the eye of a ring spanner) are left standing as islands in the pocket, made smaller by the clearance. Press Find objects again after changing this."); ui.end_row();
+                ui.label("Clearance"); ui.add(egui::Slider::new(&mut t.set.clearance, 0.0..=20.0).step_by(0.1).len_unit()).on_hover_text("Gap added all round each tool, so it drops in and lifts out easily"); ui.end_row();
+                ui.label("Smoothing"); ui.add(egui::Slider::new(&mut t.set.smooth, 0.0..=3.0).step_by(0.05).len_unit()).on_hover_text("Rounds off small bumps in the outlines."); ui.end_row();
+                ui.label("Ignore smaller than"); ui.add(egui::Slider::new(&mut t.set.min_area, 1.0..=5000.0).logarithmic(true).suffix(" mm²")).on_hover_text("Specks, dust and crumbs smaller than this are left out."); ui.end_row();
+                ui.label(""); ui.checkbox(&mut t.set.fill_holes, "Fill holes (the pocket is the tool's whole shape)").on_hover_text("Off: holes in a tool (such as the eye of a ring spanner) are left standing as islands in the pocket, made smaller by the clearance."); ui.end_row();
             });
             ui.horizontal(|ui| {
                 if ui.add_enabled(t.photo.is_some(), egui::Button::new(RichText::new("Find objects").strong())).clicked() { act = Some("find"); }
-                if t.sheet.is_some() && ui.button("Update with these settings").clicked() { act = Some("retrace"); }
+                // The outlines follow the settings by themselves once the tools have been found.
+                if t.live.is_some() { ui.spinner(); ui.weak("Updating the outlines..."); } else if t.sheet.is_some() { ui.weak("The outlines update as you move the settings."); }
             });
             if !t.note.is_empty() { ui.label(RichText::new(&t.note).color(if t.found.is_empty() || t.note.contains("How to fix it") { RED } else { Color32::from_rgb(120, 220, 140) })); }
         });
@@ -923,10 +960,10 @@ impl App {
             Some("sheet") => { let svg = tp::mark_sheet_svg(self.tray.a4); self.open_temp(if self.tray.a4 { "BurnWorks marks A4.svg" } else { "BurnWorks marks Letter.svg" }, svg.as_bytes()); }
             Some("loose") => { let svg = tp::loose_marks_svg(); self.open_temp("BurnWorks loose marks.svg", svg.as_bytes()); }
             Some("find") => self.find_objects(),
-            Some("retrace") => self.retrace(),
             _ => {}
         }
         if let Some(k) = tut { self.tray.tut = Some((k, 0)); }
+        self.live_retrace(ctx);
         if !open { self.tray.win = false; }
     }
 

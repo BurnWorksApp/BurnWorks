@@ -121,6 +121,8 @@ pub fn about(a: Act) -> &'static str {
         Frame => "Move the head round the edge of the job so you can see where it will go. The laser is off, unless you set a low framing power in Device Settings.",
         FrameRubber => "Like Frame, but follows a tight outline round the design instead of its box.",
         SaveGcode => "Save the job as a G-code file instead of sending it.",
+        ExportPdf => "Save the design as a PDF at true size: sharp lines in the layer colours, filled where the layer fills, with your pictures. Page: the design with a margin, or the whole bed.",
+        ExportPng => "Save the design as a PNG picture in the layer colours, at the resolution you choose (96 to 1000 DPI), on white or a see-through background.",
         RunGcode => "Send a G-code file. It gets the same checks as a job, including the 100% power limit.",
         Home => "Move the head to its home corner to find its true position.",
         GoOrigin => "Move the head to the User Origin (laser off).",

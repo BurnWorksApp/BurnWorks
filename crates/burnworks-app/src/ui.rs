@@ -26,6 +26,8 @@ pub mod sketch_ui;
 pub mod checkup;
 #[path = "makers.rs"]
 pub mod makers;
+#[path = "export_win.rs"]
+mod export_win;
 #[path = "job_tools.rs"]
 mod job_tools;
 #[path = "panels.rs"]
@@ -358,6 +360,8 @@ pub struct App {
     /// The Import Check-up window (None: closed).
     pub checkup: Option<checkup::Checkup>,
     pub makers: makers::Makers,
+    /// File > Export > PDF / PNG window.
+    export: export_win::ExportWin,
     /// Picture selections: Magic Wand and Lasso (picsel_ui.rs).
     pub picsel: picsel_ui::PicSel,
 }
@@ -374,7 +378,7 @@ impl Default for ToolParams {
 struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog }
+pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign }
 /// What to do once unsaved work has been dealt with.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum After { New, Open, Quit, Recent(usize) }
@@ -390,7 +394,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(),
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(),
         };
         a.apply_prefs();
         a.tstyle.welded = true;
@@ -502,6 +506,7 @@ impl App {
         self.sketch_windows(&ctx);
         self.checkup_window(&ctx);
         self.makers_window(&ctx);
+        self.export_window(&ctx);
         self.preview_window(&ctx);
         self.settings_window(&ctx);
         self.finish_windows(&ctx);
@@ -733,7 +738,7 @@ impl App {
                 });
                 self.items(ui, &[Open, Import, ShowNotes], s); ui.separator();
                 self.items(ui, &[Save, SaveAs, SaveTemplate, SaveGcode], s);
-                ui.menu_button("Export", |ui| self.items(ui, &[ExportSvg, ExportDxf], s));
+                ui.menu_button("Export", |ui| self.items(ui, &[ExportSvg, ExportDxf, ExportPdf, ExportPng], s));
                 ui.separator();
                 ui.menu_button("Preferences", |ui| { self.items(ui, &[ImportPrefs, ExportPrefs], s); ui.separator(); self.items(ui, &[OpenPrefsFolder, LoadPrefsBackup], s); ui.separator(); self.items(ui, &[EditHotkeys], s); });
                 ui.menu_button("Bundles", |ui| self.items(ui, &[ImportBundle, ExportBundle], s));
@@ -2377,7 +2382,7 @@ impl App {
     }
     fn browse(&mut self, what: Do, then: Option<After>) {
         let stem = self.file.as_ref().and_then(|f| f.file_stem()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "My design".into());
-        let name = match what { Do::Save => format!("{stem}.bcraft"), Do::Svg => format!("{stem}.svg"), Do::Dxf => format!("{stem}.dxf"), Do::Gcode => format!("{stem}.gcode"), Do::MtGcode => "Material test.gcode".into(), Do::KeysExport => "My BurnWorks keys.bchotkeys".into(), Do::MachSave => "Laser settings.bcmachine".into(), Do::DevExport => "My lasers.bcdevices".into(), Do::ItGcode => "Interval test.gcode".into(), Do::MtExport => "My material tests.bcmt".into(), Do::Png => format!("{stem} processed.png"), Do::LibSave => "My materials.bclib".into(), Do::BundleSave => format!("{stem}.bcbundle"), Do::CamSave => "Bed capture.png".into(), Do::PrefsSave => "My BurnWorks preferences.bcprefs".into(), Do::Support => "BurnWorks support data.txt".into(), Do::DebugLog => "BurnWorks debug log.txt".into(), _ => String::new() };
+        let name = match what { Do::Save => format!("{stem}.bcraft"), Do::Svg => format!("{stem}.svg"), Do::Dxf => format!("{stem}.dxf"), Do::Pdf => format!("{stem}.pdf"), Do::PngDesign => format!("{stem}.png"), Do::Gcode => format!("{stem}.gcode"), Do::MtGcode => "Material test.gcode".into(), Do::KeysExport => "My BurnWorks keys.bchotkeys".into(), Do::MachSave => "Laser settings.bcmachine".into(), Do::DevExport => "My lasers.bcdevices".into(), Do::ItGcode => "Interval test.gcode".into(), Do::MtExport => "My material tests.bcmt".into(), Do::Png => format!("{stem} processed.png"), Do::LibSave => "My materials.bclib".into(), Do::BundleSave => format!("{stem}.bcbundle"), Do::CamSave => "Bed capture.png".into(), Do::PrefsSave => "My BurnWorks preferences.bcprefs".into(), Do::Support => "BurnWorks support data.txt".into(), Do::DebugLog => "BurnWorks debug log.txt".into(), _ => String::new() };
         // Windows' own Open and Save window, the one File Explorer uses. The tests use BurnWorks's own list instead,
         // which works the same way but needs no one to click.
         #[cfg(all(windows, not(test)))]
@@ -2463,6 +2468,7 @@ impl App {
             }
             Do::Svg => files::write(p, &files::save_svg(&self.ed.doc, |i| { let c = layer_color(i); (c.r(), c.g(), c.b()) })),
             Do::Dxf => files::write(p, &files::save_dxf(&self.ed.doc)),
+            Do::Pdf | Do::PngDesign => self.export_file(what, p),
             Do::Png => self.save_processed(p),
             Do::LibSave => files::write(p, &serde_json::to_vec_pretty(&self.library).map_err(|e| e.to_string())?),
             Do::LibOpen => {
@@ -2883,17 +2889,17 @@ fn load_recent() -> Vec<PathBuf> {
 fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
 /// The title of the window for choosing a file.
 pub(crate) fn title(what: Do) -> &'static str {
-    match what { Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
+    match what { Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
 }
 /// The ending added to a saved file's name.
 pub(crate) fn save_ext(what: Do) -> &'static str {
-    match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
+    match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Pdf => ".pdf", Do::PngDesign => ".png", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
 }
 /// Whether the window saves a file (true) or opens one.
 pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::Open | Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"] }
+    match what { Do::Open | Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

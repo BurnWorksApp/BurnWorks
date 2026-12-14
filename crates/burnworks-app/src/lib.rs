@@ -27,6 +27,8 @@ pub fn bring_over_old_settings() -> Result<usize, String> {
 }
 pub mod barcode;
 pub mod doc;
+pub mod export_pdf;
+pub mod export_png;
 pub mod files;
 pub mod gcode_import;
 pub mod hpgl;
