@@ -44,6 +44,8 @@ mod camera;
 mod finish;
 #[path = "notices.rs"]
 mod notices;
+#[path = "cut_tools.rs"]
+mod cut_tools;
 #[path = "trace_ui.rs"]
 mod trace_ui;
 #[path = "run_gcode.rs"]
@@ -104,7 +106,7 @@ pub const REAL_LASER_UNLOCKED: bool = true;
 const RED: Color32 = Color32::from_rgb(214, 30, 30);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet }
+pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, Knife, Eraser, Freehand, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet }
 
 #[derive(Clone, Copy)]
 enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64), Shear(bool, Pt, Pt) }
@@ -170,6 +172,8 @@ pub struct App {
     trace_set: TraceSettings,
     trace_prev: Option<(usize, TraceSettings, Adjust, Vec<Path>)>,
     trace_ui: trace_ui::TraceUi,
+    /// Knife, Eraser and Freehand (cut_tools.rs).
+    cut: cut_tools::CutTools,
     /// Window menu: which toolbars and panels are shown.
     pub bars: [bool; 11],
     pub panels: [bool; 13],
@@ -388,7 +392,7 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -444,7 +448,7 @@ impl App {
         let s = self.snap();
         let (f9, esc) = ctx.input(|i| (i.key_pressed(Key::F9), i.key_pressed(Key::Escape)));
         if f9 || (esc && (s.may_be_on || s.busy)) { self.stop(); }
-        else if esc && !ctx.memory(|m| m.focused().is_some()) && self.picsel_esc() {}
+        else if esc && !ctx.memory(|m| m.focused().is_some()) && (self.picsel_esc() || self.cut_esc()) {}
         else if esc && self.tool != Tool::Select && !ctx.memory(|m| m.focused().is_some()) { self.tool = Tool::Select; self.drag = None; }
     }
 
@@ -760,7 +764,7 @@ impl App {
                 ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); });
                 self.items(ui, &[ImportCheckup], s);
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerPack], s));
-                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
+                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch], s);
@@ -895,6 +899,7 @@ impl App {
                 if self.tool == Tool::Nodes { icons::divider(ui); ui.weak("Drag points. Double-click a line to add a point. Del deletes, B breaks, C closes."); }
                 if let Some(h) = self.sketch_hint() { icons::divider(ui); ui.weak(h); }
                 self.picsel_bar(ui, s);
+                self.cut_bar(ui);
                 if self.tool == Tool::TwoPoint { icons::divider(ui); ui.weak("Click the turning point, then a point on the shapes, then where it goes (Shift: turn only)."); }
                 if self.tool == Tool::Trim { icons::divider(ui); ui.weak("Click a piece of line between two crossings to remove it."); }
                 if self.tool == Tool::Measure { icons::divider(ui); ui.weak("Drag to measure."); }
@@ -969,7 +974,7 @@ impl App {
                 self.tb(ui, ToolPen, Icon::Pen, s);
                 let shape = matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar);
                 self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, ellipse, triangle, pentagon, polygon, octagon, star", shape, &SHAPES, s);
-                for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure)] { self.tb(ui, a, ic, s); }
+                for (a, ic) in [(EditNodes, Icon::Nodes), (TrimShapes, Icon::Trim), (AddTabs, Icon::Tabs), (EditText, Icon::Text), (PositionLaser, Icon::Pin), (Measure, Icon::Measure), (ToolFreehand, Icon::Freehand), (ToolKnife, Icon::Knife), (ToolEraser, Icon::Eraser)] { self.tb(ui, a, ic, s); }
                 self.tb_menu(ui, Icon::Wand, "Picture selection: Magic Wand, Lasso, Polygon Lasso, Magnet Lasso, and what to do with the selection", self.picsel_tool(), &actions::PICSEL_ALL, s);
                 self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", self.makers.open, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s);
                 ui.separator();
@@ -1808,6 +1813,8 @@ impl App {
         let (self_undo, self_redo) = (self.ed.undo_steps(), self.ed.redo_steps());
         let (use_z, rot_dia) = (self.use_z, self.rot_dia);
         let n = self.ed.sel.len();
+        // For Grid / Array's Fill the bed: the selection's box and the bed.
+        let (fill_box, bed) = (self.ed.bounds(), self.bed_size());
         let (inner_first, reduce_travel, notes, notes_open, tpl_name) = (&mut self.inner_first, &mut self.reduce_travel, &mut self.ed.doc.notes, &mut self.ed.doc.notes_on_open, &mut self.tpl_name);
         let mut notes_changed = false;
         let tools = &mut self.web_tools;
@@ -1865,7 +1872,12 @@ impl App {
                         ui.label("Columns"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid_o.reverse_x, "Reverse direction").on_hover_text("Copies go to the left instead of the right"); ui.checkbox(&mut p.grid_o.shift_cols, "Shift by half").on_hover_text("Every other column moves down by half a step"); ui.checkbox(&mut p.grid_o.mirror_cols, "Mirror alternate columns").on_hover_text("Every other column is flipped left to right"); }); ui.end_row();
                         ui.label("Rows"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid_o.reverse_y, "Reverse direction").on_hover_text("Copies go up instead of down"); ui.checkbox(&mut p.grid_o.shift_rows, "Shift by half").on_hover_text("Every other row moves right by half a step (like bricks)"); ui.checkbox(&mut p.grid_o.mirror_rows, "Mirror alternate rows").on_hover_text("Every other row is flipped top to bottom"); }); ui.end_row();
                     });
-                    ui.weak(format!("Makes {} copies to the right and below.", (p.cols * p.rows).saturating_sub(1)));
+                    ui.horizontal(|ui| {
+                        if ui.add_enabled(fill_box.is_some(), egui::Button::new("Fill the bed")).on_hover_text("Sets Columns and Rows to as many copies as fit between the selection and the bed's edges, with the spacing above.").clicked() {
+                            if let Some(b) = fill_box { let (c, r) = cut_tools::fill_counts(b, bed, p.gap, p.grid_c2c, p.grid_o.reverse_x, p.grid_o.reverse_y); p.cols = c as u32; p.rows = r as u32; }
+                        }
+                        ui.weak(format!("Makes {} copies to the right and below.", (p.cols * p.rows).saturating_sub(1)));
+                    });
                     go = ui.button("OK").clicked();
                 }
                 CircularArray => {
@@ -2697,6 +2709,7 @@ impl App {
         }
         self.canvas_tools_draw(&pa, &to);
         self.picsel_draw(ui.ctx(), &pa, &to);
+        self.cut_draw(&pa, &to);
         self.sketch_draw(&pa, &to);
         self.debug_draw(&pa, &to);
         if let Some((n, _, h, _, _)) = &self.bend {
@@ -2723,7 +2736,7 @@ impl App {
     }
 
     fn tool_input(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) {
-        if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) { return; }
+        if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
         let press = ui.input(|i| i.pointer.press_origin());

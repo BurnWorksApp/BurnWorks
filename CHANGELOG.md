@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.27.0 (2026-12-14) - beta
+
+Knife, Eraser and Freehand; fill the bed with copies
+
+- Knife (Tools menu, or the knife button): drag a straight line across closed shapes to cut them in two. With shapes selected, only those are cut. The pieces are selected afterwards, ready to move apart.
+- Eraser: drag over closed shapes to rub part of them away. Set its width in the Numbers bar. A shape rubbed out completely is removed. Ctrl+Z undoes it.
+- Freehand (the pencil button): drag to draw a line. It is smoothed when you let go. End near where you started to make a closed shape.
+- Grid / Array: a new Fill the bed button sets Columns and Rows to as many copies as fit on the bed, with the spacing you chose.
+
 ## 0.26.0 (2026-12-14) - beta
 
 Export PDF and PNG; tool outlines that follow the sliders

@@ -26,10 +26,11 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Drawing and editing
 
-- Lines, rectangles, ellipses, polygons, stars, curves and text
+- Lines, rectangles, ellipses, polygons, stars, curves, freehand drawing and text
 - **Sketches**: lines, arcs and curves held by rules and measurements
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
-- Arrays: grid, circular, and copies along a path
+- Knife (cut shapes in two along a line) and Eraser (rub part of a shape away)
+- Arrays: grid (with Fill the bed), circular, and copies along a path
 - Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)

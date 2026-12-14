@@ -23,6 +23,13 @@ pub fn trace_input(o: &Obj, s: &picture::TraceSettings) -> Option<(Vec<u8>, usiz
     }
 }
 
+/// True when segment a-b and segment c-d cross (touching counts).
+fn segments_cross(a: Pt, b: Pt, c: Pt, d: Pt) -> bool {
+    let side = |p: Pt, q: Pt, r: Pt| (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+    let (d1, d2, d3, d4) = (side(c, d, a), side(c, d, b), side(a, b, c), side(a, b, d));
+    (d1 * d2 <= 0.0) && (d3 * d4 <= 0.0) && !(d1 == 0.0 && d2 == 0.0 && d3 == 0.0 && d4 == 0.0)
+}
+
 /// Which way two shapes are combined.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Bool { Union, Subtract, SubtractOther, Intersect }
@@ -688,6 +695,73 @@ impl Editor {
             self.sel.extend(kept);
             self.sel.sort_unstable();
         }
+        Ok(n)
+    }
+
+    /// The closed shapes a knife or eraser works on: the selected ones, or with nothing selected every unlocked closed
+    /// shape on a shown layer whose box `hit` touches.
+    fn cut_targets(&self, hit: [f64; 4]) -> Vec<usize> {
+        let meets = |b: [f64; 4]| b[0] <= hit[2] && b[2] >= hit[0] && b[1] <= hit[3] && b[3] >= hit[1];
+        let pool: Vec<usize> = if self.sel.is_empty() { (0..self.doc.objs.len()).filter(|&i| !self.doc.objs[i].locked && !self.doc.hidden.get(self.doc.objs[i].layer).copied().unwrap_or(false)).collect() } else { self.sel.clone() };
+        pool.into_iter().filter(|&i| !matches!(self.doc.objs[i].kind, Kind::Image { .. }) && !self.rings(i).is_empty() && meets(self.doc.objs[i].bounds())).collect()
+    }
+
+    /// Knife: cuts closed shapes in two along the straight line through `a` and `b` (each shape the line crosses is
+    /// cut all the way across). The selected shapes, or with none selected every closed shape the line crosses.
+    /// Returns how many shapes were cut.
+    pub fn knife(&mut self, a: Pt, b: Pt) -> Result<usize, String> {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len = dx.hypot(dy);
+        if !(len > 1e-6 && len.is_finite()) { return Err("Drag a line across the shapes to cut.".into()); }
+        let (ux, uy) = (dx / len, dy / len);
+        let crosses = |r: &[Pt]| (0..r.len()).any(|k| segments_cross(a, b, r[k], r[(k + 1) % r.len()]));
+        let hit = [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)];
+        let targets: Vec<usize> = self.cut_targets(hit).into_iter().filter(|&i| self.rings(i).iter().any(|r| crosses(r))).collect();
+        if targets.is_empty() { return Err("The line does not cross any closed shape.\nHow to fix it: drag the knife right across the shapes you want to cut (select them first to cut only those).".into()); }
+        self.refuse_locked(&targets)?;
+        // Everything on the left of the line (a very large area), and the shape's parts in and out of it.
+        let big = 1.0e6;
+        let left: Rings = vec![vec![(a.0 - ux * big, a.1 - uy * big), (b.0 + ux * big, b.1 + uy * big), (b.0 + ux * big - uy * big, b.1 + uy * big + ux * big), (a.0 - ux * big - uy * big, a.1 - uy * big + ux * big)]];
+        let (mut gone, mut new) = (vec![], vec![]);
+        for &i in &targets {
+            let rings = self.rings(i);
+            let (layer, opts) = (self.doc.objs[i].layer, self.doc.objs[i].opts);
+            let parts: Vec<Rings> = [shapeops::intersect(&rings, &left), shapeops::subtract(&rings, &left)].into_iter().filter(|r| !r.is_empty()).collect();
+            if parts.len() < 2 { continue; }
+            gone.push(i);
+            new.extend(parts.into_iter().map(|r| Self::shape_of(r, layer, opts)));
+        }
+        if gone.is_empty() { return Err("The line does not cut any closed shape in two.\nHow to fix it: drag the knife right across the shape.".into()); }
+        self.keep();
+        let n = gone.len();
+        // The pieces are selected, ready to move apart.
+        self.swap_in(&gone, new);
+        Ok(n)
+    }
+
+    /// Eraser: takes a stroke `width` mm wide along `pts` out of closed shapes (the selected ones, or with none
+    /// selected every closed shape it touches). A shape erased completely is removed. Returns how many changed.
+    pub fn erase_stroke(&mut self, pts: &[Pt], width: f64) -> Result<usize, String> {
+        if pts.is_empty() || !(width > 0.0 && width.is_finite()) { return Err("Drag the eraser over the shapes.".into()); }
+        let mut line = pts.to_vec();
+        // A click (one point) erases a round dot.
+        if line.len() == 1 { line.push((line[0].0 + 1e-3, line[0].1)); }
+        let brush = shapeops::outline_line(&line, width / 2.0, Corner::Round);
+        let bb = brush.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
+        let targets = self.cut_targets(bb);
+        let mut changed = vec![];
+        for &i in &targets {
+            let rings = self.rings(i);
+            let left = shapeops::subtract(&rings, &brush);
+            if (shapeops::area(&left) - shapeops::area(&rings)).abs() > 1e-9 { changed.push((i, left)); }
+        }
+        if changed.is_empty() { return Ok(0); }
+        self.refuse_locked(&changed.iter().map(|c| c.0).collect::<Vec<_>>())?;
+        self.keep();
+        let n = changed.len();
+        let gone: Vec<usize> = changed.iter().map(|c| c.0).collect();
+        let new = changed.into_iter().filter(|c| !c.1.is_empty()).map(|(i, left)| Self::shape_of(left, self.doc.objs[i].layer, self.doc.objs[i].opts)).collect();
+        self.swap_in(&gone, new);
         Ok(n)
     }
 

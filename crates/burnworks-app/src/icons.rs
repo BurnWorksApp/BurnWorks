@@ -13,17 +13,17 @@ pub enum Icon {
     Group, Ungroup, Lock, MirrorH, MirrorV, AlignL, AlignCx, AlignR, AlignT, AlignCy, AlignB,
     Front, Back, Adjust, Trace, Frame, Start, Pause, Home,
     Pan, ZoomSel, Preview, Settings, Device, MirrorLine, AlignCenters, DistH, DistV, SameW, SameH, MoveSel, Shapes,
-    Nodes, Trim, Tabs, Text, Pin, Measure, Offset, Boolean, Array, Rotary, Dock, RotCw, RotCcw, Unlock,
+    Nodes, Trim, Tabs, Text, Pin, Measure, Knife, Eraser, Freehand, Offset, Boolean, Array, Rotary, Dock, RotCw, RotCcw, Unlock,
     Spline, Arc3, SketchLine, Sketch, Join, Unsnap, Fillet, Chamfer, Trim2, Extend, SketchMirror, Helper, Makers, Bridges, Wand,
 }
 
-pub const ALL: [Icon; 82] = [
+pub const ALL: [Icon; 85] = [
     Icon::New, Icon::Open, Icon::Save, Icon::Import, Icon::Export, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste, Icon::Duplicate, Icon::Delete,
     Icon::ZoomIn, Icon::ZoomOut, Icon::ZoomFit, Icon::Select, Icon::Pen, Icon::Rect, Icon::Ellipse, Icon::Polygon, Icon::Star,
     Icon::Group, Icon::Ungroup, Icon::Lock, Icon::MirrorH, Icon::MirrorV, Icon::AlignL, Icon::AlignCx, Icon::AlignR, Icon::AlignT, Icon::AlignCy, Icon::AlignB,
     Icon::Front, Icon::Back, Icon::Adjust, Icon::Trace, Icon::Frame, Icon::Start, Icon::Pause, Icon::Home,
     Icon::Pan, Icon::ZoomSel, Icon::Preview, Icon::Settings, Icon::Device, Icon::MirrorLine, Icon::AlignCenters, Icon::DistH, Icon::DistV, Icon::SameW, Icon::SameH, Icon::MoveSel, Icon::Shapes,
-    Icon::Nodes, Icon::Trim, Icon::Tabs, Icon::Text, Icon::Pin, Icon::Measure, Icon::Offset, Icon::Boolean, Icon::Array, Icon::Rotary, Icon::Dock, Icon::RotCw, Icon::RotCcw, Icon::Unlock,
+    Icon::Nodes, Icon::Trim, Icon::Tabs, Icon::Text, Icon::Pin, Icon::Measure, Icon::Knife, Icon::Eraser, Icon::Freehand, Icon::Offset, Icon::Boolean, Icon::Array, Icon::Rotary, Icon::Dock, Icon::RotCw, Icon::RotCcw, Icon::Unlock,
     Icon::Spline, Icon::Arc3, Icon::SketchLine, Icon::Sketch, Icon::Join, Icon::Unsnap, Icon::Fillet, Icon::Chamfer, Icon::Trim2, Icon::Extend, Icon::SketchMirror, Icon::Helper, Icon::Makers, Icon::Bridges, Icon::Wand,
 ];
 
@@ -185,6 +185,12 @@ pub fn paint(p: &Painter, r: Rect, ic: Icon, col: Color32, acc: Color32, bg: Col
         Icon::Tabs => { line(&[(0.1, 0.3), (0.1, 0.1), (0.4, 0.1)], st); line(&[(0.6, 0.1), (0.9, 0.1), (0.9, 0.9), (0.6, 0.9)], st); line(&[(0.4, 0.9), (0.1, 0.9), (0.1, 0.7)], st); line(&[(0.1, 0.42), (0.1, 0.58)], sa); line(&[(0.44, 0.1), (0.56, 0.1)], sa); }
         Icon::Text => { line(&[(0.14, 0.92), (0.5, 0.08), (0.86, 0.92)], Stroke::new(2.4, col)); line(&[(0.28, 0.62), (0.72, 0.62)], sa); }
         Icon::Pin => { let mut v = arc((0.5, 0.38), 0.3, -30.0, 210.0); v.push((0.5, 0.94)); shut(&v, st); p.circle_filled(q(0.5, 0.38), 0.1 * s, acc); }
+        // A craft knife: a slanted blade with its cutting edge in the accent colour, on a handle.
+        Icon::Knife => { fill(&[(0.08, 0.92), (0.5, 0.5), (0.62, 0.62), (0.2, 1.0)], col); fill(&[(0.5, 0.5), (0.92, 0.08), (0.62, 0.62)], acc); shut(&[(0.5, 0.5), (0.92, 0.08), (0.62, 0.62)], st); }
+        // An eraser block, tilted, with its rubbed end, and the gap it leaves in a line.
+        Icon::Eraser => { line(&[(0.04, 0.86), (0.3, 0.86)], st); line(&[(0.62, 0.86), (0.96, 0.86)], st); shut(&[(0.3, 0.62), (0.62, 0.3), (0.9, 0.58), (0.58, 0.9)], st); fill(&[(0.3, 0.62), (0.46, 0.46), (0.74, 0.74), (0.58, 0.9)], acc); }
+        // A pencil and the wavy line it drew.
+        Icon::Freehand => { let v: Vec<(f32, f32)> = (0..=20).map(|i| { let t = i as f32 / 20.0; (0.06 + 0.5 * t, 0.78 + 0.12 * (t * 9.0).sin()) }).collect(); line(&v, sa); fill(&[(0.56, 0.7), (0.88, 0.18), (0.98, 0.28), (0.66, 0.8)], col); fill(&[(0.56, 0.7), (0.66, 0.8), (0.52, 0.86)], acc); }
         Icon::Measure => { shut(&[(0.04, 0.7), (0.7, 0.04), (0.96, 0.3), (0.3, 0.96)], st); for i in 1..6 { let t = i as f32 / 6.0; let (x, y) = (0.04 + 0.66 * t, 0.7 - 0.66 * t); let k = if i % 2 == 0 { 0.16 } else { 0.1 }; line(&[(x, y), (x + k, y + k)], sa); } }
         Icon::Offset => { circ((0.5, 0.5), 0.42, sa); circ((0.5, 0.5), 0.26, st); circ((0.5, 0.5), 0.1, st); }
         Icon::Boolean => { rect((0.08, 0.08), (0.62, 0.62), st); boxf((0.38, 0.38), (0.62, 0.62), acc); rect((0.38, 0.38), (0.92, 0.92), st); }

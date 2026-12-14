@@ -16,7 +16,7 @@ pub enum Act {
     SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
     // Tools
     ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar,
-    EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
+    EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
     CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
     // Picture selection (picsel_ui.rs)
     ToolWand, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
@@ -72,7 +72,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         ToolSelect => ("Select", "", 0), ToolPen => ("Draw Lines", "Ctrl+L", 0), ToolRect => ("Rectangle", "Ctrl+R", 0), ToolEllipse => ("Ellipse", "Ctrl+E", 0),
         ToolTriangle => ("Triangle", "", 0), ToolPentagon => ("Pentagon", "", 0), ToolPolygon => ("Polygon", "", 0), ToolOctagon => ("Octagon", "", 0), ToolStar => ("Star", "", 0),
         ToolDualStar => ("Dual Star", "", 0), EditNodes => ("Edit Nodes", "Ctrl+`", 0), TrimShapes => ("Trim Shapes", "Ctrl+K", 0), AddTabs => ("Add Tabs", "Ctrl+Tab", 0), EditText => ("Edit Text", "Ctrl+T", 0),
-        PositionLaser => ("Position Laser", "Alt+L", 0), Measure => ("Measure", "Alt+M", 0), Barcode => ("Create Bar Code", "", 0), Offset => ("Offset Shapes", "Alt+O", 0),
+        PositionLaser => ("Position Laser", "Alt+L", 0), Measure => ("Measure", "Alt+M", 0), ToolKnife => ("Knife", "", 0), ToolEraser => ("Eraser", "", 0), ToolFreehand => ("Freehand", "", 0), Barcode => ("Create Bar Code", "", 0), Offset => ("Offset Shapes", "Alt+O", 0),
         Weld => ("Weld Shapes", "Ctrl+W", 0), Union => ("Boolean Union", "Alt++", 0), Subtract => ("Boolean Subtract", "Alt+-", 0), Intersect => ("Boolean Intersection", "Alt+*", 0),
         BoolAssistant => ("Boolean Assistant", "Ctrl+B", 0), CutShapes => ("Cut Shapes", "Alt+Shift+C", 0), AdjustImage => ("Adjust Image", "Alt+I", 0), TraceImage => ("Trace Image", "Alt+T", 0),
         MultiTrace => ("Multi-File Trace Image...", "", 0), PathToText => ("Apply Path to Text", "", 0), MaskImage => ("Apply Mask to Image", "", 0), CropImage => ("Crop Image", "", 0),
@@ -295,7 +295,7 @@ impl App {
         Some(match a {
             ToolSelect => self.tool == Tool::Select, ToolPen => self.tool == Tool::Pen, ToolRect => self.tool == Tool::Rect, ToolEllipse => self.tool == Tool::Ellipse,
             ToolTriangle => poly(3), ToolPentagon => poly(5), ToolOctagon => poly(8), ToolPolygon => self.tool == Tool::Polygon && ![3, 5, 8].contains(&self.sides),
-            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden,
+            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden,
             _ => return None,
         })
     }
@@ -366,6 +366,7 @@ impl App {
             SketchParams => { if let Some(i) = self.sketch_pick() { self.ed.sel = vec![i]; self.sk.params_win = true; } }
             TrimShapes => self.pick(Tool::Trim, None), AddTabs => self.pick(Tool::Tabs, None),
             Measure => { self.pick(Tool::Measure, None); self.measure = None; }
+            ToolKnife => self.pick(Tool::Knife, None), ToolEraser => self.pick(Tool::Eraser, None), ToolFreehand => self.pick(Tool::Freehand, None),
             TwoPointRotate => { self.pick(Tool::TwoPoint, None); self.two.clear(); }
             ToolDualStar => self.pick(Tool::DualStar, Some(if self.sides > 12 { 3 } else { self.sides })),
             Weld => { if let Err(e) = self.ed.weld() { self.message = Some(e); } }
@@ -529,7 +530,7 @@ pub const ALL_ACTS: &[Act] = {
     &[New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng, ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors, SaveProcessedBitmap, SaveBackgroundCapture, Exit,
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
-      ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
+      ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
       CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
       ToolWand, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
