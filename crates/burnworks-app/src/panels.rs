@@ -202,9 +202,17 @@ impl App {
             ui.label("Power Scale");
             let r2 = ui.add_enabled(!o.locked, egui::DragValue::new(&mut op.power_scale).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Burn this shape at this share of its layer's power (never more than 100%).");
             ui.end_row();
+            let r3 = if matches!(o.kind, Kind::Image { .. }) {
+                ui.label("See-through");
+                // Works on locked pictures too: it only changes how the picture looks on screen.
+                let r = ui.add(egui::Slider::new(&mut op.see_through, 0.0..=90.0).step_by(5.0).suffix("%")).on_hover_text("Shows the picture faded on the design, so lines drawn or traced over it are easy to see. It does not change how the picture burns, and is saved with the project.");
+                ui.end_row();
+                Some(r)
+            } else { None };
+            let (r3d, r3s) = r3.as_ref().map_or((false, false), |r| (r.dragged(), r.drag_started()));
             if op != o.opts && op.valid() {
                 // One undo step per drag or typed change.
-                if !(r1.dragged() || r2.dragged()) || r1.drag_started() || r2.drag_started() { self.ed.keep(); }
+                if !(r1.dragged() || r2.dragged() || r3d) || r1.drag_started() || r2.drag_started() || r3s { self.ed.keep(); }
                 self.ed.doc.objs[i].opts = op;
                 self.ed.changed = true;
             }

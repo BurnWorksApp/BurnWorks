@@ -123,11 +123,13 @@ pub struct Obj { pub kind: Kind, pub at: Mat, pub layer: usize, pub group: Optio
 /// Per-shape settings (Shape Properties): Cut Order Priority (lower burns first, within its layer's turn) and Power
 /// Scale (this shape at this percent of its layer's power; never more than 100%).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ShapeOpts { pub priority: i32, pub power_scale: f64 }
-impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0 } } }
+/// `see_through`: how see-through a picture is drawn on the design (0 to 90%), for drawing or tracing over it; it
+/// never changes how the picture burns.
+pub struct ShapeOpts { pub priority: i32, pub power_scale: f64, pub see_through: f64 }
+impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0, see_through: 0.0 } } }
 impl ShapeOpts {
     pub fn is_default(&self) -> bool { *self == ShapeOpts::default() }
-    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) }
+    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) && (0.0..=90.0).contains(&self.see_through) }
 }
 
 impl Obj {
@@ -379,7 +381,18 @@ impl Editor {
         let n = a.len();
         if up { let k = b.len(); b.extend(a); self.doc.objs = b; self.sel = (k..k + n).collect(); } else { a.extend(b); self.doc.objs = a; self.sel = (0..n).collect(); }
     }
-    pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
+    /// Swaps picture `i` with the next picture above it (`up`: drawn on top) or below it in the drawing order; other
+    /// shapes keep their places. Returns the picture's new index, or None when it is already the top (bottom) one.
+    pub fn swap_picture(&mut self, i: usize, up: bool) -> Option<usize> {
+        let pic = |o: &Obj| matches!(o.kind, Kind::Image { .. });
+        if !self.doc.objs.get(i).is_some_and(pic) { return None; }
+        let j = if up { (i + 1..self.doc.objs.len()).find(|&k| pic(&self.doc.objs[k]))? } else { (0..i).rev().find(|&k| pic(&self.doc.objs[k]))? };
+        self.keep();
+        self.doc.objs.swap(i, j);
+        for s in &mut self.sel { if *s == i { *s = j } else if *s == j { *s = i } }
+        self.changed = true;
+        Some(j)
+    }    pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
         let near = |pa: &Path| { let n = pa.pts.len(); (0..if pa.closed { n } else { n.saturating_sub(1) }).map(|i| seg_dist(p, pa.pts[i], pa.pts[(i + 1) % n])).fold(f64::MAX, f64::min) };
         let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| o.outlines()).collect();
         if let Some(i) = (0..outs.len()).rev().find(|&i| outs[i].iter().any(|q| near(q) <= tol)) { return Some(i); }
@@ -593,7 +606,7 @@ impl Editor {
     fn opts_of(&self, s: &[usize]) -> ShapeOpts {
         let v: Vec<ShapeOpts> = s.iter().filter_map(|&i| self.doc.objs.get(i)).map(|o| o.opts).collect();
         let Some(&first) = v.first() else { return ShapeOpts::default() };
-        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min) }
+        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min), see_through: first.see_through }
     }
 
     /// Weld: all the selected closed shapes become one outline.

@@ -104,6 +104,8 @@ mod bars;
 mod pecker_ui;
 #[path = "k40_ui.rs"]
 mod k40_ui;
+#[path = "pictures_ui.rs"]
+mod pictures_ui;
 #[path = "feel.rs"]
 pub mod feel;
 pub use camera::{apply_h, homography};
@@ -1262,7 +1264,7 @@ impl App {
 
     fn panel(&mut self, ui: &mut egui::Ui, p: usize, s: &Snap) {
         match p {
-            P_CUTS => { let before = self.ed.doc.layers.clone(); self.layers(ui); self.remember_layers(&before, ui.ctx()); }
+            P_CUTS => { let before = self.ed.doc.layers.clone(); self.layers(ui); self.remember_layers(&before, ui.ctx()); self.pictures_list(ui); }
             P_LASER => self.laser_panel(ui, s),
             P_MOVE => self.move_panel(ui, s),
             P_CONSOLE => self.console_panel(ui, s),
@@ -2731,15 +2733,17 @@ impl App {
                 let lay = self.ed.doc.layers[o.layer].clone();
                 let burn = if self.drag.is_none() && lay.mode == Mode::Image { self.preview_texture(ui.ctx(), &o, &lay) } else { None };
                 let mut me;
+                // A see-through picture (Shape Properties) is drawn faded, to draw and trace over it.
+                let tint = Color32::WHITE.gamma_multiply((1.0 - o.opts.see_through / 100.0).clamp(0.1, 1.0) as f32);
                 match burn {
                     Some((id, b)) => {
                         me = egui::Mesh::with_texture(id);
-                        for (q, uv) in [((b[0], b[3]), (0.0, 0.0)), ((b[2], b[3]), (1.0, 0.0)), ((b[2], b[1]), (1.0, 1.0)), ((b[0], b[1]), (0.0, 1.0))] { me.vertices.push(egui::epaint::Vertex { pos: to(q), uv: Pos2::new(uv.0, uv.1), color: Color32::WHITE }); }
+                        for (q, uv) in [((b[0], b[3]), (0.0, 0.0)), ((b[2], b[3]), (1.0, 0.0)), ((b[2], b[1]), (1.0, 1.0)), ((b[0], b[1]), (0.0, 1.0))] { me.vertices.push(egui::epaint::Vertex { pos: to(q), uv: Pos2::new(uv.0, uv.1), color: tint }); }
                     }
                     None => {
                         me = egui::Mesh::with_texture(self.texture(ui.ctx(), *w, *h, px));
                         let (hw, hh) = (*w as f64 / 2.0, *h as f64 / 2.0);
-                        for (q, uv) in [((-hw, hh), (0.0, 0.0)), ((hw, hh), (1.0, 0.0)), ((hw, -hh), (1.0, 1.0)), ((-hw, -hh), (0.0, 1.0))] { me.vertices.push(egui::epaint::Vertex { pos: to(ap(&o.at, q)), uv: Pos2::new(uv.0, uv.1), color: Color32::WHITE }); }
+                        for (q, uv) in [((-hw, hh), (0.0, 0.0)), ((hw, hh), (1.0, 0.0)), ((hw, -hh), (1.0, 1.0)), ((-hw, -hh), (0.0, 1.0))] { me.vertices.push(egui::epaint::Vertex { pos: to(ap(&o.at, q)), uv: Pos2::new(uv.0, uv.1), color: tint }); }
                     }
                 }
                 me.indices.extend([0, 1, 2, 0, 2, 3]);

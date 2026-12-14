@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.39.0 (2026-12-14) - beta
+
+Pictures list and see-through pictures
+
+- Pictures list in Cuts / Layers when two or more pictures are on the bed: select a picture, move it Up or Down the stack, Lock it, and fade it.
+- See-through (also in Shape Properties): shows a picture faded on the design so lines drawn or traced over it are easy to see. It never changes the burn, and is saved with the project.
+
 ## 0.38.0 (2026-12-14) - beta
 
 Connect a real K40 (laser off)

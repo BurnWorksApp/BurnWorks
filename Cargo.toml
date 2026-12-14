@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/burnworks-core", "crates/burnworks-job", "crates/burnworks-stop", "crates/burnworks-app"]
 
 [workspace.package]
-version = "0.38.0"
+version = "0.39.0"
 edition = "2021"
 
 # The stage of this build: alpha (builds up to 0.12.4), beta (0.x builds being tested), or release (1.0.0 and later).
