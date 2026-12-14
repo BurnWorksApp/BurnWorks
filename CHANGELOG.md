@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.38.0 (2026-12-14) - beta
+
+Connect a real K40 (laser off)
+
+- K40 with M2 Nano board (experimental): Connect K40 (USB) uses the CH341PAR driver from the chip maker, WCH (K40 lasers usually come with it), so other K40 programs keep working.
+- Until BurnWorks's K40 support has been checked on a real machine, a real K40's laser stays OFF: Home, jogging and framing only. Practice K40 still burns.
+- Without the driver, BurnWorks says which one to install.
+
 ## 0.37.0 (2026-12-14) - beta
 
 Tidier Laser panel and a Magic Wand that sees what you see

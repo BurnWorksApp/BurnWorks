@@ -21,7 +21,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Works with GRBL 1.1 lasers (most hobby diode lasers). grblHAL and FluidNC speak the same language and should work too: please report how it goes
 - **Experimental, not yet tested on real hardware:** Ruida CO2 lasers over the network (Laser panel > CO2 laser on the network), and Marlin lasers built with the emergency parser (BurnWorks switches to Marlin commands by itself). Testers wanted: please report how it goes
 - **Experimental:** LaserPecker LX1 over USB. Until it has been checked on a real LX1 its laser stays off: moving and framing only. The LP1 to LP4 are not supported (Bluetooth only, or their own command language)
-- **Experimental:** Practice K40 (M2 Nano board): try the K40's way of working (type the bed size, Home first, power set on the machine) at real speed. A real K40 over USB is not connected yet
+- **Experimental:** K40 (M2 Nano board) over USB, through the chip maker's CH341PAR driver. Until it has been checked on a real K40 its laser stays off: Home, moving and framing only. Practice K40 tries the K40's way of working (bed size, Home first, power set on the machine) at real speed
 - Controllers BurnWorks cannot control safely (Smoothieware, GRBL older than 1.1, Marlin without the emergency parser) are recognised and nothing is sent to them
 - Find my laser lists the USB devices; Connect picks the only one by itself
 - Saved device profiles with their own settings, a default device, export and import

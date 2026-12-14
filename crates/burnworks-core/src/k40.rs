@@ -159,6 +159,22 @@ pub fn packet(payload: &[u8]) -> Option<[u8; PACKET_LEN]> {
     Some(p)
 }
 
+/// What the board itself receives from one packet, when the CH341's maker's driver library does the USB part (it
+/// adds the chip's own framing): the 0x00, the 30 command bytes and the CRC. UNVERIFIED: in `packet`, the two 0xA6
+/// bytes (`PACKET_HEAD[0]`, `PACKET_MID`) are taken to be the CH341's "EPP write" command that starts each 32-byte USB
+/// chunk (31 data bytes after it), so 32 board bytes travel as A6 + 31 bytes, then A6 + the last byte.
+pub fn board_bytes(p: &[u8; PACKET_LEN]) -> [u8; 32] {
+    let mut b = [0u8; 32];
+    b[0] = p[1];
+    b[1..31].copy_from_slice(&p[2..32]);
+    b[31] = p[33];
+    b
+}
+/// UNVERIFIED: where the board's status byte is in what the driver library's status call gives back.
+pub const LIBRARY_STATUS_INDEX: usize = STATUS_INDEX;
+/// The CH341's parallel-port mode for the driver library (EPP).
+pub const LIBRARY_MODE: u32 = CH341_EPP_MODE as u32;
+
 /// Splits a command stream into packet payloads. A newline ends a packet (the board stops reading it there); a
 /// group longer than 30 bytes fills whole packets first.
 pub fn packets(stream: &[u8]) -> Vec<Vec<u8>> {

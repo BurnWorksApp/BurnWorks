@@ -213,3 +213,140 @@ mod win {
         }
     }
 }
+
+/// The CH341 USB chip on K40 lasers' M2 Nano board, spoken to through its maker's (WCH) own driver library,
+/// CH341DLLA64.DLL, which comes with their CH341PAR driver. The owner chose this (2026-12-14) over replacing the
+/// driver: other K40 programs keep working. BurnWorks never ships or downloads the library; it uses the one the
+/// driver installed, and says how to fix it when there is none.
+///
+/// The library is C, so calling it is "unsafe" (the compiler cannot check it): that is why it lives here, the one
+/// place BurnWorks allows it. The calls are the library's documented ones (CH341OpenDevice, CH341InitParallel,
+/// CH341EppWriteData, CH341GetStatus, CH341CloseDevice). Everything outside this module only sees `Ch341`'s safe
+/// methods. Which bytes go where on the K40 is decided in burnworks_core::k40, not here.
+pub mod ch341 {
+    /// An open CH341 chip. Closing (dropping) it closes the device and lets the library go.
+    pub struct Ch341 {
+        #[cfg(windows)]
+        inner: super::win_ch341::Open,
+    }
+
+    impl Ch341 {
+        /// Opens chip number `index` (0: the first one plugged in) and puts it in parallel-port mode `mode`.
+        pub fn open(index: u32, mode: u32) -> Result<Ch341, String> {
+            #[cfg(windows)]
+            { super::win_ch341::Open::new(index, mode).map(|inner| Ch341 { inner }) }
+            #[cfg(not(windows))]
+            { let _ = (index, mode); Err("K40 lasers over USB need Windows in this version of BurnWorks".into()) }
+        }
+        /// Sends bytes to the board (an EPP data write). All of them, or an error.
+        pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
+            #[cfg(windows)]
+            { self.inner.write(data) }
+            #[cfg(not(windows))]
+            { let _ = data; Err("not available".into()) }
+        }
+        /// The chip's status as raw bytes (the first 6 the library gives back).
+        pub fn status(&mut self) -> Result<[u8; 6], String> {
+            #[cfg(windows)]
+            { self.inner.status() }
+            #[cfg(not(windows))]
+            { Err("not available".into()) }
+        }
+    }
+}
+
+#[cfg(windows)]
+mod win_ch341 {
+    use std::ffi::c_void;
+    use windows_sys::Win32::Foundation::{FreeLibrary, GetLastError, HMODULE};
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+
+    type OpenFn = unsafe extern "system" fn(u32) -> *mut c_void;
+    type CloseFn = unsafe extern "system" fn(u32);
+    type InitFn = unsafe extern "system" fn(u32, u32) -> i32;
+    type WriteFn = unsafe extern "system" fn(u32, *mut c_void, *mut u32) -> i32;
+    type StatusFn = unsafe extern "system" fn(u32, *mut u32) -> i32;
+
+    /// The library's names: the 64-bit one first (BurnWorks is 64-bit), then the plain name in case a 64-bit copy
+    /// was installed under it.
+    const NAMES: [&str; 2] = ["CH341DLLA64.DLL", "CH341DLL.DLL"];
+    const NO_LIBRARY: &str = "BurnWorks could not find the K40's USB driver library (CH341DLLA64.DLL). How to fix it: install the CH341PAR driver (64-bit) from the chip maker, WCH, which K40 lasers use, then plug the laser in again";
+    const WRONG_BITS: &str = "the K40's USB driver library on this PC is the 32-bit one, which a 64-bit program like BurnWorks cannot use. How to fix it: install the newer CH341PAR driver from the chip maker, WCH, which includes CH341DLLA64.DLL";
+
+    pub struct Open { lib: HMODULE, index: u32, close: CloseFn, write: WriteFn, status: StatusFn }
+    // SAFETY: the library handle and the device are only used through `&mut self` (one thread at a time); the library
+    // itself is not tied to the thread that loaded it.
+    unsafe impl Send for Open {}
+
+    fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(Some(0)).collect() }
+
+    impl Open {
+        pub fn new(index: u32, mode: u32) -> Result<Open, String> {
+            let mut lib: HMODULE = std::ptr::null_mut();
+            let mut wrong_bits = false;
+            for n in NAMES {
+                let w = wide(n);
+                // SAFETY: `w` is a NUL-terminated UTF-16 string that lives across the call.
+                lib = unsafe { LoadLibraryW(w.as_ptr()) };
+                if !lib.is_null() { break; }
+                // ERROR_BAD_EXE_FORMAT: the file is there but built for 32-bit Windows programs.
+                // SAFETY: no arguments.
+                if unsafe { GetLastError() } == 193 { wrong_bits = true; }
+            }
+            if lib.is_null() { return Err(if wrong_bits { WRONG_BITS } else { NO_LIBRARY }.into()); }
+            let find = |name: &[u8]| -> Option<unsafe extern "system" fn() -> isize> {
+                // SAFETY: `lib` is a loaded library and `name` is NUL-terminated.
+                unsafe { GetProcAddress(lib, name.as_ptr()) }
+            };
+            let (Some(o), Some(c), Some(i), Some(wr), Some(st)) = (find(b"CH341OpenDevice\0"), find(b"CH341CloseDevice\0"), find(b"CH341InitParallel\0"), find(b"CH341EppWriteData\0"), find(b"CH341GetStatus\0")) else {
+                // SAFETY: loaded above, not used after this.
+                unsafe { FreeLibrary(lib) };
+                return Err("the K40's USB driver library is missing parts BurnWorks needs (it may be very old). How to fix it: install the newest CH341PAR driver from the chip maker, WCH".into());
+            };
+            // SAFETY: these are the library's documented functions, with the C signatures from its header.
+            let (open, close, init, write, status) = unsafe {
+                (std::mem::transmute::<_, OpenFn>(o), std::mem::transmute::<_, CloseFn>(c), std::mem::transmute::<_, InitFn>(i), std::mem::transmute::<_, WriteFn>(wr), std::mem::transmute::<_, StatusFn>(st))
+            };
+            // SAFETY: plain integer arguments.
+            let h = unsafe { open(index) };
+            if h.is_null() || h as isize == -1 {
+                // SAFETY: loaded above, not used after this.
+                unsafe { FreeLibrary(lib) };
+                return Err("no K40 was found on USB. How to fix it: plug in the USB cable at both ends and switch the laser on, then connect again".into());
+            }
+            // SAFETY: plain integer arguments; the device was opened just above.
+            if unsafe { init(index, mode) } == 0 {
+                // SAFETY: opened and loaded above, not used after this.
+                unsafe { close(index); FreeLibrary(lib) };
+                return Err("the K40's USB chip did not accept parallel-port mode. How to fix it: unplug the USB cable, plug it in again, then connect again".into());
+            }
+            Ok(Open { lib, index, close, write, status })
+        }
+
+        pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
+            let mut buf = data.to_vec();
+            let mut n = buf.len() as u32;
+            // SAFETY: `buf` holds `n` bytes and outlives the call; the library writes the count sent back into `n`.
+            let ok = unsafe { (self.write)(self.index, buf.as_mut_ptr().cast(), &mut n) };
+            if ok == 0 { return Err("the USB write to the K40 failed".into()); }
+            if n as usize != data.len() { return Err(format!("the K40 took {n} of {} bytes", data.len())); }
+            Ok(())
+        }
+
+        pub fn status(&mut self) -> Result<[u8; 6], String> {
+            // Room for more than the library's documented 4 bytes, in case it writes the chip's whole reply.
+            let mut s = [0u32; 2];
+            // SAFETY: `s` has 8 writable bytes and outlives the call.
+            if unsafe { (self.status)(self.index, s.as_mut_ptr()) } == 0 { return Err("the USB status read from the K40 failed".into()); }
+            let b = [s[0].to_le_bytes(), s[1].to_le_bytes()].concat();
+            Ok([b[0], b[1], b[2], b[3], b[4], b[5]])
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // SAFETY: opened and loaded in `new`; nothing uses them after this.
+            unsafe { (self.close)(self.index); FreeLibrary(self.lib) };
+        }
+    }
+}
