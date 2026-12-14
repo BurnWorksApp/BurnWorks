@@ -967,9 +967,10 @@ impl App {
             ui.label(*l);
             let dv = egui::DragValue::new(&mut v[i]).speed(0.2).max_decimals(3);
             let r = ui.add(if i == 4 { dv.suffix("°") } else { dv.len_unit() });
-            // Arrows: 1 mm (0.1 inch) or 1 degree a click.
+            // Arrows and the mouse wheel: 1 mm (0.1 inch) or 1 degree a click or notch; Ctrl ten.
             let step = if i == 4 { 1.0 } else if units::inch() { 2.54 } else { 1.0 };
-            let ar = feel::arrows(ui, ["Move right or left", "Move up or down", "Wider or narrower", "Taller or shorter", "Turn"][i]);
+            let turned = feel::wheel(ui, &r).map(|d| (d, true));
+            let ar = feel::arrows(ui, ["Move right or left", "Move up or down", "Wider or narrower", "Taller or shorter", "Turn"][i]).or(turned);
             if let Some((d, _)) = ar { v[i] += d * step; }
             if (r.changed() || ar.is_some()) && (v[i] - now[i]).abs() > 1e-9 {
                 match ar { Some((_, first)) => if first { self.ed.keep(); }, None => if !r.dragged() || !self.kept { self.ed.keep(); self.kept = r.dragged(); } }
@@ -1308,7 +1309,7 @@ impl App {
                     let l = &mut self.ed.doc.layers[i];
                     let a = ui.add(egui::Label::new(l.name.trim().to_string()).sense(Sense::click()));
                     let b = ui.add(egui::Label::new(mode_name(l.mode)).sense(Sense::click()));
-                    let tip = "Click to select this layer's shapes (Shift or Ctrl: add or take away). Double-click for every setting.";
+                    let tip = "Click to select this layer's shapes (Shift or Ctrl: add or take away). Right-click for more. Double-click for every setting.";
                     let (a, b) = (a.on_hover_text(tip), b.on_hover_text(tip));
                     let was = l.clone();
                     ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::speed_spin(ui, &mut l.speed); });
@@ -1322,6 +1323,7 @@ impl App {
                     ui.end_row();
                     if sw.clicked() || a.clicked() || b.clicked() { self.layer = i; self.select_layer_shapes(i, add); }
                     if e.clicked() || [&sw, &a, &b].iter().any(|r| r.double_clicked()) { self.edit_layer = Some(i); self.coach_done(coach::SEEN_LAYER); }
+                    for r in [&sw, &a, &b] { r.context_menu(|ui| self.layer_row_menu(ui, i, &used)); }
                 }
             });
         }
@@ -1346,7 +1348,7 @@ impl App {
             ui.label("Power Max (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::power_spin(ui, l); });
             let p = l.power.percent();
             let mut q = l.min_power.percent();
-            ui.label("Power Min (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; if feel::spin(ui, &mut q, 1.0, 0.0, p, "More or less power at corners and slow parts") { l.min_power = Power::saturating(q.min(p)); } });
+            ui.label("Power Min (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; if feel::spin(ui, &mut q, feel::POWER_STEP, 0.0, p, "More or less power at corners and slow parts") { l.min_power = Power::saturating(q.min(p)); } });
             ui.end_row();
         });
         ui.weak("Power can never be set above 100%. Double-click a row (or Edit) for every setting.");
@@ -2709,10 +2711,7 @@ impl App {
         let near = (8.0 / self.zoom) as f64;
         let cutting = self.plate_cuts_on_canvas(&pa, &resp, &to, &from, near);
         if !self.pan && !cutting { self.tool_input(ui, &resp, &to, &from); }
-        // Right click: the quick menu. A shape under the pointer that is not selected is selected first.
-        if resp.secondary_clicked() && self.tool == Tool::Select {
-            if let Some(i) = self.ed.hit(self.mouse, (6.0 / self.zoom) as f64) { if !self.ed.sel.contains(&i) { self.ed.select(i, false); } }
-        }
+        // Right click: the quick menu for what is selected (the selection does not change).
         if self.tool == Tool::Select { resp.context_menu(|ui| self.canvas_menu(ui, s)); }
         // A shape dragged in from the Art Library lands where it is dropped.
         if let Some(d) = resp.dnd_release_payload::<tray::ArtDrag>() { if let Some(p) = ui.input(|i| i.pointer.interact_pos()) { self.place_art(d.0, from(p)); } }
@@ -2786,8 +2785,10 @@ impl App {
         // Dragged right: a solid box picks whole shapes. Dragged left: a dashed box picks every shape it touches.
         if let Some(Drag::Box(a)) = self.drag {
             let (p, q) = (to(a), to(self.mouse));
-            if self.mouse.0 >= a.0 { pa.rect_stroke(Rect::from_two_pos(p, q), CornerRadius::ZERO, Stroke::new(1.0, ink.boxed), StrokeKind::Middle); }
-            else { pa.add(egui::Shape::dashed_line(&[p, Pos2::new(q.x, p.y), q, Pos2::new(p.x, q.y), p], Stroke::new(1.2, ink.crossing), 6.0, 4.0)); }
+            // Dragged right: red (wholly inside). Dragged left: green (touching). Both see-through.
+            let c = if self.mouse.0 >= a.0 { ink.boxed } else { ink.crossing };
+            let fill = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 40);
+            pa.rect(Rect::from_two_pos(p, q), CornerRadius::ZERO, fill, Stroke::new(1.0, c), StrokeKind::Middle);
         }
         if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, feel::line_color(self.layer, light)))); } }
         if !self.pen.is_empty() { let mut v: Vec<Pos2> = self.pen.iter().map(|q| to(*q)).collect(); v.push(to(self.mouse)); pa.add(egui::Shape::line(v, Stroke::new(1.5, layer_color(self.layer)))); }
@@ -2811,6 +2812,8 @@ impl App {
         if self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
+        // Shift adds to the selection; Ctrl adds or takes away (toggles).
+        let ctrl = ui.input(|i| i.modifiers.ctrl || i.modifiers.command);
         let press = ui.input(|i| i.pointer.press_origin());
         if self.tool == Tool::Text {
             if resp.clicked() {
@@ -2854,7 +2857,7 @@ impl App {
                     });
                     match grab {
                         Some(g) => g,
-                        None => match self.ed.hit(p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
+                        None => match self.ed.hit(p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift || ctrl); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
                     }
                 });
             }
@@ -2900,14 +2903,19 @@ impl App {
                 Some(Drag::Box(a)) => {
                     let q = [a.0.min(self.mouse.0), a.1.min(self.mouse.1), a.0.max(self.mouse.0), a.1.max(self.mouse.1)];
                     let hit = feel::box_pick(&self.ed, q, self.mouse.0 < a.0);
-                    if !shift { self.ed.sel.clear(); }
-                    for i in hit { if !self.ed.sel.contains(&i) { self.ed.select(i, true); } }
+                    if !shift && !ctrl { self.ed.sel.clear(); }
+                    // Ctrl: each shape in the box changes (selected ones drop out). Shift: they are added.
+                    let mut done: Vec<usize> = Vec::new();
+                    for i in hit { if done.contains(&i) { continue; } if ctrl { self.ed.select(i, true); } else if !self.ed.sel.contains(&i) { self.ed.select(i, true); } done.extend(self.ed.group_of(i)); }
                 }
                 _ => {}
             }
             self.kept = false;
         } else if self.tool == Tool::Select && resp.clicked() {
-            match self.ed.hit(self.mouse, (6.0 / self.zoom) as f64) { Some(i) => self.ed.select(i, shift), None => if !shift { self.ed.sel.clear() } }
+            match self.ed.hit(self.mouse, (6.0 / self.zoom) as f64) {
+                Some(i) => if ctrl { self.ed.select(i, true) } else if shift { if !self.ed.sel.contains(&i) { self.ed.select(i, true) } } else { self.ed.select(i, false) },
+                None => if !shift && !ctrl { self.ed.sel.clear() },
+            }
         }
     }
 }

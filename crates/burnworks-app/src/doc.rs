@@ -318,6 +318,11 @@ impl Editor {
         else if self.sel.contains(&i) { self.sel.retain(|j| !set.contains(j)); }
         else { for j in set { if !self.sel.contains(&j) { self.sel.push(j); } } }
     }
+    /// A shape and the rest of its group.
+    pub fn group_of(&self, i: usize) -> Vec<usize> {
+        let g = self.doc.objs[i].group;
+        (0..self.doc.objs.len()).filter(|&j| j == i || (g.is_some() && self.doc.objs[j].group == g)).collect()
+    }
     pub fn bounds(&self) -> Option<[f64; 4]> {
         (self.sel.iter().any(|&i| i < self.doc.objs.len())).then(|| self.sel.iter().filter_map(|&i| self.doc.objs.get(i)).map(|o| o.bounds()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]))
     }

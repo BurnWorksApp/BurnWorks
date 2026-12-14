@@ -14,6 +14,18 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.35.0 (2026-12-14) - beta
+
+Handling that works the way laser users expect
+
+- Box select colours: dragged right the box is red (only shapes wholly inside); dragged left it is green (every shape it touches). Both are see-through.
+- Selecting: Shift-click only adds (a selected shape stays selected); Ctrl-click adds or takes away. Shift + box adds; Ctrl + box flips each shape in it.
+- Right-click on the design no longer changes the selection. The menu works on what is selected, in the usual order: Windows, Cut, Copy, Paste, Paste in Place, Duplicate, Delete, Select All, Group, Ungroup, Lock, Convert to Path, Convert to Bitmap, Add To Art Library, Preview, Trace Image / Adjust Image / Save Processed Bitmap (pictures), Show Properties.
+- Arrows beside numbers: Ctrl now gives ten times the step (it was Shift); Shift changes nothing. The mouse wheel over a number changes it one step a notch.
+- Layer arrows step 300 mm/min (5 mm/s) for speed and 2.5% for power.
+- Right-click a layer in Cuts / Layers: Disable This Layer, Disable All Layers But This One, Hide This Layer, Hide All Layers But This One, Select All Shapes in This Layer, Flash Shapes in This Layer.
+- Layer settings: each colour starts as you last set it, even after closing BurnWorks. The setting is now Load default layer settings on New or restart (off by default); turn it on to start every design from your Make Default settings.
+
 ## 0.34.0 (2026-12-14) - beta
 
 Everyday handling: box select by drag direction, right-click menu, arrows, quicker layers, full Light theme

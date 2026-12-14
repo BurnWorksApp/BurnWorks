@@ -77,14 +77,15 @@ pub struct Prefs {
     pub ruida_ip: String,
     /// AI agents (local MCP server): on (off unless chosen), its port on this PC, and its secret key.
     pub mcp_on: bool, pub mcp_port: u16, pub mcp_key: String,
-    /// A layer colour's speed, power and other settings changed by hand start the next design the same way.
-    pub remember_layers: bool,
+    /// New designs and each start of BurnWorks use the Make Default layer settings. Off (usual): each layer colour
+    /// starts as it was last set by hand.
+    pub load_default_layers: bool,
 }
 impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), remember_layers: true }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false }
     }
 }
 impl Prefs {
@@ -126,6 +127,13 @@ pub fn lib_key(e: &MatEntry) -> String { format!("{}|{:.2} mm|{}", e.material, e
 
 /// Your own starting settings for each layer colour (Layer settings > Make Default). None: the built-in default.
 pub fn layer_defaults() -> Vec<Option<serde_json::Value>> { let mut v: Vec<Option<serde_json::Value>> = load_json("layer-defaults.json"); v.resize(BURN_LAYERS, None); v }
+pub const LAYER_LAST_FILE: &str = "layer-last.json";
+/// Each layer colour as it was last set by hand (any design). None: never changed.
+pub fn layer_last() -> Vec<Option<serde_json::Value>> { let mut v: Vec<Option<serde_json::Value>> = load_json(LAYER_LAST_FILE); v.resize(BURN_LAYERS, None); v }
+/// What each layer colour starts with: the last settings unless defaults are asked for, then Make Default.
+pub fn starting_layers(load_defaults: bool, defaults: Vec<Option<serde_json::Value>>, last: Vec<Option<serde_json::Value>>) -> Vec<Option<serde_json::Value>> {
+    defaults.into_iter().zip(last.into_iter().chain(std::iter::repeat(None))).map(|(d, l)| if load_defaults { d } else { l.or(d) }).collect()
+}
 
 impl App {
     /// Puts a library entry's settings on layer `i` (keeping the layer's order). Call `keep` first.
@@ -135,9 +143,11 @@ impl App {
             Err(err) => self.message = Some(err),
         }
     }
-    /// New designs start with your own layer defaults, where you have made any.
+    /// New designs (and each start) begin each layer colour as it was last set by hand, or, with Settings > Load
+    /// default layer settings on New or restart, with your Make Default settings; BurnWorks's own where there are none.
     pub(super) fn apply_layer_defaults(&mut self) {
-        for (i, d) in layer_defaults().into_iter().enumerate().take(BURN_LAYERS) {
+        let start = starting_layers(self.prefs.load_default_layers, layer_defaults(), layer_last());
+        for (i, d) in start.into_iter().enumerate().take(BURN_LAYERS) {
             if let Some(Ok(l)) = d.map(files::layer_from_json) { self.ed.doc.layers[i] = l; }
         }
     }
@@ -389,7 +399,7 @@ impl App {
                 ui.label("View"); ui.checkbox(&mut p.filled, "Start with Filled view"); ui.end_row();
                 ui.label("Theme"); ui.horizontal(|ui| { ui.radio_value(&mut p.theme, 0, "Dark"); ui.radio_value(&mut p.theme, 1, "Light"); }); ui.end_row();
                 ui.label("Drawing"); ui.checkbox(&mut p.select_after_draw, "Switch to Select after drawing a shape").on_hover_text("Off: the drawing tool stays on, so you can draw several shapes in a row (Esc goes back to Select)"); ui.end_row();
-                ui.label("Layers"); ui.checkbox(&mut p.remember_layers, "Remember layer settings for new designs").on_hover_text("When you change a layer colour's speed, power or other settings, the next design starts that colour the same way. Off: new designs start from your Make Default settings, or BurnWorks's own."); ui.end_row();
+                ui.label("Layers"); ui.checkbox(&mut p.load_default_layers, "Load default layer settings on New or restart").on_hover_text("On: every new design, and every start of BurnWorks, uses your Make Default layer settings (or BurnWorks's own). Off: each layer colour starts as you last set it, so 3300 mm/min and 50% stays until you change it."); ui.end_row();
                 ui.label("Bed"); ui.checkbox(&mut p.center_cross, "Show work area center cross").on_hover_text("A small cross at the middle of the bed (screen only)"); ui.end_row();
                 ui.label("Import"); ui.vertical(|ui| { ui.checkbox(&mut p.checkup_after_import, "Check imported drawings for problems").on_hover_text("After each import, look for lines burned twice, broken outlines, near-closed shapes, specks and a wrong size, and offer fixes (only shown when something is found)"); ui.checkbox(&mut p.select_imported, "Select imported shapes").on_hover_text("Select everything from a file right after importing it"); ui.checkbox(&mut p.group_imported, "Group imported shapes").on_hover_text("Join everything from one file into a group"); ui.checkbox(&mut p.center_imported, "Center imported shapes in the view").on_hover_text("Place imports in the middle of what you are looking at, instead of the middle of the bed"); }); ui.end_row();
                 ui.label("Grid contrast"); ui.horizontal(|ui| { for (k, n) in [(1u8, "Low"), (2, "Medium"), (3, "High")] { ui.radio_value(&mut p.grid_contrast, k, n); } }); ui.end_row();

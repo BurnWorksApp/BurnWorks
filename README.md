@@ -50,7 +50,7 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 - Magic Wand, Lasso and Magnet Lasso for pictures: erase a background, keep a part, or make a cut line
 - Makers for boxes, hinges, puzzles, gears, signs and packaging; bar codes, QR and Data Matrix codes
 - Line, fill, outline fill and picture layers, each with its own power, speed and passes, edited right in the layer list and remembered for next time
-- Box select by drag direction, a right-click quick menu, and arrows beside the number boxes for small nudges
+- Box select by drag direction, a right-click quick menu, layer right-click menus, and arrows (or the mouse wheel) beside the number boxes for small nudges
 - Material test, focus test and interval test grids
 - Framing (laser off, or at very low power), with continuous framing
 - Continue a stopped job from where it stopped

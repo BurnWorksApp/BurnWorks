@@ -4,9 +4,9 @@
 
 use super::*;
 
-/// Up and down arrows beside a number box. Returns how many steps to add (+1 or -1; Shift ten times as many,
-/// Ctrl a tenth) and whether this press just began (so one press, even held down, is one undo step). Holding an
-/// arrow repeats after a short wait.
+/// Up and down arrows beside a number box, as in other laser programs. Returns how many steps to add (+1 or -1;
+/// Ctrl ten times as many) and whether this press just began (so one press, even held down, is one undo step).
+/// Holding an arrow repeats after a short wait.
 pub fn arrows(ui: &mut egui::Ui, tip: &str) -> Option<(f64, bool)> {
     let h = ui.spacing().interact_size.y.max(16.0);
     let (r, resp) = ui.allocate_exact_size(Vec2::new(13.0, h), Sense::click_and_drag());
@@ -27,7 +27,7 @@ pub fn arrows(ui: &mut egui::Ui, tip: &str) -> Option<(f64, bool)> {
     // Screen readers (and the tests) know the arrows by what they do.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
     let down = resp.is_pointer_button_down_on();
-    let resp = resp.on_hover_text(format!("{tip}\nClick or hold. Shift: ten times as much. Ctrl: a tenth."));
+    let resp = resp.on_hover_text(format!("{tip}\nClick or hold. Ctrl: ten times as much. The mouse wheel over the number works too."));
     if !down { ui.data_mut(|d| d.remove::<f64>(id)); return None; }
     let p = resp.interact_pointer_pos()?;
     let (now, m) = ui.input(|i| (i.time, i.modifiers));
@@ -36,39 +36,54 @@ pub fn arrows(ui: &mut egui::Ui, tip: &str) -> Option<(f64, bool)> {
     let first = next.is_none();
     if !first && next.is_some_and(|t| now < t) { return None; }
     ui.data_mut(|d| d.insert_temp(id, now + if first { 0.45 } else { 0.07 }));
-    let k = if m.shift { 10.0 } else if m.ctrl || m.command { 0.1 } else { 1.0 };
+    let k = if m.ctrl || m.command { 10.0 } else { 1.0 };
     Some((if p.y < mid { k } else { -k }, first))
 }
 
-/// A number box with arrows. `step` is one arrow click. Returns true when the value changed.
+/// The mouse wheel over a number box: one step a notch up or down. The turn is used up here, so the panel the
+/// box sits in does not scroll at the same time.
+pub fn wheel(ui: &egui::Ui, r: &egui::Response) -> Option<f64> {
+    if !r.hovered() || !r.enabled() { return None; }
+    let y: f32 = ui.input(|i| i.events.iter().map(|e| match e { egui::Event::MouseWheel { delta, modifiers, .. } if !modifiers.ctrl && !modifiers.command => delta.y, _ => 0.0 }).sum());
+    ui.ctx().input_mut(|i| i.smooth_scroll_delta = Vec2::ZERO);
+    if y == 0.0 { return None; }
+    Some(y.signum() as f64)
+}
+
+/// A number box with arrows. `step` is one arrow click or wheel notch. Returns true when the value changed.
 pub fn spin(ui: &mut egui::Ui, v: &mut f64, step: f64, lo: f64, hi: f64, tip: &str) -> bool {
     let r = ui.add(egui::DragValue::new(v).range(lo..=hi).speed(step * 0.2).max_decimals(2)).on_hover_text(tip);
     let mut ch = r.changed();
+    if let Some(d) = wheel(ui, &r) { *v = (*v + d * step).clamp(lo, hi); ch = true; }
     if let Some((d, _)) = arrows(ui, tip) { *v = (*v + d * step).clamp(lo, hi); ch = true; }
     ch
 }
 
-/// One arrow click of speed: 1 mm/s, or 100 mm/min.
+/// One arrow click of speed: 5 mm/s, or 300 mm/min.
 pub fn speed_step() -> f64 { if units::per_sec() { SPEED_STEP_SEC } else { SPEED_STEP_MIN } }
 
 /// A layer speed (stored in mm/min) shown in the chosen unit, with arrows. Never below 1 or above 60000 mm/min.
 pub fn speed_spin(ui: &mut egui::Ui, v: &mut f64) -> bool {
     let (lo, hi) = (1.0, 60000.0);
     let tip = if units::per_sec() { "Speed in mm/s. Drag, type, or use the arrows." } else { "Speed in mm/min. Drag, type, or use the arrows." };
-    let mut ch = if units::per_sec() {
+    let (mut ch, r) = if units::per_sec() {
         let mut s = *v / 60.0;
         let r = ui.add(egui::DragValue::new(&mut s).range(lo / 60.0..=hi / 60.0).speed(0.2).max_decimals(1)).on_hover_text(tip);
         if r.changed() { *v = (s * 60.0).clamp(lo, hi); }
-        r.changed()
-    } else { ui.add(egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0)).on_hover_text(tip).changed() };
+        (r.changed(), r)
+    } else { let r = ui.add(egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0)).on_hover_text(tip); (r.changed(), r) };
+    if let Some(d) = wheel(ui, &r) { *v = (*v + d * speed_step()).clamp(lo, hi); ch = true; }
     if let Some((d, _)) = arrows(ui, "Faster or slower") { *v = (*v + d * speed_step()).clamp(lo, hi); ch = true; }
     ch
 }
 
-/// A layer's maximum power in %, with arrows (1% a click). Never above 100%; the minimum power follows it down.
+/// One arrow click of power, in %.
+pub const POWER_STEP: f64 = 2.5;
+
+/// A layer's maximum power in %, with arrows (2.5% a click). Never above 100%; the minimum power follows it down.
 pub fn power_spin(ui: &mut egui::Ui, l: &mut Layer) -> bool {
     let mut p = l.power.percent();
-    let ch = spin(ui, &mut p, 1.0, 0.0, 100.0, "Power %. Never above 100%.");
+    let ch = spin(ui, &mut p, POWER_STEP, 0.0, 100.0, "Power %. Never above 100%.");
     if ch { l.power = Power::saturating(p); if l.min_power.percent() > l.power.percent() { l.min_power = l.power; } }
     ch
 }
@@ -117,12 +132,12 @@ pub fn ink(light: bool, contrast: u8) -> Ink {
         Ink { back: Color32::from_rgb(200, 204, 211), bed: Color32::from_rgb(252, 252, 250), edge: Color32::from_rgb(110, 115, 125),
             major: Color32::from_rgb(208 - k, 211 - k, 217 - k), minor: Color32::from_rgb(230 - k, 232 - k, 236 - k),
             ruler: Color32::from_rgb(236, 237, 240), ruler_edge: Color32::from_rgb(175, 179, 187), ruler_ink: Color32::from_rgb(60, 64, 72),
-            sel: Color32::from_rgb(25, 25, 30), boxed: Color32::from_rgb(30, 110, 220), crossing: Color32::from_rgb(20, 150, 60) }
+            sel: Color32::from_rgb(25, 25, 30), boxed: Color32::from_rgb(220, 40, 40), crossing: Color32::from_rgb(30, 160, 60) }
     } else {
         Ink { back: Color32::from_rgb(28, 30, 34), bed: Color32::from_rgb(46, 49, 55), edge: Color32::from_rgb(130, 136, 148),
             major: Color32::from_rgb(74 + k, 78 + k, 86 + k), minor: Color32::from_rgb(56 + k, 59 + k, 66 + k),
             ruler: Color32::from_rgb(36, 38, 43), ruler_edge: Color32::from_rgb(80, 84, 92), ruler_ink: Color32::from_rgb(170, 174, 182),
-            sel: Color32::WHITE, boxed: Color32::LIGHT_BLUE, crossing: Color32::from_rgb(110, 230, 140) }
+            sel: Color32::WHITE, boxed: Color32::from_rgb(240, 80, 80), crossing: Color32::from_rgb(90, 210, 110) }
     }
 }
 
@@ -136,8 +151,8 @@ pub fn line_color(i: usize, light: bool) -> Color32 {
 }
 
 /// How far an arrow click moves the selection, and how far it changes a speed or a power.
-pub const SPEED_STEP_MIN: f64 = 100.0;
-pub const SPEED_STEP_SEC: f64 = 60.0;
+pub const SPEED_STEP_MIN: f64 = 300.0;
+pub const SPEED_STEP_SEC: f64 = 300.0;
 
 const SIDE_WIDTH_FILE: &str = "side-width.json";
 /// The side panels start this wide until you change it.
@@ -166,44 +181,52 @@ impl App {
         else { for k in on { if !self.ed.sel.contains(&k) { self.ed.sel.push(k); } } }
     }
 
-    /// Settings > Remember layer settings: a layer colour changed by hand starts every later design the same way.
+    /// Each layer colour changed by hand is kept as its "last settings": the next design and the next start of
+    /// BurnWorks begin it the same way (unless Settings > Load default layer settings on New or restart is on).
     /// Saved when the mouse is let go, so dragging a number does not write the file at every step.
     pub(super) fn remember_layers(&mut self, before: &[Layer], ctx: &egui::Context) {
-        if !self.prefs.remember_layers { return; }
         for (i, b) in before.iter().enumerate().take(BURN_LAYERS) { if self.ed.doc.layers.get(i) != Some(b) && !self.layers_to_keep.contains(&i) { self.layers_to_keep.push(i); } }
         if self.layers_to_keep.is_empty() || ctx.input(|i| i.pointer.any_down()) { return; }
-        let mut v = panels::layer_defaults();
+        let mut v = panels::layer_last();
         for i in std::mem::take(&mut self.layers_to_keep) { if i < v.len() { v[i] = Some(files::layer_to_json(&self.ed.doc.layers[i])); self.layers_kept += 1; } }
-        panels::save_json("layer-defaults.json", &v);
+        panels::save_json(panels::LAYER_LAST_FILE, &v);
     }
 
-    /// The right-click menu on the design. A right click on a shape that is not selected selects it first.
+    /// Opens a side panel and brings it to the front.
+    pub(super) fn show_panel(&mut self, p: usize) {
+        self.panels[p] = true; self.side_hidden = false;
+        if LOWER.contains(&p) { self.tab_down = p; } else { self.tab_up = p; }
+    }
+
+    /// The right-click menu on the design, in the order laser users know. It works on what is selected; a right
+    /// click does not change the selection.
     pub(super) fn canvas_menu(&mut self, ui: &mut egui::Ui, s: &Snap) {
         use Act::*;
-        if self.one_picture().is_some() { self.items(ui, &[TraceImage, AdjustImage], s); ui.separator(); }
-        self.items(ui, &[Undo, Redo], s); ui.separator();
-        self.items(ui, &[Cut, Copy, Paste, Duplicate, Delete], s); ui.separator();
-        self.items(ui, &[Group, Ungroup], s); ui.separator();
-        if self.one_picture().is_none() { self.items(ui, &[TraceImage], s); }
-        self.items(ui, &[ConvertToPath, BreakApart, Offset, Weld], s); ui.separator();
-        self.items(ui, &[FlipH, FlipV, Rot90Cw, Rot90Ccw], s);
-        ui.menu_button("Align", |ui| self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s));
-        ui.menu_button("Arrange", |ui| self.items(ui, &[PushFront, PushForward, PushBackward, PushBack], s));
-        ui.menu_button("Move to Layer", |ui| {
-            ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
-            let none = self.ed.sel.is_empty();
-            egui::Grid::new("menu-layers").spacing([3.0, 3.0]).show(ui, |ui| {
-                for i in 0..BURN_LAYERS {
-                    let (r, resp) = ui.allocate_exact_size(Vec2::new(26.0, 20.0), if none { Sense::hover() } else { Sense::click() });
-                    ui.painter().rect_filled(r, CornerRadius::same(3), if none { layer_color(i).gamma_multiply(0.4) } else { layer_color(i) });
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{i:02}"), FontId::proportional(11.0), Color32::BLACK);
-                    if resp.on_hover_text(format!("Move the selected shapes to layer {i:02}")).clicked() { self.layer = i; self.ed.set_layer(i); ui.close(); }
-                    if i % 6 == 5 { ui.end_row(); }
-                }
-            });
-        });
+        ui.menu_button("Windows", |ui| for i in 0..PANELS.len() { if ui.checkbox(&mut self.panels[i], PANELS[i].0).changed() && self.panels[i] { self.show_panel(i); } });
+        self.items(ui, &[Cut, Copy, Paste, PasteInPlace, Duplicate], s); ui.separator();
+        self.items(ui, &[Delete], s); ui.separator();
+        self.items(ui, &[SelectAll, Group, Ungroup], s);
+        let any_unlocked = self.ed.sel.iter().any(|&i| self.ed.doc.objs.get(i).is_some_and(|o| !o.locked));
+        self.items(ui, &[if any_unlocked || self.ed.sel.is_empty() { Lock } else { Unlock }], s); ui.separator();
+        self.items(ui, &[ConvertToPath, ConvertToBitmap], s); ui.separator();
+        if ui.add_enabled(!self.ed.sel.is_empty(), egui::Button::new("Add To Art Library")).on_hover_text("Open the Art Library to save the selected shapes there").clicked() { self.show_panel(0); ui.close(); }
         ui.separator();
-        self.items(ui, &[Lock, Unlock], s); ui.separator();
-        self.items(ui, &[SelectAll, ZoomSelection], s);
+        self.items(ui, &[Preview], s);
+        if self.one_picture().is_some() { self.items(ui, &[TraceImage, AdjustImage, SaveProcessedBitmap], s); }
+        ui.separator();
+        if ui.button("Show Properties").on_hover_text("Open Shape Properties for the selection").clicked() { self.show_panel(11); ui.close(); }
+    }
+
+    /// The right-click menu on a row of Cuts / Layers.
+    pub(super) fn layer_row_menu(&mut self, ui: &mut egui::Ui, i: usize, used: &[usize]) {
+        let done = |a: &mut App, ui: &mut egui::Ui| { a.ed.changed = true; ui.close(); };
+        if ui.button("Disable This Layer").on_hover_text("Leave this layer out of the job (Output off)").clicked() { self.ed.keep(); self.ed.doc.layers[i].output = false; done(self, ui); }
+        if ui.button("Disable All Layers But This One").clicked() { self.ed.keep(); for &k in used { self.ed.doc.layers[k].output = k == i; } done(self, ui); }
+        ui.separator();
+        if ui.button("Hide This Layer").on_hover_text("Hide it on screen; it still burns if Output is on").clicked() { self.ed.doc.hidden[i] = true; done(self, ui); }
+        if ui.button("Hide All Layers But This One").clicked() { for &k in used { self.ed.doc.hidden[k] = k != i; } done(self, ui); }
+        ui.separator();
+        if ui.button("Select All Shapes in This Layer").clicked() { self.layer = i; self.select_layer_shapes(i, false); ui.close(); }
+        if ui.button("Flash Shapes in This Layer").clicked() { self.layer = i; self.flash = Some((i, std::time::Instant::now())); ui.close(); }
     }
 }
