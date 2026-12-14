@@ -59,6 +59,8 @@ impl SimLaser {
     fn jogging(&self) -> bool { self.jog_until.is_some_and(|t| t > self.clock()) }
     /// The practice laser: moves take real time.
     pub fn realtime() -> Self { SimLaser { realtime: true, ..Self::new() } }
+    /// The same pretend laser with one setting changed (another laser's bed size, top speed or 100% value).
+    pub fn with_setting(mut self, k: u32, v: f64) -> Self { match self.settings.iter_mut().find(|s| s.0 == k) { Some(s) => s.1 = v, None => self.settings.push((k, v)) } self }
     pub fn inject(&mut self, s: &str) { self.out.push_str(s); }
     /// The motion clock: stands still during a feed hold.
     fn clock(&self) -> std::time::Instant { self.hold_at.unwrap_or_else(std::time::Instant::now) }

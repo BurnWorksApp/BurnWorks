@@ -3,9 +3,11 @@
 
 pub mod checker;
 pub mod controller;
+pub mod galvo;
 pub mod gate;
 pub mod grbl;
 pub mod marlin;
+pub mod pecker;
 pub mod power;
 pub mod resume;
 pub mod ruida;

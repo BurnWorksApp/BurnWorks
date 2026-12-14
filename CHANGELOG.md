@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.33.0 (2026-12-14) - beta
+
+LaserPecker LX1 (experimental)
+
+- Experimental: the Laser panel has a LaserPecker section. The LX1 (USB cable) connects through its G-code. It has not been tried on a real LX1 yet, so BurnWorks keeps its laser OFF: you can move it and frame jobs (the outline is traced with the laser off), but nothing burns until its settings have been checked on a real machine. There is a practice LX1 to try it.
+- The LP1 (Bluetooth only) and the LP2, LP3 and LP4 (which use the maker's own command language, not G-code) cannot be used, and BurnWorks says why instead of guessing at commands.
+
 ## 0.32.0 (2026-12-14) - beta
 
 Job queue

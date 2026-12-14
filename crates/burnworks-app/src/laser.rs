@@ -86,6 +86,18 @@ impl Laser {
         Ok(Laser::start(Serial(p), false))
     }
 
+    /// A LaserPecker that speaks G-code over USB (EXPERIMENTAL, see burnworks_core::pecker).
+    pub fn open_pecker(name: &str, model: burnworks_core::pecker::Model) -> Result<Laser, String> {
+        burnworks_core::pecker::not_possible(model).map_or(Ok(()), Err)?;
+        let p = serialport::new(name, burnworks_core::pecker::profile(model).baud).timeout(Duration::from_millis(50)).open().map_err(|e| format!("Could not open {name}: {e}"))?;
+        Ok(Laser::start_with(Box::new(burnworks_core::pecker::PeckerLink::new(Link::new(Serial(p)), model)?), false))
+    }
+    /// The practice LaserPecker: its bed size, top speed and 100% value, at real speed. None: no practice for it.
+    pub fn pretend_pecker(model: burnworks_core::pecker::Model) -> Option<Laser> {
+        let sim = burnworks_core::pecker::practice(model)?;
+        Some(Laser::start_with(Box::new(burnworks_core::pecker::PeckerLink::new(Link::new(sim), model).ok()?), true))
+    }
+
     pub fn start<P: Port + Send + 'static>(port: P, pretend: bool) -> Laser { Laser::start_with(Box::new(Link::new(port)), pretend) }
 
     /// Any kind of controller (GRBL over USB, or another one such as a network laser).

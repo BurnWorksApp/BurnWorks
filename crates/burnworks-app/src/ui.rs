@@ -100,6 +100,8 @@ mod view;
 mod dock;
 #[path = "bars.rs"]
 mod bars;
+#[path = "pecker_ui.rs"]
+mod pecker_ui;
 pub use camera::{apply_h, homography};
 
 
@@ -1609,6 +1611,7 @@ impl App {
                     });
                     if ui.button("Connect over the network").on_hover_text("For CO2 lasers with a Ruida controller (RDC6442, RDC6445, RDC6332), connected by network cable. Experimental: not yet tested on a real laser.").clicked() { self.connect_ruida(); }
                 });
+                self.pecker_section(ui);
             }
         } else if ui.button("Disconnect").on_hover_text("Close the connection to the laser.").clicked() { self.laser = None; self.ready = None; }
     }

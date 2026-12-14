@@ -75,6 +75,7 @@ impl App {
                 _ => { self.message = Some(format!("There is more than one USB device ({}).\n\nHow to fix it: choose your laser's port in the list next to Devices, then press Connect again. Not sure which? Laser Tools > Manage Devices > Find my laser names each one; a laser usually shows as CH340 or CP210x.", found.join(", "))); return; }
             }
         }
+        if let Some(m) = self.pecker_port_refusal() { self.message = Some(m); return; }
         #[cfg(not(test))]
         match Laser::open(&self.port, self.baud) { Ok(l) => self.laser = Some(l), Err(e) => self.message = Some(e) }
     }
@@ -139,6 +140,7 @@ impl App {
                     else if ui.button("Use this port").clicked() { self.port = p.clone(); }
                     ui.label(format!("{p}: {what}"));
                 });
+                if let Some(n) = burnworks_core::pecker::port_note(&what) { ui.weak(n); }
             }
             ui.weak("Most GRBL lasers show up as a CH340 or CP210x USB serial device.");
             ui.separator();
