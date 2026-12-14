@@ -46,13 +46,15 @@ pub enum Firmware {
     Ruida(String),
     /// Galvo lasers on LMC-style USB boards (see galvo.rs): EXPERIMENTAL.
     Galvo(String),
+    /// K40 CO2 lasers with the M2 Nano board over USB (see k40.rs): EXPERIMENTAL.
+    K40(String),
     /// Anything BurnWorks cannot run safely: nothing is sent to it (STOP may not work on it).
     NotSupported(String),
 }
 
 impl Firmware {
     pub fn name(&self) -> String {
-        match self { Firmware::Unknown => "not known yet".into(), Firmware::Grbl(v) => format!("GRBL {v}"), Firmware::GrblHal(v) => format!("grblHAL {v}").trim().into(), Firmware::FluidNc(v) => format!("FluidNC {v}").trim().into(), Firmware::Marlin(v) => format!("Marlin {v} (experimental)"), Firmware::Ruida(v) => format!("Ruida {v} (experimental)"), Firmware::Galvo(v) => format!("Galvo {v} (experimental)"), Firmware::NotSupported(n) => n.clone() }
+        match self { Firmware::Unknown => "not known yet".into(), Firmware::Grbl(v) => format!("GRBL {v}"), Firmware::GrblHal(v) => format!("grblHAL {v}").trim().into(), Firmware::FluidNc(v) => format!("FluidNC {v}").trim().into(), Firmware::Marlin(v) => format!("Marlin {v} (experimental)"), Firmware::Ruida(v) => format!("Ruida {v} (experimental)"), Firmware::Galvo(v) => format!("Galvo {v} (experimental)"), Firmware::K40(v) => format!("K40 {v} (experimental)"), Firmware::NotSupported(n) => n.clone() }
     }
 }
 

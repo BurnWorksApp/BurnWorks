@@ -98,6 +98,12 @@ impl Laser {
         Some(Laser::start_with(Box::new(burnworks_core::pecker::PeckerLink::new(Link::new(sim), model).ok()?), true))
     }
 
+    /// The practice K40 (M2 Nano board): the pretend board, at real speed, with this bed size (mm).
+    pub fn pretend_k40(bed: [f64; 2]) -> Laser {
+        use burnworks_core::k40::{K40Link, K40Sim};
+        Laser::start_with(Box::new(K40Link::practice(K40Sim::realtime(), bed)), true)
+    }
+
     pub fn start<P: Port + Send + 'static>(port: P, pretend: bool) -> Laser { Laser::start_with(Box::new(Link::new(port)), pretend) }
 
     /// Any kind of controller (GRBL over USB, or another one such as a network laser).

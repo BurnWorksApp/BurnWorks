@@ -66,7 +66,8 @@ impl App {
                     Block::Lost => if big(ui, "Disconnect", "Closes the connection so you can Connect again") { press = Some(Press::Reconnect); },
                     Block::Locked => {
                         if Self::homing_on(s) && big(ui, "Home", "Moves the head to its home corner and unlocks the laser ($H). The laser stays off.") { press = Some(Press::Home); }
-                        let unlock = if Self::homing_on(s) { ui.button("Unlock only").on_hover_text("Unlocks without homing ($X). The head's position may be wrong until you Home it.").clicked() }
+                        // A K40 cannot be unlocked without homing (it does not report where its head is).
+            let unlock = if Self::homing_on(s) && !burnworks_core::k40::is_k40(&s.firmware) { ui.button("Unlock only").on_hover_text("Unlocks without homing ($X). The head's position may be wrong until you Home it.").clicked() }
                             else { big(ui, "Unlock", "Clears the alarm so the laser takes commands again ($X)") };
                         if unlock { press = Some(Press::Unlock); }
                     }

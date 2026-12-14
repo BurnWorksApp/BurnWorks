@@ -6,6 +6,7 @@ pub mod controller;
 pub mod galvo;
 pub mod gate;
 pub mod grbl;
+pub mod k40;
 pub mod marlin;
 pub mod pecker;
 pub mod power;

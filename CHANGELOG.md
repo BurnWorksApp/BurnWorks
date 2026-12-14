@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.36.0 (2026-12-14) - beta
+
+Practice K40
+
+- K40 with M2 Nano board (experimental) in the Laser panel: type the bed size, then Practice K40 tries the K40's way of working at real speed (Home first; power set with the machine's knob; any power above 0% means beam on).
+- While a K40 is connected, the Laser panel reminds you the power is set on the machine.
+- A real K40 over USB is not connected yet: its support has not been checked on a real machine.
+- The Laser panel no longer offers "Unlock only" on a K40: it must be homed, because it does not report where its head is.
+
 ## 0.35.0 (2026-12-14) - beta
 
 Handling that works the way laser users expect
