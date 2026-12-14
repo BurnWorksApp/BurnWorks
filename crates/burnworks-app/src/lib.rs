@@ -33,6 +33,7 @@ pub mod files;
 pub mod gcode_import;
 pub mod hpgl;
 pub mod mcp;
+pub mod mcp_stdio;
 pub mod icons;
 pub mod jobsim;
 pub mod jobtime;

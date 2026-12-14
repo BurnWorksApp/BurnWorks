@@ -104,6 +104,17 @@ pub fn seg_in_box(a: Pt, b: Pt, q: [f64; 4]) -> bool {
     true
 }
 
+/// What a press with the Select tool picks up to move. On a shape's line: that shape. Inside a shape: only when
+/// the inside is part of it (a picture, text, a shape on a Fill layer) or it is already selected. Otherwise
+/// nothing, so a drag that starts in the empty middle of an outline (such as a sign's panel round some letters)
+/// draws a selection box instead of moving the outline. A plain click inside an outline still selects it.
+pub fn press_grabs(ed: &Editor, p: Pt, tol: f64) -> Option<usize> {
+    if let Some(i) = ed.hit_line(p, tol) { return Some(i); }
+    let i = ed.hit(p, tol)?;
+    let o = &ed.doc.objs[i];
+    let solid = matches!(o.kind, Kind::Image { .. } | Kind::Text { .. }) || ed.doc.layers.get(o.layer).is_some_and(|l| matches!(l.mode, Mode::Fill | Mode::OffsetFill | Mode::Image));
+    (solid || ed.sel.contains(&i)).then_some(i)
+}
 /// The shapes a dragged box picks. Dragged to the right: only shapes wholly inside the box. Dragged to the left:
 /// every shape any part of which is inside it. Shapes on hidden layers are never picked.
 pub fn box_pick(ed: &Editor, q: [f64; 4], crossing: bool) -> Vec<usize> {

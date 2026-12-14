@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.43.0 (2026-12-14) - beta
+
+AI agents over stdio, and drag a selection box from inside an outline
+
+- Select tool: start a drag in the empty middle of an outline (such as a sign's panel round some letters) to draw a selection box; it no longer grabs the outline. Pressing on an outline's line still moves it, and a plain click inside still selects it.
+- AI agents: an agent can now start BurnWorks.exe --mcp-stdio, so the secret key stays out of the agent's settings. Edit > Settings > AI agents has a Copy the stdio command button, and Help > Connect an AI agent opens that window. Agents still cannot start, frame or fire the laser.
+
 ## 0.42.0 (2026-12-14) - beta
 
 Put the tool buttons in your own order

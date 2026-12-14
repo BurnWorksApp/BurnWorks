@@ -90,7 +90,10 @@ impl App {
                 ui.label(RichText::new("Connect Claude Code").strong());
                 let cmd = format!("claude mcp add --transport http burnworks http://127.0.0.1:{}/mcp --header \"Authorization: Bearer {}\"", p.mcp_port, p.mcp_key);
                 ui.horizontal(|ui| { ui.weak("Run this once in a terminal:"); if ui.button("Copy the command").clicked() { copy = Some(cmd.clone()); } });
-                ui.weak("Other agents: an MCP server over HTTP at the address above, with the header Authorization: Bearer and the secret key. Keep the key private: anyone with it, on this PC, can change your design.");
+                let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "BurnWorks.exe".into());
+                let cmd2 = format!("claude mcp add burnworks -- \"{exe}\" --mcp-stdio");
+                ui.horizontal(|ui| { ui.weak("Or, keeping the key out of the agent's settings:"); if ui.button("Copy the stdio command").clicked() { copy = Some(cmd2.clone()); } });
+                ui.weak("Other agents: an MCP server over HTTP at the address above, with the header Authorization: Bearer and the secret key; or a stdio server: run BurnWorks.exe with --mcp-stdio (BurnWorks must be open with AI agents on). Keep the key private: anyone with it, on this PC, can change your design.");
             });
             ui.separator();
             ui.horizontal(|ui| { ui.label(RichText::new("What agents did").strong()); if ui.small_button("Clear").clicked() { self.agents.log.clear(); } });

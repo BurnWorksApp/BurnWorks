@@ -42,6 +42,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Warp and deform, text on a path, tabs, finger notches
 - Undo history, snapping to the grid and to other shapes
 - Box select by direction: drag right (red box) to pick shapes wholly inside it, drag left (green box) to pick every shape it touches; Shift-click adds, Ctrl-click adds or takes away
+- A box can start inside an outline: drag from the empty middle of a panel round some letters to pick the letters, not the panel
 - Right-click quick menu for the selection: cut, copy, paste, duplicate, delete, group, lock, convert, preview, trace image, show properties and more
 - Up/down arrows beside the position, size and turn boxes for small nudges (Ctrl x10), and the mouse wheel over a number
 
@@ -104,6 +105,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 - Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add and change shapes and text, set layer speed and power, import files and save the project
 - An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
+- Agents that start their servers as programs can run BurnWorks.exe --mcp-stdio, so the secret key stays out of their settings; Help > Connect an AI agent opens the setup
 
 ## Your layout
 

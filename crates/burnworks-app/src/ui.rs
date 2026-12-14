@@ -877,7 +877,9 @@ impl App {
                 ui.weak("BurnWorks is in English.");
             });
             ui.menu_button("Help", |ui| {
-                self.items(ui, &[GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, Tutorials, ImportHelp, CameraHelp], s); ui.separator();
+                self.items(ui, &[GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, Tutorials, ImportHelp, CameraHelp], s);
+                if ui.button("Connect an AI agent...").on_hover_text("Let an AI agent on this PC (such as Claude Code) work on your design. It can never start, frame or fire the laser.").clicked() { self.win_agents = true; ui.close(); }
+                ui.separator();
                 self.items(ui, &[AskQuestion, RequestFeature, ReportProblem, NewestVersion], s); ui.separator();
                 ui.menu_button("Troubleshooting", |ui| {
                     if self.debug_log {
@@ -2868,7 +2870,7 @@ impl App {
                     });
                     match grab {
                         Some(g) => g,
-                        None => match self.ed.hit(p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift || ctrl); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
+                        None => match feel::press_grabs(&self.ed, p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift || ctrl); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
                     }
                 });
             }

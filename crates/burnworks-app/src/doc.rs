@@ -396,7 +396,13 @@ impl Editor {
         for s in &mut self.sel { if *s == i { *s = j } else if *s == j { *s = i } }
         self.changed = true;
         Some(j)
-    }    pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
+    }
+    /// The topmost shown shape whose line passes within `tol` of `p` (inside a shape does not count).
+    pub fn hit_line(&self, p: Pt, tol: f64) -> Option<usize> {
+        let near = |pa: &Path| { let n = pa.pts.len(); (0..if pa.closed { n } else { n.saturating_sub(1) }).map(|i| seg_dist(p, pa.pts[i], pa.pts[(i + 1) % n])).fold(f64::MAX, f64::min) };
+        (0..self.doc.objs.len()).rev().find(|&i| !self.doc.objs[i].opts.hide && self.doc.objs[i].outlines().iter().any(|q| near(q) <= tol))
+    }
+    pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
         let near = |pa: &Path| { let n = pa.pts.len(); (0..if pa.closed { n } else { n.saturating_sub(1) }).map(|i| seg_dist(p, pa.pts[i], pa.pts[(i + 1) % n])).fold(f64::MAX, f64::min) };
         // A hidden picture (Pictures list > Show off) cannot be clicked.
         let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| if o.opts.hide { vec![] } else { o.outlines() }).collect();

@@ -10,6 +10,8 @@ impl log::Log for TraceLog {
 }
 
 fn main() -> eframe::Result {
+    // "--mcp-stdio": no window; pass an AI agent's messages between its stdin/stdout and the running BurnWorks.
+    if std::env::args().any(|a| a == "--mcp-stdio") { std::process::exit(burnworks_app::mcp_stdio::main()); }
     // On this PC (AMD Radeon) the default Vulkan route leaves the window white; DirectX 12 draws correctly and
     // is on every Windows 10 and 11 PC. Set before any thread starts. A WGPU_BACKEND you set yourself still wins.
     if cfg!(windows) && std::env::var_os("WGPU_BACKEND").is_none() { std::env::set_var("WGPU_BACKEND", "dx12"); }
