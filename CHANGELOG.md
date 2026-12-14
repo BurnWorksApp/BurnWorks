@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.42.0 (2026-12-14) - beta
+
+Put the tool buttons in your own order
+
+- Right-click the grip at the top of the tool column (or use the Window menu) and choose Rearrange buttons. The buttons stop working as tools while you drag them into the order you like; press Done when finished.
+- Your order is saved with your settings. Reset button order puts the usual order back.
+
 ## 0.41.0 (2026-12-14) - beta
 
 Trace over pictures: trace box on the design, picture Show and names, measures that stay on pictures

@@ -89,8 +89,8 @@ impl App {
             if let Some(p) = resp.interact_pointer_pos().or_else(|| ui.ctx().pointer_latest_pos()) { self.put_bar(g, nearest_edge(ui.ctx().content_rect(), p)); }
             self.bar_drag = None;
         }
-        let resp = resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(format!("{}: drag to another edge of the window to move this toolbar there. Right-click for a list.", GROUPS[g]));
-        resp.context_menu(|ui| { self.bar_edge_choices(ui, g); });
+        let resp = resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(format!("{}: drag to another edge of the window to move this toolbar there. Right-click for a list{}.", GROUPS[g], if g == 2 { ", and to rearrange its buttons" } else { "" }));
+        resp.context_menu(|ui| { self.bar_edge_choices(ui, g); if g == 2 { ui.separator(); self.tool_column_menu(ui); } });
     }
 
     /// The four edges as choices for group `g` (the grip's right-click menu and Window > Toolbar Positions).
