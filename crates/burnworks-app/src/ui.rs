@@ -1618,7 +1618,8 @@ impl App {
     /// do), at the bottom once connected (with Disconnect).
     fn connection_block(&mut self, ui: &mut egui::Ui, s: &Snap) {
         use Act::*;
-        ui.horizontal(|ui| {
+        // Wraps onto two lines in a narrow panel, so the panel never grows wider than it is (text below wraps to it).
+        ui.horizontal_wrapped(|ui| {
             self.pb(ui, Devices, s);
             let r = egui::ComboBox::from_id_salt("port").selected_text(if self.port.is_empty() { "Choose port" } else { &self.port }).show_ui(ui, |ui| for p in &self.port_list { ui.selectable_value(&mut self.port, p.clone(), p); }).response; self.spot(help::Spot::Port, r.rect.intersect(ui.clip_rect()));
             if ui.button("Refresh").on_hover_text("Look again for lasers plugged in by USB. Plug the laser in and switch it on first.").clicked() { self.port_list = ports(); }

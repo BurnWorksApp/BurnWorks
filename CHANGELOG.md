@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.37.0 (2026-12-14) - beta
+
+Tidier Laser panel and a Magic Wand that sees what you see
+
+- Magic Wand: it now compares the picture as it looks on the design, after Adjust Image's brightness, contrast, gamma and sharpening.
+- Laser panel: the Devices / port / Refresh row wraps onto two lines in a narrow panel, so the text of the LaserPecker and K40 sections no longer runs off the right edge.
+
 ## 0.36.0 (2026-12-14) - beta
 
 Practice K40

@@ -78,12 +78,14 @@ impl App {
         self.picsel.mask = Some(m);
     }
 
-    /// Magic Wand click at bed point `p`.
+    /// Magic Wand click at bed point `p`. It compares the shades as they look on the design, with Adjust Image's
+    /// brightness, contrast, gamma and sharpening applied.
     pub(super) fn wand_at(&mut self, p: Pt, how: Combine) {
         let Some(i) = self.picture_under(p) else { self.message = Some(NO_PICTURE.into()); return };
-        let Kind::Image { w, h, px, .. } = &self.ed.doc.objs[i].kind else { return };
+        let Kind::Image { w, h, px, adj, .. } = &self.ed.doc.objs[i].kind else { return };
         let Some(q) = picsel::to_pixels(&self.ed.doc.objs[i].at, *w, *h, p) else { return };
-        let m = picsel::wand(px, *w, *h, (q.0 as usize, q.1 as usize), self.picsel.tol, self.picsel.contiguous);
+        let seen = if *adj == Adjust::default() { None } else { crate::export_pdf::adjusted(*w, *h, px, adj) };
+        let m = picsel::wand(seen.as_deref().unwrap_or(px), *w, *h, (q.0 as usize, q.1 as usize), self.picsel.tol, self.picsel.contiguous);
         self.picsel_put(i, m, how);
     }
 
