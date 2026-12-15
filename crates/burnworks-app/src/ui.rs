@@ -78,6 +78,9 @@ pub mod units;
 
 
 
+#[cfg(test)]
+#[path = "persist_checks.rs"]
+mod persist_checks;
 
 
 
@@ -338,6 +341,14 @@ pub struct App {
     dock_asked: (usize, usize),
     /// The arrangement as last saved, so it is saved again only when it changes.
     dock_saved: String,
+    /// The window place last saved in window.json.
+    window_saved: Option<crate::window_place::Place>,
+    /// Where the right mouse button went down on the design (for the right-click menu).
+    rpress: Option<Pos2>,
+    /// The panels and toolbars last saved in open.json.
+    open_saved: Option<feel::OpenState>,
+    /// Help > Reset to Default: the confirm screen is open.
+    reset_all_ask: bool,
     /// Layer colours changed by hand, to be remembered for new designs when the mouse is let go (feel.rs).
     layers_to_keep: Vec<usize>,
     /// How many layer colours have been remembered this session.
@@ -445,12 +456,13 @@ impl Default for App {
             start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
-            library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: Some(panels::load_json::<panels::Prefs>("settings.json")).filter(|p| p.valid()).unwrap_or_default(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
+            library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, reset_all_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
+        a.restore_open_state();
         a.tstyle.welded = true;
         a.apply_layer_defaults();
         a.autosave_check();
@@ -517,6 +529,8 @@ impl App {
         self.spots.clear();
         let th = if self.prefs.theme == 1 { egui::Theme::Light } else { egui::Theme::Dark }; if ctx.theme() != th { ctx.set_theme(th); }
         self.hovered = None;
+        self.keep_window_place(&ctx);
+        self.keep_open_state();
         self.dropped_files(&ctx, &snap);
         // A selection can never point at a shape that is gone.
         let n = self.ed.doc.objs.len();
@@ -572,6 +586,7 @@ impl App {
         self.ai_step(&ctx);
         self.ai_setup_window(&ctx);
         self.finish_windows(&ctx);
+        self.reset_all_window(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
         self.layer_window(&ctx);
@@ -890,6 +905,7 @@ impl App {
             });
             ui.menu_button("Help", |ui| {
                 self.items(ui, &[GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, Tutorials, ImportHelp, CameraHelp], s);
+                if ui.button("Reset to Default...").on_hover_text("Put every setting, toolbar, panel and the window back to the usual ones (asks first; designs and libraries are kept)").clicked() { self.reset_all_ask = true; ui.close(); }
                 if ui.button("Connect an AI agent...").on_hover_text("Let an AI agent on this PC (such as Claude Code) work on your design. It can never start, frame or fire the laser.").clicked() { self.win_agents = true; ui.close(); }
                 ui.separator();
                 self.items(ui, &[AskQuestion, RequestFeature, ReportProblem, NewestVersion], s); ui.separator();
@@ -2733,7 +2749,10 @@ impl App {
         let cutting = self.plate_cuts_on_canvas(&pa, &resp, &to, &from, near);
         if !self.pan && !cutting { self.tool_input(ui, &resp, &to, &from); }
         // Right click: the quick menu for what is selected (the selection does not change).
-        if self.tool == Tool::Select { resp.context_menu(|ui| self.canvas_menu(ui, s)); }
+        // The right-click menu opens with any tool, also when the mouse moved a little (or the button was held a
+        // while) during the click; a longer right-button drag still moves the view.
+        let menu = feel::right_click_up(&resp, &mut self.rpress);
+        egui::Popup::menu(&resp).open_memory(if menu { Some(egui::SetOpenCommand::Bool(true)) } else if resp.clicked() { Some(egui::SetOpenCommand::Bool(false)) } else { None }).at_pointer_fixed().show(|ui| self.canvas_menu(ui, s));
         // A shape dragged in from the Art Library lands where it is dropped.
         if let Some(d) = resp.dnd_release_payload::<tray::ArtDrag>() { if let Some(p) = ui.input(|i| i.pointer.interact_pos()) { self.place_art(d.0, from(p)); } }
         let flash = self.flash.filter(|f| f.1.elapsed().as_secs_f32() < 1.6).map(|f| (f.0, (f.1.elapsed().as_millis() / 200) % 2 == 0));

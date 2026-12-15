@@ -114,4 +114,6 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Panels and toolbars you can move to any edge, layout presets, light and dark themes
 - Your own keyboard shortcuts
 - Millimetres or inches
+- **Everything is remembered**: the window's size and place, open panels and toolbars, panel width, button order, layer speed and power and all settings come back as you left them. Help > Reset to Default puts it all back to the usual set-up (it asks first, and keeps your designs and libraries)
+- Right-click the design with any tool for the quick menu: Cut, Copy, Group, Trace Image and more
 

@@ -60,6 +60,9 @@ pub const CHAPTERS: &[Chapter] = &[
 
 pub const TIPS: &[&str] = &[
     "Hover over any button to see what it does. If it is greyed out, the hover says why and what to do.",
+    "Click a layer in Cuts / Layers to select all its shapes. Shift or Ctrl-click another layer to add it, or click it again to take it away.",
+    "Drag a box to the right to select shapes that are wholly inside it; drag to the left to select every shape it touches.",
+    "Right-click the design for Cut, Copy, Group, Trace Image and more. The small arrows next to every number nudge it up or down.",
     "F1 over a button opens the help for it.",
     "Press F9 at any time to stop the laser.",
     "Connect to the PRACTICE laser to try anything safely. Nothing is sent to any hardware.",

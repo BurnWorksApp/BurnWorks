@@ -1,7 +1,34 @@
 #![forbid(unsafe_code)]
 
 /// BurnWorks' own settings folder: AppData\Roaming\BurnWorks (materials, devices, macros, presets, auto-save).
-pub fn data_dir() -> Option<std::path::PathBuf> { std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("BurnWorks")) }
+/// Where settings and layouts are kept: %APPDATA%\BurnWorks, or the folder named by BURNWORKS_DATA_DIR (for trying
+/// things without touching your own settings). Tests use their own folder, set with `test_data::set`.
+pub fn data_dir() -> Option<std::path::PathBuf> {
+    #[cfg(test)]
+    { return test_data::get(); }
+    #[cfg(not(test))]
+    { if let Some(d) = std::env::var_os("BURNWORKS_DATA_DIR").filter(|d| !d.is_empty()) { return Some(d.into()); } std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("BurnWorks")) }
+}
+
+/// Tests: settings are read and written only in a folder the test chose (per thread), never in your own.
+#[cfg(test)]
+pub mod test_data {
+    use std::cell::RefCell;
+    use std::path::PathBuf;
+    thread_local! { static DIR: RefCell<Option<PathBuf>> = const { RefCell::new(None) }; }
+    pub fn set(d: Option<PathBuf>) { DIR.with(|x| *x.borrow_mut() = d); }
+    pub fn get() -> Option<PathBuf> { DIR.with(|x| x.borrow().clone()) }
+    /// A new empty folder for this test, used until the test ends (the guard puts things back).
+    pub fn fresh(name: &str) -> Guard {
+        let d = std::env::temp_dir().join(format!("bw-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        set(Some(d.clone()));
+        Guard(d)
+    }
+    pub struct Guard(pub PathBuf);
+    impl Drop for Guard { fn drop(&mut self) { set(None); let _ = std::fs::remove_dir_all(&self.0); } }
+}
 
 /// The program was called BurnCraft before 0.23.0 and kept its settings in AppData\Roaming\BurnCraftv2. The first
 /// time BurnWorks starts, it copies that folder to its own, so nothing is lost. The old folder is left as it was.
@@ -53,3 +80,25 @@ pub mod toolphoto;
 pub mod tune;
 pub mod ui;
 pub mod webmon;
+
+/// The main window's size, position and maximised state, kept in window.json and used when BurnWorks starts.
+pub mod window_place {
+    use serde::{Deserialize, Serialize};
+    pub const FILE: &str = "window.json";
+    #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+    #[serde(default)]
+    pub struct Place { pub size: [f32; 2], pub pos: Option<[f32; 2]>, pub maximized: bool }
+    impl Place {
+        /// Believable: at least the smallest window, not huge, and not far off any screen.
+        pub fn valid(&self) -> bool {
+            let s = self.size;
+            s.iter().all(|v| v.is_finite()) && (900.0..=16000.0).contains(&s[0]) && (560.0..=16000.0).contains(&s[1])
+                && self.pos.is_none_or(|p| p.iter().all(|v| v.is_finite() && (-8000.0..=16000.0).contains(v)))
+        }
+    }
+    /// The saved place, if there is a believable one.
+    pub fn load() -> Option<Place> {
+        let f = crate::data_dir()?.join(FILE);
+        serde_json::from_slice::<Place>(&std::fs::read(f).ok()?).ok().filter(|p| p.valid())
+    }
+}

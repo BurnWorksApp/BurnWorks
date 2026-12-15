@@ -9,17 +9,19 @@ use super::*;
 /// Holding an arrow repeats after a short wait.
 pub fn arrows(ui: &mut egui::Ui, tip: &str) -> Option<(f64, bool)> {
     let h = ui.spacing().interact_size.y.max(16.0);
-    let (r, resp) = ui.allocate_exact_size(Vec2::new(13.0, h), Sense::click_and_drag());
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(17.0, h.max(20.0)), Sense::click_and_drag());
     let mid = r.center().y;
     let hover = resp.hover_pos();
     let vis = ui.visuals();
+    // A light box behind the pair, so the arrows are easy to see next to the number.
+    ui.painter().rect_filled(r, CornerRadius::same(3), vis.widgets.inactive.weak_bg_fill);
     for up in [true, false] {
         let half = if up { Rect::from_min_max(r.min, Pos2::new(r.right(), mid)) } else { Rect::from_min_max(Pos2::new(r.left(), mid), r.max) };
         let hot = hover.is_some_and(|p| half.contains(p));
         if hot { ui.painter().rect_filled(half.shrink(0.5), CornerRadius::same(2), vis.widgets.hovered.weak_bg_fill); }
         let col = if hot { vis.strong_text_color() } else { vis.text_color() };
         let c = half.center();
-        let (w, t) = (4.0, 2.4);
+        let (w, t) = (5.0, 3.0);
         let pts = if up { vec![c + Vec2::new(-w, t), c + Vec2::new(w, t), c + Vec2::new(0.0, -t)] } else { vec![c + Vec2::new(-w, -t), c + Vec2::new(0.0, t), c + Vec2::new(w, -t)] };
         ui.painter().add(egui::Shape::convex_polygon(pts, col, Stroke::NONE));
     }
@@ -168,6 +170,24 @@ pub const SPEED_STEP_SEC: f64 = 300.0;
 const SIDE_WIDTH_FILE: &str = "side-width.json";
 /// The side panels start this wide until you change it.
 pub const SIDE_WIDTH: f32 = 380.0;
+/// Files that Help > Reset to Default removes (settings.json is written afresh instead).
+pub const RESET_FILES: [&str; 8] = ["layout.json", "toolbars.json", "side-left.json", SIDE_WIDTH_FILE, "aichat.json", crate::window_place::FILE, OPEN_FILE, panels::LAYER_LAST_FILE];
+
+/// Which side panels are open, which toolbars are on, and whether the side is hidden (open.json).
+pub const OPEN_FILE: &str = "open.json";
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct OpenState { pub panels: Vec<bool>, pub bars: Vec<bool>, pub side_hidden: bool }
+
+/// True when the right mouse button is let go near where it went down on `resp` (within 10 points), however
+/// long it was held: that opens the right-click menu.
+pub fn right_click_up(resp: &egui::Response, at: &mut Option<Pos2>) -> bool {
+    let (pressed, released, pos) = resp.ctx.input(|i| (i.pointer.button_pressed(egui::PointerButton::Secondary), i.pointer.button_released(egui::PointerButton::Secondary), i.pointer.interact_pos()));
+    if pressed { *at = if resp.hovered() { pos } else { None }; }
+    if released { if let (Some(a), Some(p)) = (at.take(), pos) { return a.distance(p) <= 10.0; } }
+    false
+}
+
 pub fn load_side_width() -> f32 { panels::load_json::<f32>(SIDE_WIDTH_FILE) }
 /// A saved width is used if it is sensible (a damaged file gives the usual width).
 pub fn side_width_or_default(w: f32) -> f32 { if w.is_finite() && (200.0..=1600.0).contains(&w) { w } else { SIDE_WIDTH } }
@@ -223,9 +243,72 @@ impl App {
         if ui.add_enabled(!self.ed.sel.is_empty(), egui::Button::new("Add To Art Library")).on_hover_text("Open the Art Library to save the selected shapes there").clicked() { self.show_panel(0); ui.close(); }
         ui.separator();
         self.items(ui, &[Preview], s);
-        if self.one_picture().is_some() { self.items(ui, &[TraceImage, AdjustImage, SaveProcessedBitmap], s); }
+        // Trace Image is always here (greyed, saying why, until one picture is selected).
+        self.items(ui, &[TraceImage], s);
+        if self.one_picture().is_some() { self.items(ui, &[AdjustImage, SaveProcessedBitmap], s); }
         ui.separator();
         if ui.button("Show Properties").on_hover_text("Open Shape Properties for the selection").clicked() { self.show_panel(11); ui.close(); }
+    }
+
+    /// Keeps the main window's size, position and maximised state in window.json (read when BurnWorks starts).
+    /// The size kept is the ordinary one, so a maximised window comes back maximised and un-maximises to it.
+    pub(super) fn keep_window_place(&mut self, ctx: &egui::Context) {
+        let (inner, outer, maxed, mini) = ctx.input(|i| { let v = i.viewport(); (v.inner_rect, v.outer_rect, v.maximized.unwrap_or(false), v.minimized.unwrap_or(false)) });
+        if mini || ctx.input(|i| i.pointer.any_down()) { return; }
+        let mut p = self.window_saved.unwrap_or_default();
+        p.maximized = maxed;
+        if maxed && p.size[0] < 900.0 { p.size = [1280.0, 800.0]; }
+        if !maxed { if let Some(r) = inner { p.size = [r.width().round(), r.height().round()]; } if let Some(o) = outer { p.pos = Some([o.min.x.round(), o.min.y.round()]); } }
+        if self.window_saved != Some(p) && p.valid() { panels::save_json(crate::window_place::FILE, &p); self.window_saved = Some(p); }
+    }
+
+    /// Keeps which panels and toolbars are open in open.json, whenever that changes.
+    pub(super) fn keep_open_state(&mut self) {
+        let now = OpenState { panels: self.panels.to_vec(), bars: self.bars.to_vec(), side_hidden: self.side_hidden };
+        if self.open_saved.as_ref() != Some(&now) { panels::save_json(OPEN_FILE, &now); self.open_saved = Some(now); }
+    }
+    /// At start: the panels and toolbars that were open last time (a file from another version with a different
+    /// number of them is not used).
+    pub(super) fn restore_open_state(&mut self) {
+        let Some(o) = panels::load_json::<Option<OpenState>>(OPEN_FILE) else { return };
+        if o.panels.len() == self.panels.len() && o.bars.len() == self.bars.len() {
+            self.panels.copy_from_slice(&o.panels); self.bars.copy_from_slice(&o.bars); self.side_hidden = o.side_hidden;
+            self.open_saved = Some(o);
+        }
+    }
+
+    /// Help > Reset to Default: every setting and the whole window arrangement go back to the usual ones. Your
+    /// designs, libraries, macros, devices, saved positions and AI set-up are kept.
+    pub(super) fn reset_all(&mut self, ctx: &egui::Context) {
+        let old = std::mem::take(&mut self.prefs);
+        self.prefs = panels::Prefs { ai: old.ai, default_device: old.default_device, mcp_key: old.mcp_key, welcomed: true, ..Default::default() };
+        self.apply_prefs();
+        panels::save_json("settings.json", &self.prefs);
+        if let Some(d) = crate::data_dir() { for f in RESET_FILES { let _ = std::fs::remove_file(d.join(f)); } }
+        self.dock = None; self.dock_saved.clear(); self.reset_bars(); self.bars = BARS_ON; self.panels = PANELS_ON; self.side_hidden = false; self.tab_up = P_CUTS; self.tab_down = P_LASER;
+        self.bar_at = super::bars::load(); self.side_left = false; self.side_width = SIDE_WIDTH;
+        self.ai.place = Default::default();
+        self.window_saved = None; self.open_saved = None;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(1280.0, 800.0)));
+        self.message = Some("BurnWorks is back to its usual settings. Your designs, libraries, macros and devices are as they were.".into());
+    }
+
+    /// The confirm screen for Help > Reset to Default.
+    pub(super) fn reset_all_window(&mut self, ctx: &egui::Context) {
+        if !self.reset_all_ask { return; }
+        let (mut yes, mut no) = (false, false);
+        egui::Modal::new(egui::Id::unique("reset all")).show(ctx, |ui| {
+            ui.set_max_width(460.0);
+            ui.heading("Reset BurnWorks to its usual settings?");
+            ui.label("This puts back:");
+            for l in ["every setting in Settings", "the window's size and place", "toolbars, button order and side panels (where they sit, which are open, the width)", "the AI chat bar's place", "layer settings as you last set them (new designs start with the usual ones, or your Make Default ones)"] { ui.label(format!("  \u{2022} {l}")); }
+            ui.label("It keeps your designs, the Art and Material Libraries, macros, devices, saved positions, Make Default layer settings and the AI set-up.");
+            ui.colored_label(ui.visuals().warn_fg_color, "This cannot be undone.");
+            ui.horizontal(|ui| { yes = ui.button("Reset to Default").clicked(); no = ui.button("Cancel").clicked(); });
+        });
+        if no || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.reset_all_ask = false; }
+        if yes { self.reset_all_ask = false; self.reset_all(ctx); }
     }
 
     /// The right-click menu on a row of Cuts / Layers.

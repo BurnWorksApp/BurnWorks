@@ -16,7 +16,11 @@ fn main() -> eframe::Result {
     // is on every Windows 10 and 11 PC. Set before any thread starts. A WGPU_BACKEND you set yourself still wins.
     if cfg!(windows) && std::env::var_os("WGPU_BACKEND").is_none() { std::env::set_var("WGPU_BACKEND", "dx12"); }
     if let Some(p) = std::env::var_os("BURNWORKS_TRACE") { if log::set_boxed_logger(Box::new(TraceLog(p.into()))).is_ok() { log::set_max_level(log::LevelFilter::Info); } }
-    let o = eframe::NativeOptions { viewport: eframe::egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]).with_min_inner_size([900.0, 560.0]).with_title(concat!("BurnWorks ", env!("CARGO_PKG_VERSION"))).with_icon(std::sync::Arc::new(eframe::egui::IconData { rgba: burnworks_app::logo::rgba(64, false), width: 64, height: 64 })), ..Default::default() };
+    // The window comes back where and how big it was last time (window.json), or 1280 x 800.
+    let place = burnworks_app::window_place::load();
+    let mut vb = eframe::egui::ViewportBuilder::default().with_inner_size(place.map_or([1280.0, 800.0], |p| p.size));
+    if let Some(p) = place { if let Some(xy) = p.pos { vb = vb.with_position(xy); } if p.maximized { vb = vb.with_maximized(true); } }
+    let o = eframe::NativeOptions { viewport: vb.with_min_inner_size([900.0, 560.0]).with_title(concat!("BurnWorks ", env!("CARGO_PKG_VERSION"))).with_icon(std::sync::Arc::new(eframe::egui::IconData { rgba: burnworks_app::logo::rgba(64, false), width: 64, height: 64 })), ..Default::default() };
     // Settings from when the program was called BurnCraft are copied over first, before anything reads or saves them.
     let moved = burnworks_app::bring_over_old_settings().err();
     eframe::run_native("BurnWorks", o, Box::new(|cc| {

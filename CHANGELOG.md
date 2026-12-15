@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.45.0 (2026-12-14) - beta
+
+Everything is remembered, Reset to Default, right-click with any tool
+
+- Every change is kept when BurnWorks closes and opens again: the window's size, place and maximised state, which side panels and toolbars are open, the side panel width, button order, the AI chat bar's place, layer speed and power, and all settings.
+- One setting that is out of range no longer throws away all your settings at start; only that one goes back to the usual value.
+- Help > Reset to Default puts every setting, toolbar, panel and the window back to the usual ones, after a confirm screen. Designs, libraries, macros, devices and the AI set-up are kept.
+- The right-click menu on the design now opens with any tool, and also when the mouse moves a little during the click. Trace Image is always in it.
+- The up and down arrows next to numbers are bigger and easier to see. New start-up tips: clicking a layer selects its shapes, drag right or left to select, right-click for the quick menu.
+
 ## 0.44.0 (2026-12-14) - beta
 
 AI chat bar, and galvo lasers (experimental)

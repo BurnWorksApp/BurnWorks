@@ -98,6 +98,21 @@ impl Default for Prefs {
     }
 }
 impl Prefs {
+    /// The saved settings. One value that is out of range (or from another version) no longer throws them all
+    /// away: each saved setting is kept if the settings are still sensible with it, and only a bad one goes back
+    /// to the usual value.
+    pub fn load() -> Prefs { Prefs::repaired(load_json::<Option<serde_json::Value>>("settings.json")) }
+    pub fn repaired(saved: Option<serde_json::Value>) -> Prefs {
+        let Some(serde_json::Value::Object(saved)) = saved else { return Prefs::default() };
+        if let Ok(p) = serde_json::from_value::<Prefs>(serde_json::Value::Object(saved.clone())) { if p.valid() { return p; } }
+        let mut good = serde_json::to_value(Prefs::default()).unwrap_or_default();
+        for (k, v) in saved {
+            let mut next = good.clone();
+            if let Some(o) = next.as_object_mut() { if !o.contains_key(&k) { continue; } o.insert(k, v); }
+            if serde_json::from_value::<Prefs>(next.clone()).is_ok_and(|p| p.valid()) { good = next; }
+        }
+        serde_json::from_value(good).unwrap_or_default()
+    }
     pub fn valid(&self) -> bool {
         if !self.ai.valid() { return false; }
         if !self.galvo.finite() { return false; }
@@ -125,12 +140,12 @@ impl VarText {
 
 fn data_file(name: &str) -> Option<PathBuf> { crate::data_dir().map(|d| d.join(name)) }
 pub fn load_json<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
-    if cfg!(test) { return T::default(); }
+    if cfg!(test) && crate::data_dir().is_none() { return T::default(); }
     // A file saved by Notepad can start with a byte-order mark; it is skipped rather than losing the settings.
     data_file(name).and_then(|f| std::fs::read(f).ok()).and_then(|d| serde_json::from_slice(d.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&d)).ok()).unwrap_or_default()
 }
 pub fn save_json<T: Serialize>(name: &str, v: &T) {
-    if cfg!(test) { return; }
+    if cfg!(test) && crate::data_dir().is_none() { return; }
     if let (Some(f), Ok(d)) = (data_file(name), serde_json::to_vec_pretty(v)) { let _ = std::fs::create_dir_all(f.parent().unwrap()); let _ = files::write(&f, &d); }
 }
 
