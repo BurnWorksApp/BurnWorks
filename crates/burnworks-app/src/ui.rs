@@ -142,7 +142,8 @@ pub enum Tool { Select, Pen, Rect, Ellipse, Circle, Polygon, Star, DualStar, Tex
 
 #[derive(Clone, Copy)]
 /// Turn: the middle, the angle where the drag began, and how far the shapes have been turned so far.
-enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64, f64), Shear(bool, Pt, Pt) }
+/// Bend(text, its bend when the drag started, the mouse height then in mm).
+enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64, f64), Shear(bool, Pt, Pt), Bend(usize, f64, f64) }
 
 pub struct App {
     pub ed: Editor,
@@ -867,7 +868,7 @@ impl App {
                 self.items(ui, &[ImportCheckup], s);
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerPack], s));
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
-                self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
+                self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch], s);
             });
@@ -2299,6 +2300,7 @@ impl App {
         ui.label("Height"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.height).range(0.1..=2000.0).speed(0.1).len_unit());
         ui.label("HSpace"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.hspace).range(-100.0..=100.0).speed(0.05));
         ui.label("VSpace"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.vspace).range(-100.0..=100.0).speed(0.05));
+        ui.label("Bend").on_hover_text(tips::about(Act::BendText)); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.bend).range(-360.0..=360.0).speed(1.0).suffix("°")).on_hover_text("Degrees of a circle the text curves around: 0 straight, more than 0 up like a rainbow, less than 0 down like a smile. Or drag the blue dot in the middle of the selected text.");
         ui.label("Align X"); egui::ComboBox::from_id_salt("ax").selected_text(["Left", "Middle", "Right"][st.align_x as usize]).width(64.0).show_ui(ui, |ui| for (i, n) in ["Left", "Middle", "Right"].iter().enumerate() { ui.selectable_value(&mut st.align_x, i as u8, *n); });
         ui.label("Align Y"); egui::ComboBox::from_id_salt("ay").selected_text(["Top", "Middle", "Bottom"][st.align_y as usize]).width(64.0).show_ui(ui, |ui| for (i, n) in ["Top", "Middle", "Bottom"].iter().enumerate() { ui.selectable_value(&mut st.align_y, i as u8, *n); });
         egui::ComboBox::from_id_salt("tmode").selected_text("Normal").width(64.0).show_ui(ui, |ui| { let _ = ui.selectable_label(true, "Normal"); ui.weak("To follow a line, use Tools > Apply Path to Text"); });
@@ -2309,8 +2311,10 @@ impl App {
             if texts.is_empty() { self.tstyle = st; }
             else {
                 if !self.text_kept { self.ed.keep(); self.text_kept = true; }
-                for &i in &texts { if let Kind::Text { style } = &mut self.ed.doc.objs[i].kind { let t = style.text.clone(); *style = st.clone(); style.text = t; } }
-                let t = self.tstyle.text.clone(); self.tstyle = st; self.tstyle.text = t;
+                // Each text keeps its own bend unless Bend itself was changed; new text stays as it was set up.
+                let same_bend = st.bend == before.bend;
+                for &i in &texts { if let Kind::Text { style } = &mut self.ed.doc.objs[i].kind { let (t, b) = (style.text.clone(), style.bend); *style = st.clone(); style.text = t; if same_bend { style.bend = b; } } }
+                let (t, b) = (self.tstyle.text.clone(), self.tstyle.bend); self.tstyle = st; self.tstyle.text = t; self.tstyle.bend = b;
             }
         }
         if !ui.ctx().input(|i| i.pointer.any_down()) && !ui.ctx().egui_wants_keyboard_input() { self.text_kept = false; }
@@ -2874,6 +2878,7 @@ impl App {
                 let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
                 pa.circle_filled(t, 6.0, Color32::from_rgb(255, 150, 60));
             }
+            if let Some((_, c)) = self.bend_dot() { pa.circle_filled(to(c), 6.0, Color32::from_rgb(60, 140, 255)); pa.circle_stroke(to(c), 6.0, Stroke::new(1.5, Color32::WHITE)); }
         }
         if let (Some(_), Some((_, _, _, paths))) = (self.trace_win, &self.trace_prev) {
             let st = Stroke::new(1.5, Color32::from_rgb(90, 200, 255));
@@ -2984,6 +2989,12 @@ impl App {
             return;
         }
         if self.tool == Tool::Select && resp.double_clicked() {
+            // A double-click on the blue Bend dot makes the text straight again.
+            if let Some((i, _)) = self.bend_dot().filter(|d| (to(d.1) - to(self.mouse)).length() < 10.0) {
+                self.ed.keep();
+                if let Some(Kind::Text { style }) = self.ed.doc.objs.get_mut(i).map(|o| &mut o.kind) { style.bend = 0.0; }
+                return;
+            }
             if let Some(i) = self.ed.hit(self.mouse, (6.0 / self.zoom) as f64).filter(|&i| matches!(self.ed.doc.objs[i].kind, Kind::Text { .. })) { self.text_win = Some(i); }
         }
         if self.tool == Tool::Pen {
@@ -2999,12 +3010,13 @@ impl App {
                 let p = from(p0);
                 self.kept = false;
                 self.drag = Some(if self.tool != Tool::Select { Drag::Draw(self.snap_pt(p)) } else {
-                    let grab = self.ed.bounds().and_then(|b| {
+                    let dot = self.bend_dot().filter(|d| (to(d.1) - p0).length() < 10.0);
+                    let grab = if let Some((i, _)) = dot { let b0 = match &self.ed.doc.objs[i].kind { Kind::Text { style } => style.bend, _ => 0.0 }; Some(Drag::Bend(i, b0, p.1)) } else { self.ed.bounds().and_then(|b| {
                         let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
                         if self.allow[2] && (t - p0).length() < 10.0 { let c = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0); return Some(Drag::Turn(c, (p.1 - c.1).atan2(p.0 - c.0), 0.0)); }
                         if !self.allow[1] { return None; }
                         handles(b).iter().position(|h| (to(*h) - p0).length() < 9.0).map(|i| if self.shear && i % 2 == 1 { let h = handles(b)[i]; Drag::Shear(i == 1 || i == 5, (b[0] + b[2] - h.0, b[1] + b[3] - h.1), p) } else { Drag::Size(i, b) })
-                    });
+                    }) };
                     match grab {
                         Some(g) => g,
                         None => match feel::press_grabs(&self.ed, p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift || ctrl); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
@@ -3038,6 +3050,12 @@ impl App {
                     if d.abs() > 1e-9 { self.ed.transform(&about(c, [d.cos(), d.sin(), -d.sin(), d.cos(), 0.0, 0.0])); }
                     self.drag = Some(Drag::Turn(c, a0, want));
                 }
+                Some(Drag::Bend(i, b0, y0)) => {
+                    // Up bends like a rainbow, down like a smile: about one degree for each 1.3 pixels moved.
+                    keep(&mut self.kept, &mut self.ed);
+                    let want = feel::bend_for(b0, (m.1 - y0) * self.zoom as f64);
+                    if let Some(Kind::Text { style }) = self.ed.doc.objs.get_mut(i).map(|o| &mut o.kind) { style.bend = want; }
+                }
                 Some(Drag::Size(i, b)) => {
                     keep(&mut self.kept, &mut self.ed);
                     let h = handles(b)[i];
@@ -3069,7 +3087,8 @@ impl App {
                 _ => {}
             }
             self.kept = false;
-        } else if self.tool == Tool::Select && resp.clicked() {
+        } else if self.tool == Tool::Select && resp.clicked() && !self.bend_dot().is_some_and(|d| (to(d.1) - to(self.mouse)).length() < 10.0) {
+            // (A click on the blue Bend dot keeps the selection: it is half of the double-click that straightens.)
             match self.ed.hit(self.mouse, (6.0 / self.zoom) as f64) {
                 Some(i) => if ctrl { self.ed.select(i, true) } else if shift { if !self.ed.sel.contains(&i) { self.ed.select(i, true) } } else { self.ed.select(i, false) },
                 None => if !shift && !ctrl { self.ed.sel.clear() },

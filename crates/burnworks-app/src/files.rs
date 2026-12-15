@@ -46,7 +46,7 @@ struct FileAdjust { brightness: f64, contrast: f64, gamma: f64, sharpen_radius: 
 #[derive(Serialize, Deserialize)]
 enum FileGaps { None, Dashes { burn: f64, skip: f64 }, Tabs { count: usize, size: f64 }, TabsEvery { spacing: f64, size: f64 } }
 #[derive(Serialize, Deserialize)]
-enum FileKind { Rect { w: f64, h: f64, r: f64 }, Ellipse { rx: f64, ry: f64 }, Polygon { n: u32, r: f64 }, Star { n: u32, r: f64, inner: f64 }, Path { pts: Vec<Pt>, closed: bool }, Multi { paths: Vec<(Vec<Pt>, bool)> }, Picture { w: usize, h: usize, png: String, #[serde(default)] adjust: Option<FileAdjust>, #[serde(default, skip_serializing_if = "Option::is_none")] color_png: Option<String> }, Text { text: String, font: String, height: f64, bold: bool, italic: bool, upper: bool, welded: bool, #[serde(default)] distort: bool, hspace: f64, vspace: f64, align_x: u8, align_y: u8 }, Sketch { sketch: crate::sketch::Sketch } }
+enum FileKind { Rect { w: f64, h: f64, r: f64 }, Ellipse { rx: f64, ry: f64 }, Polygon { n: u32, r: f64 }, Star { n: u32, r: f64, inner: f64 }, Path { pts: Vec<Pt>, closed: bool }, Multi { paths: Vec<(Vec<Pt>, bool)> }, Picture { w: usize, h: usize, png: String, #[serde(default)] adjust: Option<FileAdjust>, #[serde(default, skip_serializing_if = "Option::is_none")] color_png: Option<String> }, Text { text: String, font: String, height: f64, bold: bool, italic: bool, upper: bool, welded: bool, #[serde(default)] distort: bool, hspace: f64, vspace: f64, align_x: u8, align_y: u8, #[serde(default)] bend: f64 }, Sketch { sketch: crate::sketch::Sketch } }
 #[derive(Serialize, Deserialize)]
 struct FileObj { kind: FileKind, at: [f64; 6], layer: usize, group: Option<u32>, locked: bool, #[serde(default)] priority: i32, #[serde(default = "full")] power_scale: f64, #[serde(default, skip_serializing_if = "is_zero")] see_through: f64, #[serde(default, skip_serializing_if = "String::is_empty")] name: String, #[serde(default, skip_serializing_if = "is_false")] hide: bool, #[serde(default, skip_serializing_if = "Vec::is_empty")] measures: Vec<[f64; 4]> }
 fn full() -> f64 { 100.0 }
@@ -121,7 +121,7 @@ fn file_obj(o: &Obj) -> Result<FileObj, String> {
             Kind::Path { pts, closed } => FileKind::Path { pts: pts.clone(), closed: *closed },
             Kind::Multi { paths } => FileKind::Multi { paths: paths.clone() },
             Kind::Sketch { sk } => FileKind::Sketch { sketch: (**sk).clone() },
-            Kind::Text { style: s } => FileKind::Text { text: s.text.clone(), font: s.font.clone(), height: s.height, bold: s.bold, italic: s.italic, upper: s.upper, welded: s.welded, distort: s.distort, hspace: s.hspace, vspace: s.vspace, align_x: s.align_x, align_y: s.align_y },
+            Kind::Text { style: s } => FileKind::Text { text: s.text.clone(), font: s.font.clone(), height: s.height, bold: s.bold, italic: s.italic, upper: s.upper, welded: s.welded, distort: s.distort, hspace: s.hspace, vspace: s.vspace, align_x: s.align_x, align_y: s.align_y, bend: s.bend },
             Kind::Image { w, h, px, adj, rgb } => {
                 let mut v = std::io::Cursor::new(vec![]);
                 image::write_buffer_with_format(&mut v, px, *w as u32, *h as u32, image::ExtendedColorType::L8, image::ImageFormat::Png).map_err(|e| e.to_string())?;
@@ -143,8 +143,8 @@ fn read_obj(o: FileObj) -> Result<Obj, String> {
             FileKind::Path { pts, closed } => Kind::Path { pts, closed },
             FileKind::Multi { paths } => Kind::Multi { paths },
             FileKind::Sketch { sketch } => { sketch.check()?; Kind::Sketch { sk: Box::new(sketch) } }
-            FileKind::Text { text, font, height, bold, italic, upper, welded, distort, hspace, vspace, align_x, align_y } => {
-                let style = crate::text::TextStyle { text, font, height, bold, italic, upper, welded, distort, hspace, vspace, align_x, align_y };
+            FileKind::Text { text, font, height, bold, italic, upper, welded, distort, hspace, vspace, align_x, align_y, bend } => {
+                let style = crate::text::TextStyle { text, font, height, bold, italic, upper, welded, distort, hspace, vspace, align_x, align_y, bend };
                 if !style.valid() { return Err("A piece of text in this project is damaged.\n\nHow to fix it: open the backup copy (.bak) saved next to the file, or an auto-saved copy.".into()); }
                 Kind::Text { style }
             }

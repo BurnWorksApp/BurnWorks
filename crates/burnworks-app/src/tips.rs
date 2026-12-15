@@ -100,6 +100,7 @@ pub fn about(a: Act) -> &'static str {
         PositionLaser => "Click on the design to move the laser head there (laser off).",
         Measure => "Drag to measure a distance and angle.",
         ToolKnife => "Drag a straight line across closed shapes to cut them in two. With shapes selected, only those are cut.",
+        BendText => "Curves text around a circle. Select a piece of text: a blue dot shows in its middle. Drag the dot up to bend the text like a rainbow, down to bend it like a smile; double-click the dot to make it straight again. Or type the angle in Bend on the Text Options toolbar. With Distort ticked the letters curve too; without, each letter keeps its shape. The text stays text: you can still change the words and font.",
         ToolEraser => "Drag over shapes or lines to rub part of them away: lines are split where you erase. The eraser's Width slider shows in the Numbers bar (the row of boxes just above the design, where XPos and YPos are) while the Eraser is picked. With shapes selected, only those are erased.",
         ToolFreehand => "Drag to draw a line freehand; it is smoothed when you let go. End near where you started to make a closed shape.",
         ToolWand => "Click a picture to select the part of it in a similar shade. Set Tolerance (0 to 100) and Contiguous in the Numbers bar (the row above the design). Shift-click adds, Alt-click takes away, Esc clears.",
@@ -193,6 +194,7 @@ impl App {
             | AlignVCenter | MoveHTogether | MoveVTogether | SameWidth | SameHeight => format!("Select at least two shapes (you have {n}). Shift-click to add shapes to the selection."),
             SaveBackgroundCapture => "No camera picture yet. Start a camera or import a camera picture first.".into(),
             PcFirst | PcSecond => "Connect the laser first, so its position can be recorded.".into(),
+            BendText => "Select a piece of text first (click it with the Select tool). Text turned into a path can no longer be bent this way.".into(),
             _ if n == 0 => "Select one or more shapes first.".into(),
             _ => "Not available right now.".into(),
         }

@@ -17,7 +17,7 @@ pub enum Act {
     // Tools
     ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar,
     EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
-    CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
+    CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
     // Picture selection (picsel_ui.rs)
     ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
     // Sketch
@@ -75,7 +75,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         PositionLaser => ("Position Laser", "Alt+L", 0), Measure => ("Measure", "Alt+M", 0), ToolKnife => ("Knife", "", 0), ToolEraser => ("Eraser", "", 0), ToolFreehand => ("Freehand", "", 0), Barcode => ("Create Bar Code", "", 0), Offset => ("Offset Shapes", "Alt+O", 0),
         Weld => ("Weld Shapes", "Ctrl+W", 0), Union => ("Boolean Union", "Alt++", 0), Subtract => ("Boolean Subtract", "Alt+-", 0), Intersect => ("Boolean Intersection", "Alt+*", 0),
         BoolAssistant => ("Boolean Assistant", "Ctrl+B", 0), CutShapes => ("Cut Shapes", "Alt+Shift+C", 0), AdjustImage => ("Adjust Image", "Alt+I", 0), TraceImage => ("Trace Image", "Alt+T", 0),
-        MultiTrace => ("Multi-File Trace Image...", "", 0), PathToText => ("Apply Path to Text", "", 0), MaskImage => ("Apply Mask to Image", "", 0), CropImage => ("Crop Image", "", 0),
+        MultiTrace => ("Multi-File Trace Image...", "", 0), PathToText => ("Apply Path to Text", "", 0), BendText => ("Bend Text", "", 0), MaskImage => ("Apply Mask to Image", "", 0), CropImage => ("Crop Image", "", 0),
         ResizeSlots => ("Resize Slots in Selection", "", 0), Warp => ("Warp Selection (4 points)", "", 0), Deform => ("Deform Selection (16 points)", "", 0), TangentCircle => ("Generate Tangent Circle", "", 0),
         ToolSpline => ("Fit-Point Spline", "", 0), ToolArc3 => ("3-Point Arc", "", 0), ToolSketchLine => ("Sketch Lines", "", 0), EditSketch => ("Edit Sketch", "", 0),
         ToSketch => ("Convert to Sketch", "", 0), SketchParams => ("Sketch Parameters...", "", 0), SketchJoin => ("Join Points", "", 0), SketchUnsnap => ("Un-snap Point", "", 0), ImportCheckup => ("Import Check-up...", "", 0), SketchFillet => ("Round Corner", "", 0), SketchChamfer => ("Cut Corner", "", 0), SketchTrim => ("Trim (Sketch)", "", 0), SketchExtend => ("Extend (Sketch)", "", 0), SketchMirror => ("Mirror (Sketch)", "", 0), SketchHelper => ("Construction Line", "", 0),
@@ -252,6 +252,7 @@ impl App {
             ClosePath => self.ed.sel.iter().any(|&i| is_open(&self.ed.doc.objs[i])),
             Weld | CutShapes | CopyAlongPath | PathToText | MaskImage | CropImage => n > 1,
             TangentCircle => n == 3,
+            BendText => self.ed.sel.iter().any(|&i| matches!(self.ed.doc.objs[i].kind, Kind::Text { .. }) && !self.ed.doc.objs[i].locked),
             ToSketch => self.ed.sel.iter().any(|&i| !matches!(self.ed.doc.objs[i].kind, Kind::Image { .. } | Kind::Sketch { .. })),
             EditSketch | SketchParams => self.sketch_pick().is_some(),
             SketchJoin => self.sk_can_join(),
@@ -428,6 +429,7 @@ impl App {
                 None => self.message = Some("Select exactly three circles. They must be true circles (the same width and height).\n\nHow to fix it: draw circles with the Ellipse tool holding Ctrl, or set width and height equal in the toolbar.".into()),
             },
             Warp => { self.bend = None; self.pick(Tool::Warp, None); }
+            BendText => self.bend_text_start(),
             Deform => { self.bend = None; self.pick(Tool::Deform, None); }
             OutlinePhoto => { self.tray.win = true; if !self.tray.seen.iter().any(|s| s == "marks") { self.tray.tut = Some((0, 0)); } }
             FingerNotch => { self.pick(Tool::Notch, None); if !self.tray.seen.iter().any(|s| s == "notch") { self.tray.tut = Some((5, 0)); } }
@@ -533,7 +535,7 @@ pub const ALL_ACTS: &[Act] = {
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
-      CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
+      CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
       ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
       MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,

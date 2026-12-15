@@ -41,6 +41,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a path, tabs, finger notches
+- **Bend Text**: drag the blue dot in a selected text up (rainbow) or down (smile) to curve it around a circle, or type the angle in Bend; double-click the dot to straighten. Distort decides whether the letters curve too; the text stays editable
 - Undo history, snapping to the grid and to other shapes
 - Box select by direction: drag right (red box) to pick shapes wholly inside it, drag left (green box) to pick every shape it touches; Shift-click adds, Ctrl-click adds or takes away
 - A box can start inside an outline: drag from the empty middle of a panel round some letters to pick the letters, not the panel

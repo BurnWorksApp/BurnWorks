@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.51.0 (2026-12-15) - beta
+
+Bend Text: curve text around a circle
+
+- Bend Text: select a piece of text and drag the blue dot in its middle up to bend it like a rainbow, or down to bend it like a smile. Double-click the dot to make it straight again. Or type the angle in Bend on the Text Options toolbar, or use Tools > Bend Text.
+- With Distort ticked the letters curve with the circle; without it each letter keeps its shape. Bent text stays text: you can still change the words, font and size, and the bend is saved with the project.
+- Search: typing be suggests bend first, and bend finds Bend Text first.
+
 ## 0.50.0 (2026-12-15) - beta
 
 Number boxes fixed: a double-click types into the box you clicked

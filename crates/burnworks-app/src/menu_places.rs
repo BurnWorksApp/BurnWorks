@@ -115,6 +115,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (TraceImage, "Tools"),
     (MultiTrace, "Tools"),
     (PathToText, "Tools"),
+    (BendText, "Tools"),
     (MaskImage, "Tools"),
     (CropImage, "Tools"),
     (ResizeSlots, "Tools"),

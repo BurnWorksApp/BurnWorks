@@ -295,6 +295,9 @@ pub(crate) fn num(ui: &mut egui::Ui, dv: egui::DragValue<'_>) -> egui::Response 
 }/// `num`, greyed out when `on` is false.
 pub(crate) fn num_on(ui: &mut egui::Ui, on: bool, dv: egui::DragValue<'_>) -> egui::Response { if on { num(ui, dv) } else { ui.add_enabled(false, dv) } }
 /// The best n, best first, with their scores.
+/// Bend Text: the bend after the mouse moved `up_px` pixels up (down is less than 0) from where the drag started at
+/// `from` degrees. About 1.3 pixels a degree, in whole degrees, never past a full circle.
+pub fn bend_for(from: f64, up_px: f64) -> f64 { (from + up_px * 0.75).round().clamp(-360.0, 360.0) }
 pub fn top<T>(it: impl Iterator<Item = (u32, T)>, n: usize) -> Vec<(u32, T)> {
     let mut v: Vec<(u32, T)> = it.collect();
     v.sort_by(|a, b| b.0.cmp(&a.0));
@@ -326,12 +329,14 @@ pub fn search_words() -> &'static [String] {
 }
 
 /// Words that finish the one being typed (the last word), shortest first: "rot" gives rotate, rotary...
+/// Words offered first when they fit what is typed (the owner asked for "be" to start with Bend).
+const FIRST_WORDS: &[&str] = &["bend"];
 pub fn completions(q: &str) -> Vec<String> {
     if q.ends_with(' ') { return vec![]; }
     let Some(last) = q.split_whitespace().last().map(|w| w.to_lowercase()) else { return vec![] };
     if last.len() < 2 { return vec![]; }
     let mut v: Vec<&String> = search_words().iter().filter(|w| w.starts_with(&last) && **w != last).collect();
-    v.sort_by_key(|w| (w.len(), w.to_string()));
+    v.sort_by_key(|w| (!FIRST_WORDS.contains(&w.as_str()), w.len(), w.to_string()));
     v.into_iter().take(6).cloned().collect()
 }
 
@@ -558,6 +563,23 @@ impl App {
         if !self.windows_picture() { self.message = Some("There is nothing to paste.\n\nHow to fix it: copy shapes in BurnWorks, or copy a picture (a screenshot, Snagit, Paint) and press Ctrl+V.".into()); }
     }
 
+    /// Bend Text: the blue dot in the middle of the one selected piece of text (not locked): the text and where.
+    pub(super) fn bend_dot(&self) -> Option<(usize, Pt)> {
+        let [i] = self.ed.sel[..] else { return None };
+        let o = self.ed.doc.objs.get(i)?;
+        if !matches!(o.kind, Kind::Text { .. }) || o.locked || self.tool != Tool::Select { return None; }
+        let b = o.bounds();
+        Some((i, ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)))
+    }
+    /// Tools > Bend Text: straight text gets a first bend (90 degrees, like a rainbow) and the note says how to change it.
+    pub(super) fn bend_text_start(&mut self) {
+        let texts: Vec<usize> = self.ed.sel.iter().copied().filter(|&i| matches!(self.ed.doc.objs[i].kind, Kind::Text { .. }) && !self.ed.doc.objs[i].locked).collect();
+        if texts.is_empty() { self.message = Some("Select a piece of text first (click it with the Select tool).".into()); return; }
+        self.tool = Tool::Select;
+        self.ed.keep();
+        for i in texts { if let Kind::Text { style } = &mut self.ed.doc.objs[i].kind { if style.bend == 0.0 { style.bend = 90.0; } } }
+        self.message = Some("Text bent. Drag the blue dot in the middle of the text up or down to bend it more or less, or type the angle in Bend on the Text Options toolbar. Double-click the dot to make it straight again.".into());
+    }
     /// Ctrl+F: find any command, panel or setting by a word in its name or description.
     pub(super) fn find_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.find.open { return; }
