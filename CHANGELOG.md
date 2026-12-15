@@ -14,6 +14,21 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.47.0 (2026-12-15) - beta
+
+Release notes in the app, and a Search box beside Help
+
+- **Release notes:** the first time a new version opens, its release notes show in a window that scrolls, with every version listed, the newest at the top. Help > Release Notes shows them again any time.
+- **Search box** at the right of the menus, just after Help. Click it or press **Ctrl+F**, type a word, and the results drop down below it in three groups:
+  - **Settings**: a click opens Settings showing just that setting.
+  - **Panels**: a click opens the panel (Laser, Move, Cuts / Layers...).
+  - **Commands**: a click uses the command straight away (Circle picks the Circle tool, Ungroup ungroups). A greyed-out one says on hover why, for example 'select a picture first'.
+- **Hover over any result** to see where it lives (for example 'Where: Arrange > Break Apart, Shortcut: Alt+B', or 'Where: Edit > Settings > Bed size') and what it does.
+- **Search knows other words** that other laser programs and plain English use: vectorize, outline or bitmap to vector find Trace Image; engrave finds fill and image modes; weld or combine find the joining tools; workspace or table finds Bed size; dark mode or night finds Theme; scale or resize find sizes; flip and mirror, rotate and turn, colour and color find each other.
+- **Suggestions while you type:** a row of words finishes the one you are typing (rot offers rotate, rotary). A word that finds nothing gets **Did you mean**: rotaet offers rotate. Click a suggestion to use it.
+- Several words narrow the search: snap grid finds only grid snapping. Esc clears it.
+- Edit > Settings also has its own **Find a setting** box at the top (Show all brings the whole list back), with the same extra words.
+
 ## 0.46.0 (2026-12-15) - beta
 
 Circle tool, centre snapping, rotate fixes, paste pictures, Find

@@ -63,7 +63,7 @@ pub fn about(a: Act) -> &'static str {
         ToolRect => "Drag to draw a rectangle.",
         ToolEllipse => "Drag to draw an ellipse. Hold Shift for a perfect circle.",
         ToolCircle => "Drag out from the middle to draw a circle. Start on another shape's centre (it snaps there) to put the circle around it.",
-        FindCommand => "Type a word to find any command, panel or setting (Ctrl+F).",
+        FindCommand => "Goes to the Search box at the right of the menus: type a word to find any command, panel or setting (Ctrl+F).",
         ToolTriangle => "Drag to draw a triangle.",
         ToolPentagon => "Drag to draw a pentagon.",
         ToolPolygon => "Drag to draw a shape with equal sides (set how many in the toolbar).",

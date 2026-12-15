@@ -181,10 +181,124 @@ pub struct OpenState { pub panels: Vec<bool>, pub bars: Vec<bool>, pub side_hidd
 
 /// Ctrl+F: the Find box.
 #[derive(Default)]
-pub struct FindBox { pub open: bool, pub focus: bool, pub text: String }
+pub struct FindBox { pub open: bool, pub focus: bool, pub text: String, /// Where the search box is (the results open under it).
+    pub at: Option<Pos2> }
 
-/// True when every word typed is somewhere in `text` (any case).
-pub fn find_matches(q: &str, text: &str) -> bool { let t = text.to_lowercase(); let mut w = q.split_whitespace().peekable(); w.peek().is_some() && w.all(|w| t.contains(&w.to_lowercase())) }
+/// Words that mean the same thing for searching: the names other laser and drawing programs use, and plain
+/// English. A word typed finds anything with any word of its group.
+pub const SYNONYMS: &[&[&str]] = &[
+    &["trace", "vectorize", "vectorise", "vector", "outline", "autotrace", "bitmap to vector"],
+    &["image", "picture", "photo", "bitmap", "raster", "png", "jpg", "screenshot"],
+    &["engrave", "engraving", "fill", "scan", "raster"],
+    &["cut", "line", "score", "vector cut"],
+    &["weld", "union", "combine", "merge", "join", "boolean", "unite"],
+    &["subtract", "difference", "minus", "cut out", "boolean"],
+    &["rotate", "turn", "spin", "angle", "rotation"],
+    &["mirror", "flip", "reflect"],
+    &["size", "scale", "resize", "width", "height", "bigger", "smaller", "dimension"],
+    &["move", "nudge", "position", "shift", "jog", "xpos", "ypos"],
+    &["align", "line up", "centre", "center", "middle", "distribute"],
+    &["delete", "remove", "erase", "clear"],
+    &["copy", "duplicate", "clone", "paste"],
+    &["undo", "go back", "revert", "redo"],
+    &["array", "repeat", "grid array", "pattern", "step and repeat"],
+    &["text", "font", "letters", "words", "lettering"],
+    &["bed", "work area", "workspace", "table", "machine size", "bed size"],
+    &["start", "origin", "offset", "job origin", "start from", "home"],
+    &["speed", "feed", "feedrate", "mm/s", "mm/min"],
+    &["power", "percent", "strength", "intensity"],
+    &["layer", "colour", "color", "cut settings", "layers"],
+    &["theme", "dark", "light", "dark mode", "night", "appearance"],
+    &["settings", "preferences", "options", "setup", "config"],
+    &["preview", "simulate", "simulation", "estimate", "how long"],
+    &["frame", "boundary", "border"],
+    &["camera", "webcam", "overlay"],
+    &["circle", "ellipse", "round", "oval", "ring"],
+    &["rectangle", "square", "box"],
+    &["polygon", "triangle", "hexagon", "octagon", "pentagon", "star"],
+    &["group", "ungroup", "break apart", "split", "separate"],
+    &["node", "nodes", "points", "edit shape", "bezier"],
+    &["snap", "grid", "magnet"],
+    &["save", "export", "store"],
+    &["open", "import", "load", "insert"],
+    &["air", "air assist", "compressor"],
+    &["focus", "lens"],
+    &["stop", "emergency", "abort", "halt", "pause"],
+    &["grey", "gray", "greyscale", "grayscale", "dither"],
+    &["kerf", "offset", "inset", "outset", "tolerance"],
+    &["rotary", "cylinder", "tumbler", "roller", "chuck"],
+    &["help", "manual", "guide", "how to", "tutorial"],
+    &["release notes", "changelog", "whats new", "what is new", "version", "updates"],
+    &["tab", "tabs", "bridges"],
+    &["units", "inch", "inches", "metric", "imperial", "millimetre", "millimeter"],
+];
+
+/// A word and every word that means the same thing for searching.
+pub fn alike(w: &str) -> Vec<&'static str> {
+    let mut out = vec![];
+    for g in SYNONYMS { if g.iter().any(|s| *s == w || (w.len() >= 4 && s.starts_with(w))) { for s in *g { if !out.contains(s) { out.push(*s); } } } }
+    out
+}
+
+/// True when every word typed (or a word meaning the same) is somewhere in `text` (any case).
+pub fn find_matches(q: &str, text: &str) -> bool {
+    let t = text.to_lowercase();
+    let mut w = q.split_whitespace().peekable();
+    w.peek().is_some() && w.all(|w| { let w = w.to_lowercase(); t.contains(&w) || alike(&w).iter().any(|s| t.contains(s)) })
+}
+
+/// Every word that can be searched for (names, descriptions and the words in SYNONYMS), for suggestions.
+pub fn search_words() -> &'static [String] {
+    static WORDS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    WORDS.get_or_init(|| {
+        let mut text = String::new();
+        for &a in actions::ALL_ACTS { text.push_str(actions::info(a).0); text.push('\n'); text.push_str(super::tips::about(a)); text.push('\n'); }
+        for (l, w) in panels::SETTING_ROWS { text.push_str(l); text.push(' '); text.push_str(w); text.push('\n'); }
+        for p in PANELS { text.push_str(p.0); text.push('\n'); }
+        for g in SYNONYMS { for s in *g { text.push_str(s); text.push('\n'); } }
+        let mut v: Vec<String> = text.to_lowercase().split(|c: char| !c.is_alphabetic()).filter(|w| w.len() >= 3).map(String::from).collect();
+        v.sort(); v.dedup(); v
+    })
+}
+
+/// Words that finish the one being typed (the last word), shortest first: "rot" gives rotate, rotary...
+pub fn completions(q: &str) -> Vec<String> {
+    if q.ends_with(' ') { return vec![]; }
+    let Some(last) = q.split_whitespace().last().map(|w| w.to_lowercase()) else { return vec![] };
+    if last.len() < 2 { return vec![]; }
+    let mut v: Vec<&String> = search_words().iter().filter(|w| w.starts_with(&last) && **w != last).collect();
+    v.sort_by_key(|w| (w.len(), w.to_string()));
+    v.into_iter().take(6).cloned().collect()
+}
+
+/// Letters to change to turn one word into the other (insert, delete or replace one; two side by side
+/// swapped count as one).
+pub fn edits(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut d = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for (i, row) in d.iter_mut().enumerate() { row[0] = i; }
+    for j in 0..=b.len() { d[0][j] = j; }
+    for i in 1..=a.len() { for j in 1..=b.len() {
+        let c = usize::from(a[i - 1] != b[j - 1]);
+        d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + c);
+        if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1); }
+    } }
+    d[a.len()][b.len()]
+}
+
+/// "Did you mean": each word that is not a known word becomes the closest known one (one letter off for
+/// short words, two for longer ones). None when every word is known or nothing is close.
+pub fn did_you_mean(q: &str) -> Option<String> {
+    let words = search_words();
+    let mut changed = false;
+    let out: Vec<String> = q.split_whitespace().map(|w| {
+        let w = w.to_lowercase();
+        if w.len() < 3 || words.iter().any(|k| k.starts_with(&w)) || !alike(&w).is_empty() { return w; }
+        let most = if w.len() <= 4 { 1 } else { 2 };
+        match words.iter().map(|k| (edits(&w, k), k)).filter(|(d, _)| *d <= most).min_by_key(|(d, k)| (*d, k.len())) { Some((_, k)) => { changed = true; k.clone() } None => w }
+    }).collect();
+    changed.then(|| out.join(" "))
+}
 
 /// How far to turn, in radians, for a turn of `total` with the round handle: 45 and 90 degrees (any multiple
 /// of 45) catch it within 4 degrees; with Shift it goes in 15 degree steps; with Alt it is freehand.
@@ -297,7 +411,7 @@ impl App {
     /// designs, libraries, macros, devices, saved positions and AI set-up are kept.
     pub(super) fn reset_all(&mut self, ctx: &egui::Context) {
         let old = std::mem::take(&mut self.prefs);
-        self.prefs = panels::Prefs { ai: old.ai, default_device: old.default_device, mcp_key: old.mcp_key, welcomed: true, ..Default::default() };
+        self.prefs = panels::Prefs { ai: old.ai, default_device: old.default_device, mcp_key: old.mcp_key, notes_seen: old.notes_seen, welcomed: true, ..Default::default() };
         self.apply_prefs();
         panels::save_json("settings.json", &self.prefs);
         if let Some(d) = crate::data_dir() { for f in RESET_FILES { let _ = std::fs::remove_file(d.join(f)); } }
@@ -373,34 +487,51 @@ impl App {
         if !self.find.open { return; }
         let (mut open, mut go_setting, mut go_panel, mut run) = (true, None::<&str>, None::<usize>, None::<Act>);
         let q = self.find.text.trim().to_lowercase();
-        egui::Window::new("Find a command or setting").open(&mut open).collapsible(false).default_width(380.0).show(ctx, |ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut self.find.text).hint_text("Type a word: bed, circle, speed, rotate...").desired_width(360.0));
-            if self.find.focus { r.request_focus(); self.find.focus = false; }
-            if q.is_empty() { ui.weak("Commands, panels and settings with that word are listed here."); return; }
+        if q.is_empty() { self.find.open = false; return; }
+        let at = self.find.at.unwrap_or(Pos2::new(300.0, 24.0)) + Vec2::new(0.0, 4.0);
+        egui::Window::new("Search results").id(egui::Id::unique("search results")).open(&mut open).collapsible(false).resizable(false).fixed_pos(at).default_width(380.0).show(ctx, |ui| {
+            // Words that finish the one being typed; a click puts it in.
+            let more = completions(&self.find.text);
+            if !more.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.weak("Suggestions:");
+                    for w in more { if ui.small_button(&w).clicked() { let t = self.find.text.trim_end().to_string(); let keep = t.rsplit_once(' ').map(|(a, _)| format!("{a} ")).unwrap_or_default(); self.find.text = format!("{keep}{w} "); self.find.focus = true; } }
+                });
+            }
             egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
                 let sets: Vec<&(&str, &str)> = panels::SETTING_ROWS.iter().filter(|(l, w)| find_matches(&q, &format!("{l} {w}"))).take(20).collect();
                 let pans: Vec<usize> = (0..PANELS.len()).filter(|&i| find_matches(&q, PANELS[i].0)).collect();
                 let acts: Vec<Act> = actions::ALL_ACTS.iter().copied().filter(|&a| a != Act::FindCommand && find_matches(&q, &format!("{} {}", actions::info(a).0, super::tips::about(a)))).take(40).collect();
-                if sets.is_empty() && pans.is_empty() && acts.is_empty() { ui.label("Nothing found. Try another word."); }
-                if !sets.is_empty() { ui.strong("Settings"); for (l, _) in sets { if ui.button(format!("{l}  (Edit > Settings)")).clicked() { go_setting = Some(l); } } }
-                if !pans.is_empty() { ui.strong("Panels"); for i in pans { if ui.button(format!("{}  (panel)", PANELS[i].0)).clicked() { go_panel = Some(i); } } }
+                if sets.is_empty() && pans.is_empty() && acts.is_empty() {
+                    match did_you_mean(&q) {
+                        Some(m) => { ui.horizontal(|ui| { ui.label("Nothing found. Did you mean"); if ui.link(&m).clicked() { self.find.text = m.clone(); self.find.focus = true; } ui.label("?"); }); }
+                        None => { ui.label("Nothing found. Try another word."); }
+                    }
+                }
+                // The hover says where each one is found; a click uses it straight away.
+                if !sets.is_empty() { ui.strong("Settings"); for (l, _) in sets { if ui.button(format!("{l}  (Edit > Settings)")).on_hover_text(format!("Where: Edit > Settings > {l}\nClick to open Settings showing it.")).clicked() { go_setting = Some(l); } } }
+                if !pans.is_empty() { ui.strong("Panels"); for i in pans { if ui.button(format!("{}  (panel)", PANELS[i].0)).on_hover_text(format!("Where: Window > {} (a side panel)\nClick to open it.", PANELS[i].0)).clicked() { go_panel = Some(i); } } }
                 if !acts.is_empty() {
                     ui.strong("Commands");
                     for a in acts {
                         let (n, _, _) = actions::info(a);
                         let k = actions::key(a);
                         let on = self.can(a, s);
-                        let r = ui.add_enabled(on, egui::Button::new(if k.is_empty() { n.to_string() } else { format!("{n}   {k}") })).on_hover_text(super::tips::about(a));
-                        let r = if on { r } else { r.on_disabled_hover_text(self.why_off(a, s)) };
+                        let place = match super::menu_places::place(a) { Some(p) => format!("Where: {p} > {n}"), None => format!("Where: a toolbar button ({n})") };
+                        let keys = if k.is_empty() { String::new() } else { format!("   Shortcut: {k}") };
+                        let r = ui.add_enabled(on, egui::Button::new(if k.is_empty() { n.to_string() } else { format!("{n}   {k}") })).on_hover_text(format!("{place}{keys}\n{}\nClick to use it now.", super::tips::about(a)));
+                        let r = if on { r } else { r.on_disabled_hover_text(format!("{place}{keys}\n{}", self.why_off(a, s))) };
                         if r.clicked() { run = Some(a); }
                     }
                 }
             });
         });
+        // A result chosen: it opens, and the search is done.
+        if go_setting.is_some() || go_panel.is_some() || run.is_some() { self.find.open = false; self.find.text.clear(); }
         if let Some(l) = go_setting { self.win_settings = true; self.settings_find = l.into(); }
         if let Some(i) = go_panel { self.show_panel(i); }
         if let Some(a) = run { self.run(a, s); }
-        if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.find.open = false; }
+        if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.find.open = false; self.find.text.clear(); }
     }
 
     /// The right-click menu on a row of Cuts / Layers.

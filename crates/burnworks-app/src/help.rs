@@ -133,6 +133,8 @@ impl App {
 
     /// Called once when BurnWorks starts: Getting Started the very first time, a tip after that (if wanted).
     pub fn at_start(&mut self) {
+        // A new version shows its release notes once (instead of the tip of the day).
+        if self.notes_at_start() { return; }
         if !self.prefs.welcomed {
             self.prefs.welcomed = true;
             panels::save_json("settings.json", &self.prefs);

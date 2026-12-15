@@ -336,7 +336,7 @@ impl App {
                 self.ed.select_where(|o| area(o.bounds()) < big && !o.locked && !hidden.get(o.layer).copied().unwrap_or(false));
             }
             SelectCircles => { self.ed.select_where(is_circle); self.drop_hidden(); }
-            ToolSelect => self.pick(Tool::Select, None), ToolPen => self.pick(Tool::Pen, None), ToolRect => self.pick(Tool::Rect, None), ToolEllipse => self.pick(Tool::Ellipse, None), ToolCircle => self.pick(Tool::Circle, None), FindCommand => { self.find.open = true; self.find.focus = true; },
+            ToolSelect => self.pick(Tool::Select, None), ToolPen => self.pick(Tool::Pen, None), ToolRect => self.pick(Tool::Rect, None), ToolEllipse => self.pick(Tool::Ellipse, None), ToolCircle => self.pick(Tool::Circle, None), FindCommand => { self.find.focus = true; self.find.open = !self.find.text.trim().is_empty(); },
             ToolTriangle => self.pick(Tool::Polygon, Some(3)), ToolPentagon => self.pick(Tool::Polygon, Some(5)), ToolOctagon => self.pick(Tool::Polygon, Some(8)),
             ToolPolygon => self.pick(Tool::Polygon, Some(if [3, 5, 8].contains(&self.sides) { 6 } else { self.sides })), ToolStar => self.pick(Tool::Star, None),
             AdjustImage => self.picture_tool(false), TraceImage => self.picture_tool(true),
