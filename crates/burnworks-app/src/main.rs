@@ -19,7 +19,8 @@ fn main() -> eframe::Result {
     // The window comes back where and how big it was last time (window.json), or 1280 x 800.
     let place = burnworks_app::window_place::load();
     let mut vb = eframe::egui::ViewportBuilder::default().with_inner_size(place.map_or([1280.0, 800.0], |p| p.size));
-    if let Some(p) = place { if let Some(xy) = p.pos { vb = vb.with_position(xy); } if p.maximized { vb = vb.with_maximized(true); } }
+    // The first start opens maximised; after that, the window comes back as it was left.
+    match place { Some(p) => { if let Some(xy) = p.pos { vb = vb.with_position(xy); } if p.maximized { vb = vb.with_maximized(true); } } None => vb = vb.with_maximized(true) }
     let o = eframe::NativeOptions { viewport: vb.with_min_inner_size([900.0, 560.0]).with_title(concat!("BurnWorks ", env!("CARGO_PKG_VERSION"))).with_icon(std::sync::Arc::new(eframe::egui::IconData { rgba: burnworks_app::logo::rgba(64, false), width: 64, height: 64 })), ..Default::default() };
     // Settings from when the program was called BurnCraft are copied over first, before anything reads or saves them.
     let moved = burnworks_app::bring_over_old_settings().err();

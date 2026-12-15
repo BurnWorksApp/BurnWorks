@@ -850,7 +850,7 @@ impl App {
         let mut open = true;
         let mut tut = None;
         let mut act: Option<&str> = None;
-        egui::Window::new("Outline Objects from Photo").open(&mut open).default_width(620.0).vscroll(true).show(ctx, |ui| {
+        egui::Window::new("Outline Objects from Photo").fits(ctx, super::feel::title_id("Outline Objects from Photo")).open(&mut open).default_width(620.0).vscroll(true).show(ctx, |ui| {
             let t = &mut self.tray;
             ui.horizontal(|ui| {
                 if ui.button("Open photo…").clicked() { act = Some("open"); }
@@ -950,7 +950,7 @@ impl App {
         });
         // The photo (or the straightened sheet with the outlines), clickable for the by-hand methods.
         if self.tray.win {
-            egui::Window::new("Photo").default_width(560.0).default_pos(Pos2::new(700.0, 80.0)).show(ctx, |ui| self.photo_view(ui));
+            egui::Window::new("Photo").fits(ctx, super::feel::title_id("Photo")).default_width(560.0).default_pos(Pos2::new(700.0, 80.0)).show(ctx, |ui| self.photo_view(ui));
         }
         if !self.tray.found.is_empty() { self.found_window(ctx); }
         match act {
@@ -1045,7 +1045,7 @@ impl App {
     fn found_window(&mut self, ctx: &egui::Context) {
         let mut act: Option<&str> = None;
         let mut tut = false;
-        egui::Window::new("Found objects").default_pos(Pos2::new(80.0, 420.0)).default_width(420.0).show(ctx, |ui| {
+        egui::Window::new("Found objects").fits(ctx, super::feel::title_id("Found objects")).default_pos(Pos2::new(80.0, 420.0)).default_width(420.0).show(ctx, |ui| {
             let t = &mut self.tray;
             egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                 for (k, f) in t.found.iter().enumerate() {
@@ -1105,7 +1105,7 @@ impl App {
     pub(super) fn tutorial_window(&mut self, ctx: &egui::Context) {
         if self.tray.tut_list {
             let mut open = true;
-            egui::Window::new("Tutorials").open(&mut open).show(ctx, |ui| {
+            egui::Window::new("Tutorials").fits(ctx, super::feel::title_id("Tutorials")).open(&mut open).show(ctx, |ui| {
                 ui.label("Step-by-step guides with pictures. Open any of them again at any time.");
                 for (k, t) in TUTORIALS.iter().enumerate() { if ui.button(t.title).clicked() { self.tray.tut = Some((k, 0)); } }
                 if ui.button("Show all tutorials automatically again").on_hover_text("Each shows once more the first time you use its feature").clicked() { self.tray.seen.clear(); panels::save_json("tutorials.json", &self.tray.seen); }
@@ -1118,7 +1118,7 @@ impl App {
         let (head, text, pic) = t.steps[step];
         let mut close = false;
         let mut go = step;
-        egui::Window::new(format!("Tutorial: {}", t.title)).id(egui::Id::unique("tutorial")).collapsible(false).resizable(false).default_width(460.0).show(ctx, |ui| {
+        egui::Window::new(format!("Tutorial: {}", t.title)).fits(ctx, egui::Id::unique("tutorial")).id(egui::Id::unique("tutorial")).collapsible(false).resizable(false).default_width(460.0).show(ctx, |ui| {
             ui.label(RichText::new(format!("Step {} of {}: {head}", step + 1, t.steps.len())).strong().size(15.0));
             let (r, _) = ui.allocate_exact_size(Vec2::new(440.0, 220.0), Sense::hover());
             draw_pic(&ui.painter_at(r), r, pic);
@@ -1148,7 +1148,7 @@ impl App {
         let mut even = self.tray.cuts.is_none() || self.tray.cuts_for != b;
         let mut msg = None;
         if even { match cut_lines(b, bed, &self.tray.plates) { Ok(c) if b[0] <= b[2] => self.tray.cuts = Some(c), Ok(_) => self.tray.cuts = None, Err(e) => { self.tray.cuts = None; msg = Some(e); } } self.tray.cuts_for = b; even = false; }
-        egui::Window::new("Split onto Plates").open(&mut open).default_width(420.0).show(ctx, |ui| {
+        egui::Window::new("Split onto Plates").fits(ctx, super::feel::title_id("Split onto Plates")).open(&mut open).default_width(420.0).show(ctx, |ui| {
             ui.label(format!("Bed: {:.0} × {:.0} mm.", bed.0, bed.1));
             if b[0] <= b[2] { ui.label(format!("This page's design: {:.0} × {:.0} mm.", b[2] - b[0], b[3] - b[1])); }
             if b[0] > b[2] { ui.label("There is nothing on this page to split."); }

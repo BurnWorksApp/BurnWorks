@@ -116,7 +116,9 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Millimetres or inches
 - **Everything is remembered**: the window's size and place, open panels and toolbars, panel width, button order, layer speed and power and all settings come back as you left them. Help > Reset to Default puts it all back to the usual set-up (it asks first, and keeps your designs and libraries)
 - Right-click the design with any tool for the quick menu: Cut, Copy, Group, Trace Image and more
-- **Search box** right after the Help menu (Ctrl+F): type a word to find any command, panel or setting. It knows the words other programs and plain English use (vectorize, weld, workspace, dark mode...), finishes words as you type, offers "Did you mean" for typos, and each result's hover says where it lives; a click uses it
+- **Search box** right after the Help menu (Ctrl+F): type a word to find any command, panel or setting. It knows the words other programs and plain English use (vectorize, weld, workspace, dark mode...), finishes words as you type, offers "Did you mean" for typos, ranks the best match first, and each result's hover says where it lives; a click or Enter uses it, and a click on the design closes the results
+- **Every window fits the screen**: windows too tall get a scroll bar, and BurnWorks opens maximised the first time and after Reset to Default
+- **Report a problem or ask for a feature** from the Help menu: it opens the BurnWorks Issues page on GitHub
 - **Release notes** in the app: they show once after each update, and any time from Help > Release Notes, newest first
 - Your own bed size in Settings, when the laser does not report it
 - **Circle tool** drawn from the middle, Shift for perfect circles and squares, and centres that snap to other shapes' centres (a circle drops right round a traced drawing)

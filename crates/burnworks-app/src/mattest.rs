@@ -219,7 +219,7 @@ impl App {
         let (mut pick, mut save, mut del, mut frame, mut start, mut preview, mut gcode) = (None::<String>, false, false, false, false, false, false);
         let user = self.mt_user.clone();
         let use_center = self.start == 0;
-        egui::Window::new("Material Test").id(egui::Id::unique("mat-test")).open(&mut open).collapsible(false).resizable(false).default_pos([140.0, 120.0]).show(ctx, |ui| {
+        egui::Window::new("Material Test").fits(ctx, egui::Id::unique("mat-test")).id(egui::Id::unique("mat-test")).open(&mut open).collapsible(false).resizable(false).default_pos([140.0, 120.0]).show(ctx, |ui| {
             self.ready_bar(ui, s);
             ui.horizontal(|ui| {
                 ui.label("Presets");
@@ -292,7 +292,7 @@ impl App {
         if let Some(k) = self.mt.edit {
             let mut keep = true;
             let c = match k { 0 => &mut t.mat, 1 => &mut t.text, _ => &mut t.border };
-            egui::Window::new(["Material setting", "Text setting", "Border setting"][k.min(2)]).id(egui::Id::unique("mt-edit")).open(&mut keep).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Window::new(["Material setting", "Text setting", "Border setting"][k.min(2)]).fits(ctx, egui::Id::unique("mt-edit")).id(egui::Id::unique("mt-edit")).open(&mut keep).collapsible(false).resizable(false).show(ctx, |ui| {
                 egui::Grid::new("mt-cut").num_columns(2).show(ui, |ui| {
                     ui.label("Mode");
                     if k == 2 { ui.label("Line (the border is always cut)"); } else { ui.horizontal(|ui| { ui.radio_value(&mut c.fill, false, "Line").on_hover_text("Burns the outlines: use for cutting and scoring"); ui.radio_value(&mut c.fill, true, "Fill").on_hover_text("Fills the area line by line: use for engraving"); }); }

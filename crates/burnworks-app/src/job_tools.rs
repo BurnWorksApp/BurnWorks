@@ -134,11 +134,11 @@ impl App {
                 }
             }
         }
-        if self.preview_rx.is_some() { egui::Window::new("Preview").collapsible(false).show(ctx, |ui| { ui.horizontal(|ui| { ui.spinner(); ui.label("Making the job..."); }); }); return; }
+        if self.preview_rx.is_some() { egui::Window::new("Preview").fits(ctx, super::feel::title_id("Preview")).collapsible(false).show(ctx, |ui| { ui.horizontal(|ui| { ui.spinner(); ui.label("Making the job..."); }); }); return; }
         let Some(p) = &mut self.preview else { return };
         let factor = self.job_learned.safe();
         let mut open = true;
-        egui::Window::new("Preview").open(&mut open).collapsible(false).default_size([640.0, 560.0]).show(ctx, |ui| {
+        egui::Window::new("Preview").fits(ctx, super::feel::title_id("Preview")).open(&mut open).collapsible(false).default_size([640.0, 560.0]).show(ctx, |ui| {
             ui.label(format!("Estimated time {}   ·   burning {:.0} mm   ·   travel {:.0} mm", jobsim::clock(p.stats.2 * factor), p.stats.0, p.stats.1))
                 .on_hover_text(if factor == 1.0 { "From the moves and speeds. After each finished job BurnWorks learns how much longer jobs really take on your laser." } else { "From the moves and speeds, corrected by how long your finished jobs really took." });
             ui.horizontal(|ui| {

@@ -108,7 +108,7 @@ impl App {
         let mut changed = false;
         let mut use_rect = None;
         let off = self.laser.is_none();
-        egui::Window::new("Devices").open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
+        egui::Window::new("Devices").fits(ctx, super::feel::title_id("Devices")).open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
             ui.label(format!("In use: {}{}", if self.device_name.is_empty() { "(none chosen)" } else { &self.device_name }, if off { "  (not connected)" } else { "  (connected)" }));
             if off { ui.weak("Press Use and connect next to your laser. No laser? Close this and press Connect to PRACTICE laser in the Laser panel."); }
             let mut gone = None;
@@ -164,7 +164,7 @@ impl App {
         if !self.win_machine { return; }
         let mut open = true;
         let mut write: Vec<String> = vec![];
-        egui::Window::new("Machine Settings").open(&mut open).collapsible(false).default_height(460.0).show(ctx, |ui| {
+        egui::Window::new("Machine Settings").fits(ctx, super::feel::title_id("Machine Settings")).open(&mut open).collapsible(false).default_height(460.0).show(ctx, |ui| {
             ui.label("The laser controller's own settings. Change a value, then Write. $30, $31 and $32 are protected: the safety gate refuses changes to them.");
             let mut v: Vec<(u32, f64)> = s.settings.iter().map(|(k, v)| (*k, *v)).collect();
             v.sort_by_key(|x| x.0);
@@ -207,7 +207,7 @@ impl App {
     pub(super) fn center_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.win_center { return; }
         let mut open = true;
-        egui::Window::new("Center Finder").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new("Center Finder").fits(ctx, super::feel::title_id("Center Finder")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.label("Jog the laser (Move panel) to a point on the edge of the round object, then press Record. Do this for three points spread round the edge.");
             for (i, p) in self.center_pts.iter().enumerate() { ui.label(format!("Point {}: X {:.2}  Y {:.2}", i + 1, p.0, p.1)); }
             ui.horizontal(|ui| {

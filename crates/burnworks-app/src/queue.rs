@@ -489,7 +489,7 @@ impl App {
     pub(super) fn queue_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.win_queue { return; }
         let mut open = true;
-        egui::Window::new("Job Queue").open(&mut open).default_width(440.0).default_height(520.0).vscroll(true).show(ctx, |ui| self.queue_panel(ui, s));
+        egui::Window::new("Job Queue").fits(ctx, super::feel::title_id("Job Queue")).open(&mut open).default_width(440.0).default_height(520.0).vscroll(true).show(ctx, |ui| self.queue_panel(ui, s));
         if !open { self.win_queue = false; }
     }
 

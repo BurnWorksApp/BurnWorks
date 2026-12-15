@@ -170,7 +170,7 @@ impl App {
         let (mut show, mut mark, mut more, mut off, mut go, mut forget, mut repick) = (None, false, false, false, false, false, false);
         let mut nudge = (0.0, 0.0);
         let red = Color32::from_rgb(200, 60, 40);
-        egui::Window::new("Continue after STOP").id(egui::Id::unique("continue-after-stop")).open(&mut open).collapsible(false).default_width(470.0).default_pos([170.0, 130.0]).max_height(ctx.content_rect().height() * 0.8).vscroll(true).show(ctx, |ui| {
+        egui::Window::new("Continue after STOP").fits(ctx, egui::Id::unique("continue-after-stop")).id(egui::Id::unique("continue-after-stop")).open(&mut open).collapsible(false).default_width(470.0).default_pos([170.0, 130.0]).max_height(ctx.content_rect().height() * 0.8).vscroll(true).show(ctx, |ui| {
             let Some(r) = s.resume.clone() else {
                 ui.label("There is no stopped burn to continue. Only a burn that STOP interrupted can be continued, until another job starts.");
                 return;

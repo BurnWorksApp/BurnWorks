@@ -325,7 +325,7 @@ impl App {
         let mut todo: Option<Issue> = None;
         let mut resize: Option<f64> = None;
         let mut again = false;
-        egui::Window::new("Import Check-up").open(&mut open).default_width(470.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-235.0, 110.0)).show(ctx, |ui| {
+        egui::Window::new("Import Check-up").fits(ctx, super::feel::title_id("Import Check-up")).open(&mut open).default_width(470.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-235.0, 110.0)).show(ctx, |ui| {
             ui.label(RichText::new(&name).strong());
             if let Some(b) = bounds(&self.ed, from) { ui.label(format!("Size: {} × {} mm.", sketch::num(((b[2] - b[0]) * 100.0).round() / 100.0), sketch::num(((b[3] - b[1]) * 100.0).round() / 100.0))); }
             ui.separator();

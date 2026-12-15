@@ -227,7 +227,7 @@ impl App {
         }
         let mut open = true;
         let mut make = false;
-        egui::Window::new("Align camera picture").open(&mut open).collapsible(false).default_size([700.0, 600.0]).show(ctx, |ui| {
+        egui::Window::new("Align camera picture").fits(ctx, super::feel::title_id("Align camera picture")).open(&mut open).collapsible(false).default_size([700.0, 600.0]).show(ctx, |ui| {
             ui.add(egui::Slider::new(&mut self.cam.k1, -0.5..=0.5).text("Lens correction (straighten lines)"));
             ui.label(format!("Click the four marks in this order: bed point 1, 2, 3, 4 ({} of 4 done). Their bed positions (mm):", self.cam.px.len()));
             ui.horizontal(|ui| for (i, b) in self.cam.bed.iter_mut().enumerate() { ui.label(format!("{}", i + 1)); ui.add(egui::DragValue::new(&mut b.0).speed(0.5)); ui.add(egui::DragValue::new(&mut b.1).speed(0.5)); });
@@ -264,7 +264,7 @@ impl App {
         if !self.pc_win { return; }
         let mut open = true;
         let centre = self.ed.bounds().filter(|_| !self.ed.sel.is_empty()).map(|b| ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0));
-        egui::Window::new("Print and Cut").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new("Print and Cut").fits(ctx, super::feel::title_id("Print and Cut")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.label("Lines the laser up with a printed sheet, using two target marks printed with your design.");
             for k in 0..2 {
                 ui.separator();

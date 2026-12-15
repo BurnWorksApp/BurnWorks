@@ -168,7 +168,7 @@ impl App {
         let mut run = None;
         // While Show me points at things, this window stays above the pointers so they never hide its text.
         let order = if self.help.show.is_some() { egui::Order::Tooltip } else { egui::Order::Middle };
-        egui::Window::new("BurnWorks Help").id(egui::Id::unique("help")).order(order).open(&mut open).collapsible(false).default_pos([110.0, 175.0]).default_size([560.0, 440.0]).max_height(560.0).show(ctx, |ui| {
+        egui::Window::new("BurnWorks Help").fits(ctx, egui::Id::unique("help")).id(egui::Id::unique("help")).order(order).open(&mut open).collapsible(false).default_pos([110.0, 175.0]).default_size([560.0, 440.0]).max_height(560.0).show(ctx, |ui| {
             ui.horizontal(|ui| for (i, t) in ["Getting Started", "Reference", "Tips"].iter().enumerate() { if ui.selectable_label(self.help.tab == i, *t).clicked() { self.help.tab = i; self.help.about = None; } });
             ui.separator();
             if let Some(a) = self.help.about {
@@ -230,7 +230,7 @@ impl App {
     fn tip_box(&mut self, ctx: &egui::Context, k: usize) {
         let mut close = false;
         let mut next = false;
-        egui::Window::new("Tip").id(egui::Id::unique("tip")).collapsible(false).resizable(false).title_bar(false).anchor(Align2::LEFT_BOTTOM, [60.0, -70.0]).show(ctx, |ui| {
+        egui::Window::new("Tip").fits(ctx, egui::Id::unique("tip")).id(egui::Id::unique("tip")).collapsible(false).resizable(false).title_bar(false).anchor(Align2::LEFT_BOTTOM, [60.0, -70.0]).show(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(RichText::new("Tip").strong().color(icons::ACCENT));
             ui.label(TIPS[k % TIPS.len()]);

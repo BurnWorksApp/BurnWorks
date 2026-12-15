@@ -57,7 +57,7 @@ impl App {
         let since = self.notes.since.as_deref().map(number);
         let title = match &self.notes.since { Some(_) => format!("What's new in BurnWorks {VERSION}"), None => "Release notes".to_string() };
         let size = ctx.content_rect().size();
-        egui::Window::new(title).id(egui::Id::unique("release notes")).open(&mut open).collapsible(false).resizable(true)
+        egui::Window::new(title).fits(ctx, egui::Id::unique("release notes")).id(egui::Id::unique("release notes")).open(&mut open).collapsible(false).resizable(true)
             .default_size([(size.x - 80.0).clamp(300.0, 720.0), (size.y - 140.0).clamp(240.0, 640.0)]).show(ctx, |ui| {
             ui.label("Every version's changes, the newest at the top. Help > Release Notes shows them again any time.");
             ui.separator();

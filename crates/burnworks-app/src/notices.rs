@@ -137,7 +137,7 @@ impl App {
         let mut open = true;
         let mut fix: Option<Fix> = None;
         let mut dismiss: Option<usize> = None;
-        egui::Window::new(RichText::new("BurnWorks needs your attention").strong()).id(egui::Id::unique("notices")).open(&mut open).collapsible(false).resizable(false).default_pos(ctx.content_rect().center_top() + Vec2::new(-260.0, 90.0)).default_width(520.0).show(ctx, |ui| {
+        egui::Window::new(RichText::new("BurnWorks needs your attention").strong()).fits(ctx, egui::Id::unique("notices")).id(egui::Id::unique("notices")).open(&mut open).collapsible(false).resizable(false).default_pos(ctx.content_rect().center_top() + Vec2::new(-260.0, 90.0)).default_width(520.0).show(ctx, |ui| {
             for (i, x) in self.notices.iter().enumerate() {
                 if i > 0 { ui.separator(); }
                 ui.label(RichText::new(&x.title).strong().color(if i == 0 { RED } else { ui.visuals().text_color() }));

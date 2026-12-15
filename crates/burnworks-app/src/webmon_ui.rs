@@ -168,7 +168,7 @@ impl App {
         if !self.web.win { return; }
         let mut open = true;
         let mut help = false;
-        let r = egui::Window::new("Watch from Phone").open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
+        let r = egui::Window::new("Watch from Phone").fits(ctx, super::feel::title_id("Watch from Phone")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
             ui.set_max_width(420.0);
             ui.label("Follow a job from a phone or tablet on the same home network (Wi-Fi): progress, time left, the design, the head position and the live camera. The page has a STOP button.");
             ui.label(RichText::new("The phone page can only STOP or pause. It cannot start, resume, move, frame or fire the laser. It is not an emergency stop: Wi-Fi can drop, so stay where you can reach the laser and its power switch.").color(Color32::from_rgb(255, 190, 60)));

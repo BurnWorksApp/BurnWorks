@@ -90,7 +90,7 @@ impl App {
         let mut open = true;
         let mut close = false;
         let mut go: Option<String> = None;
-        egui::Window::new("Update BurnWorks").collapsible(false).resizable(false).open(&mut open).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+        egui::Window::new("Update BurnWorks").fits(ctx, super::feel::title_id("Update BurnWorks")).collapsible(false).resizable(false).open(&mut open).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             match self.update.win.as_ref() {
                 Some(Win::New(f)) => {
                     let f = f.clone();

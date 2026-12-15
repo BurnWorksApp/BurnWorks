@@ -181,7 +181,9 @@ pub struct OpenState { pub panels: Vec<bool>, pub bars: Vec<bool>, pub side_hidd
 
 /// Ctrl+F: the Find box.
 #[derive(Default)]
-pub struct FindBox { pub open: bool, pub focus: bool, pub text: String, /// Where the search box is (the results open under it).
+pub struct FindBox { pub open: bool, pub focus: bool, pub text: String, /// Enter pressed in the box: use the best result.
+    pub enter: bool, /// The search box itself (a click there keeps the results open).
+    pub boxr: Option<Rect>, /// Where the search box is (the results open under it).
     pub at: Option<Pos2> }
 
 /// Words that mean the same thing for searching: the names other laser and drawing programs use, and plain
@@ -241,7 +243,37 @@ pub fn alike(w: &str) -> Vec<&'static str> {
 }
 
 /// True when every word typed (or a word meaning the same) is somewhere in `text` (any case).
-pub fn find_matches(q: &str, text: &str) -> bool {
+/// How well a search matches something called `name` and described by `more` (higher is better), or None. Each
+/// word must be found: in the name (best), as a close other word in the name (the closer, the better), or itself in
+/// the description. Other words are never looked for in descriptions: there they find too much.
+pub fn find_score(q: &str, name: &str, more: &str) -> Option<u32> {
+    let (n, m) = (name.to_lowercase(), more.to_lowercase());
+    let words: Vec<String> = q.split_whitespace().map(str::to_lowercase).collect();
+    if words.is_empty() { return None; }
+    let whole = |text: &str, s: &str| text.split(|c: char| !c.is_alphanumeric()).collect::<Vec<_>>().windows(s.split(' ').count()).any(|w| w.join(" ") == s);
+    words.iter().map(|w| {
+        if n == *w { return 400; }
+        if n.starts_with(w.as_str()) { return 350; }
+        if n.contains(w.as_str()) { return 300; }
+        let near = SYNONYMS.iter().filter(|g| g.iter().any(|s| s == w || (w.len() >= 4 && s.starts_with(w.as_str()))))
+            .filter_map(|g| g.iter().position(|s| whole(&n, s))).min();
+        if let Some(i) = near { return 200 - i as u32; }
+        if m.contains(w.as_str()) { 100 } else { 0 }
+    }).min().filter(|&s| s > 0)
+}
+/// The best `n`, best first (equal ones keep their usual order).
+/// The best n, best first, with their scores.
+pub fn top<T>(it: impl Iterator<Item = (u32, T)>, n: usize) -> Vec<(u32, T)> {
+    let mut v: Vec<(u32, T)> = it.collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0));
+    v.truncate(n);
+    v
+}
+pub fn ranked<T>(it: impl Iterator<Item = (u32, T)>, n: usize) -> Vec<T> {
+    let mut v: Vec<(u32, T)> = it.collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0));
+    v.into_iter().take(n).map(|x| x.1).collect()
+}pub fn find_matches(q: &str, text: &str) -> bool {
     let t = text.to_lowercase();
     let mut w = q.split_whitespace().peekable();
     w.peek().is_some() && w.all(|w| { let w = w.to_lowercase(); t.contains(&w) || alike(&w).iter().any(|s| t.contains(s)) })
@@ -382,6 +414,17 @@ impl App {
 
     /// Keeps the main window's size, position and maximised state in window.json (read when BurnWorks starts).
     /// The size kept is the ordinary one, so a maximised window comes back maximised and un-maximises to it.
+    /// Once, as BurnWorks starts: a window bigger than the screen (a first start on a small or zoomed-in screen, or
+    /// a place saved on a bigger screen) is maximised instead, and one hanging off the edge is moved back on, so no
+    /// button is ever out of reach under the taskbar or past the screen's edge.
+    pub(super) fn fit_on_screen(&mut self, ctx: &egui::Context) {
+        let id = egui::Id::unique("fitted on screen");
+        if ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) { return; }
+        let (outer, monitor, maxed) = ctx.input(|i| { let v = i.viewport(); (v.outer_rect, v.monitor_size, v.maximized.unwrap_or(false)) });
+        let (Some(o), Some(m)) = (outer, monitor) else { return };
+        ctx.data_mut(|d| d.insert_temp(id, true));
+        if let Some(c) = fit_command(o, m, maxed) { ctx.send_viewport_cmd(c); }
+    }
     pub(super) fn keep_window_place(&mut self, ctx: &egui::Context) {
         let (inner, outer, maxed, mini) = ctx.input(|i| { let v = i.viewport(); (v.inner_rect, v.outer_rect, v.maximized.unwrap_or(false), v.minimized.unwrap_or(false)) });
         if mini || ctx.input(|i| i.pointer.any_down()) { return; }
@@ -419,8 +462,9 @@ impl App {
         self.bar_at = super::bars::load(); self.side_left = false; self.side_width = SIDE_WIDTH;
         self.ai.place = Default::default();
         self.window_saved = None; self.open_saved = None;
-        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(false));
-        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(1280.0, 800.0)));
+        // The usual window is the first-start one: maximised, so it always fits the screen (1280 x 800 was taller
+        // than a 1080-line screen at 150%).
+        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
         self.message = Some("BurnWorks is back to its usual settings. Your designs, libraries, macros and devices are as they were.".into());
     }
 
@@ -489,7 +533,21 @@ impl App {
         let q = self.find.text.trim().to_lowercase();
         if q.is_empty() { self.find.open = false; return; }
         let at = self.find.at.unwrap_or(Pos2::new(300.0, 24.0)) + Vec2::new(0.0, 4.0);
-        egui::Window::new("Search results").id(egui::Id::unique("search results")).open(&mut open).collapsible(false).resizable(false).fixed_pos(at).default_width(380.0).show(ctx, |ui| {
+        let sets: Vec<(u32, &(&str, &str))> = top(panels::SETTING_ROWS.iter().filter_map(|r| find_score(&q, r.0, r.1).map(|s| (s, r))), 20);
+        let pans: Vec<(u32, usize)> = top((0..PANELS.len()).filter_map(|i| find_score(&q, PANELS[i].0, "").map(|s| (s, i))), 20);
+        let acts: Vec<(u32, Act)> = top(actions::ALL_ACTS.iter().copied().filter(|&a| a != Act::FindCommand).filter_map(|a| find_score(&q, actions::info(a).0, &super::tips::about(a)).map(|s| (s, a))), 40);
+        // Enter in the box uses the best match (a command that can be used now wins a tie).
+        if std::mem::take(&mut self.find.enter) {
+            let act = acts.iter().find(|(_, a)| self.can(*a, s)).copied();
+            let best = [act.map(|x| x.0), pans.first().map(|x| x.0), sets.first().map(|x| x.0)].into_iter().flatten().max();
+            match best {
+                Some(b) if act.is_some_and(|x| x.0 == b) => run = act.map(|x| x.1),
+                Some(b) if pans.first().is_some_and(|x| x.0 == b) => go_panel = pans.first().map(|x| x.1),
+                Some(_) => go_setting = sets.first().map(|x| x.1.0),
+                None => {}
+            }
+        }
+        let shown = egui::Window::new("Search results").fits(ctx, egui::Id::unique("search results")).id(egui::Id::unique("search results")).open(&mut open).collapsible(false).resizable(false).fixed_pos(at).default_width(380.0).show(ctx, |ui| {
             // Words that finish the one being typed; a click puts it in.
             let more = completions(&self.find.text);
             if !more.is_empty() {
@@ -499,9 +557,6 @@ impl App {
                 });
             }
             egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
-                let sets: Vec<&(&str, &str)> = panels::SETTING_ROWS.iter().filter(|(l, w)| find_matches(&q, &format!("{l} {w}"))).take(20).collect();
-                let pans: Vec<usize> = (0..PANELS.len()).filter(|&i| find_matches(&q, PANELS[i].0)).collect();
-                let acts: Vec<Act> = actions::ALL_ACTS.iter().copied().filter(|&a| a != Act::FindCommand && find_matches(&q, &format!("{} {}", actions::info(a).0, super::tips::about(a)))).take(40).collect();
                 if sets.is_empty() && pans.is_empty() && acts.is_empty() {
                     match did_you_mean(&q) {
                         Some(m) => { ui.horizontal(|ui| { ui.label("Nothing found. Did you mean"); if ui.link(&m).clicked() { self.find.text = m.clone(); self.find.focus = true; } ui.label("?"); }); }
@@ -509,11 +564,11 @@ impl App {
                     }
                 }
                 // The hover says where each one is found; a click uses it straight away.
-                if !sets.is_empty() { ui.strong("Settings"); for (l, _) in sets { if ui.button(format!("{l}  (Edit > Settings)")).on_hover_text(format!("Where: Edit > Settings > {l}\nClick to open Settings showing it.")).clicked() { go_setting = Some(l); } } }
-                if !pans.is_empty() { ui.strong("Panels"); for i in pans { if ui.button(format!("{}  (panel)", PANELS[i].0)).on_hover_text(format!("Where: Window > {} (a side panel)\nClick to open it.", PANELS[i].0)).clicked() { go_panel = Some(i); } } }
+                if !sets.is_empty() { ui.strong("Settings"); for &(_, &(l, _)) in &sets { if ui.button(format!("{l}  (Edit > Settings)")).on_hover_text(format!("Where: Edit > Settings > {l}\nClick to open Settings showing it.")).clicked() { go_setting = Some(l); } } }
+                if !pans.is_empty() { ui.strong("Panels"); for &(_, i) in &pans { if ui.button(format!("{}  (panel)", PANELS[i].0)).on_hover_text(format!("Where: Window > {} (a side panel)\nClick to open it.", PANELS[i].0)).clicked() { go_panel = Some(i); } } }
                 if !acts.is_empty() {
                     ui.strong("Commands");
-                    for a in acts {
+                    for &(_, a) in &acts {
                         let (n, _, _) = actions::info(a);
                         let k = actions::key(a);
                         let on = self.can(a, s);
@@ -526,6 +581,9 @@ impl App {
                 }
             });
         });
+        // A click anywhere else (the design, a panel) is done with the search: the results close.
+        let away = ctx.input(|i| if i.pointer.any_pressed() { i.pointer.interact_pos() } else { None }).is_some_and(|p| !shown.as_ref().is_some_and(|w| w.response.rect.contains(p)) && !self.find.boxr.is_some_and(|b| b.contains(p)));
+        if away { self.find.open = false; }
         // A result chosen: it opens, and the search is done.
         if go_setting.is_some() || go_panel.is_some() || run.is_some() { self.find.open = false; self.find.text.clear(); }
         if let Some(l) = go_setting { self.win_settings = true; self.settings_find = l.into(); }
@@ -547,3 +605,30 @@ impl App {
         if ui.button("Flash Shapes in This Layer").clicked() { self.layer = i; self.flash = Some((i, std::time::Instant::now())); ui.close(); }
     }
 }
+
+/// What to do with a window at `o` on a screen of size `m` (both in points): maximise it when it is bigger than the
+/// screen, move it back when it hangs off one that starts at 0,0 (a second screen's windows are left alone).
+pub(super) fn fit_command(o: Rect, m: Vec2, maxed: bool) -> Option<egui::ViewportCommand> {
+    if maxed || m.x < 100.0 || m.y < 100.0 { return None; }
+    if o.width() > m.x + 2.0 || o.height() > m.y + 2.0 { return Some(egui::ViewportCommand::Maximized(true)); }
+    let on_this = o.min.x > -o.width() / 2.0 && o.min.x < m.x && o.min.y > -o.height() / 2.0 && o.min.y < m.y;
+    if !on_this { return None; }
+    let to = Pos2::new(o.min.x.clamp(0.0, m.x - o.width()), o.min.y.clamp(0.0, m.y - o.height()));
+    (to.distance(o.min) > 1.0).then_some(egui::ViewportCommand::OuterPosition(to))
+}
+
+/// Every window BurnWorks opens fits the screen: never wider or taller than it, kept inside its edges, and
+/// scrolling when what it holds is taller (a hand check found windows running off a 1280 x 720 screen).
+pub(crate) trait Fits { fn fits(self, ctx: &egui::Context, id: egui::Id) -> Self; }
+impl Fits for egui::Window<'_> {
+    /// `id` is the window's own (title_id of its title, or the id it is given): once the window has grown to the
+    /// screen's height it scrolls; before that it keeps its own size.
+    fn fits(self, ctx: &egui::Context, id: egui::Id) -> Self {
+        let s = ctx.content_rect();
+        let tall = (s.height() - 48.0).max(150.0);
+        let w = self.constrain(true).max_width((s.width() - 16.0).max(200.0)).max_height(tall);
+        if ctx.memory(|m| m.area_rect(id)).is_some_and(|r| r.height() >= tall - 4.0) { w.vscroll(true) } else { w }
+    }
+}
+/// The id egui gives a window with this title.
+pub(crate) fn title_id(t: impl Into<egui::WidgetText>) -> egui::Id { egui::Id::unique(t.into().text()) }

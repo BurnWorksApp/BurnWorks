@@ -123,7 +123,7 @@ mod tool_order;
 #[path = "feel.rs"]
 pub mod feel;
 #[path = "release_notes.rs"]
-mod release_notes;
+mod release_notes; use feel::Fits;
 #[path = "menu_places.rs"]
 mod menu_places;
 pub use camera::{apply_h, homography};
@@ -544,7 +544,7 @@ impl App {
         self.spots.clear();
         let th = if self.prefs.theme == 1 { egui::Theme::Light } else { egui::Theme::Dark }; if ctx.theme() != th { ctx.set_theme(th); }
         self.hovered = None;
-        self.keep_window_place(&ctx);
+        self.fit_on_screen(&ctx); self.keep_window_place(&ctx);
         self.keep_open_state();
         self.dropped_files(&ctx, &snap);
         // A selection can never point at a shape that is gone.
@@ -951,7 +951,8 @@ impl App {
             r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Search commands and settings"));
             if self.find.focus { r.request_focus(); self.find.focus = false; }
             if r.changed() || r.has_focus() { self.find.open = !self.find.text.trim().is_empty(); }
-            self.find.at = Some(r.rect.left_bottom());
+            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.find.text.trim().is_empty() { self.find.enter = true; self.find.open = true; }
+            self.find.at = Some(r.rect.left_bottom()); self.find.boxr = Some(r.rect);
         });
     }
 
@@ -1123,7 +1124,7 @@ impl App {
         let lay = self.ed.doc.layers[o.layer].clone();
         let mut l2 = lay.clone();
         let tex = if lay.mode == Mode::Image { self.preview_texture(ctx, &o, &lay) } else { None };
-        egui::Window::new("Adjust picture").open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
+        egui::Window::new("Adjust picture").fits(ctx, feel::title_id("Adjust picture")).open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
             ui.label("Changes how the picture burns. The original picture is kept, so you can always reset.");
             egui::Grid::new("adj").num_columns(2).show(ui, |ui| {
                 ui.label("Brightness"); ui.add(egui::Slider::new(&mut a.brightness, -100.0..=100.0)); ui.end_row();
@@ -1176,7 +1177,7 @@ impl App {
         let (mut open, mut go) = (true, 0u8);
         let fresh = self.trace_ui.tex.as_ref().is_some_and(|t| trace_ui::key(i, &self.ed.doc.objs[i], s) == Some(t.0)) && !self.trace_ui.working();
         let tu = &mut self.trace_ui;
-        egui::Window::new("Trace picture").open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
+        egui::Window::new("Trace picture").open(&mut open).collapsible(false).fits(ctx, feel::title_id("Trace picture")).show(ctx, |ui| {
             ui.label("Turns parts of the picture into shapes you can cut, fill or edit. What will be traced shows in yellow.");
             ui.horizontal(|ui| {
                 let mut by = s.by_color.is_some();
@@ -1185,9 +1186,12 @@ impl App {
                 if b.clicked() { by = true; }
                 if a.changed() || b.clicked() { s.by_color = by.then_some((tu.color, tu.color_tol)); }
             });
+            // The picture on the left and the settings beside it, so the window is wide rather than tall and fits a short screen.
+            ui.horizontal_top(|ui| { ui.vertical(|ui| {
             // The picture with the yellow preview; drag a box on it to trace only that part.
             if let Some((_, tex)) = &tu.tex {
-                let fit = (340.0 / w.max(h) as f32).min(4.0);
+                let room = (ctx.content_rect().height() - 200.0).clamp(160.0, 420.0); // as big as the screen allows
+                let fit = (room / w.max(h) as f32).min(4.0);
                 let (r, resp) = ui.allocate_exact_size(Vec2::new(w as f32 * fit, h as f32 * fit), Sense::click_and_drag());
                 let pa = ui.painter_at(r);
                 pa.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
@@ -1215,6 +1219,7 @@ impl App {
             } else {
                 ui.horizontal(|ui| { ui.spinner(); ui.label("Getting the preview ready..."); });
             }
+            }); ui.vertical(|ui| {
             ui.horizontal(|ui| {
                 ui.label("Trace area:");
                 match s.area { Some(a) => { ui.label(format!("{} × {} px box", a[2] - a[0], a[3] - a[1])); if ui.button("Whole picture").clicked() { s.area = None; } } None => { ui.weak("the whole picture (drag a box on it, or on the picture on the design, to choose a part)"); } }
@@ -1249,9 +1254,12 @@ impl App {
                 if ui.add_enabled(!s.centre_line, egui::Button::new("Trace outer edge")).on_hover_text("Only the outside edge of each part: no holes, nothing inside another shape").clicked() { go = 2; }
                 if ui.add_enabled(!s.centre_line, egui::Button::new("Trace and detach")).on_hover_text("Traces the outer edges and cuts the picture to them: the rest of the picture is removed, so only the traced part is left (and burns)").clicked() { go = 3; }
             });
+            }); });
         });
         self.trace_set = s;
         if go > 0 {
+            // Outlines on a Picture layer would be burned as a picture, not cut: they go on a free line layer instead.
+            if go != 3 && self.ed.doc.layers[self.layer].mode == Mode::Image { self.layer = self.trace_layer(); }
             let len0 = self.ed.doc.objs.len();
             let n = match go { 2 => self.ed.trace(i, &TraceSettings { outer_only: true, ..s }, self.layer), 3 => self.ed.trace_detach(i, &s, self.layer), _ => self.ed.trace(i, &s, self.layer) };
             let made = self.ed.doc.objs.len() > len0;
@@ -1266,6 +1274,13 @@ impl App {
         if !open { self.trace_win = None; self.trace_prev = None; self.trace_ui.tex = None; self.trace_ui.drag = None; }
     }
 
+    /// A layer for traced outlines when the current one is a Picture layer: the first one nothing is on yet (made a
+    /// Line layer), or else the first Line layer.
+    fn trace_layer(&mut self) -> usize {
+        let used = |l: usize, objs: &[Obj]| objs.iter().any(|o| o.layer == l);
+        if let Some(l) = (0..BURN_LAYERS).find(|&l| !used(l, &self.ed.doc.objs) && self.ed.doc.layers[l].mode != Mode::Image) { self.ed.doc.layers[l].mode = Mode::Line; return l; }
+        (0..BURN_LAYERS).find(|&l| self.ed.doc.layers[l].mode == Mode::Line).unwrap_or(self.layer)
+    }
     /// The picture as it will burn, for the screen. Kept until anything that affects it changes.
     fn preview_texture(&mut self, ctx: &egui::Context, o: &Obj, l: &Layer) -> Option<(egui::TextureId, [f64; 4])> {
         let Kind::Image { px, adj, .. } = &o.kind else { return None };
@@ -1465,7 +1480,7 @@ impl App {
         let subs = &mut self.ed.doc.subs;
         let adv = &mut self.layer_adv;
         let mut def_act = 0u8;
-        egui::Window::new(format!("Layer {i:02} settings")).open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
+        egui::Window::new(format!("Layer {i:02} settings")).fits(ctx, feel::title_id((format!("Layer {i:02} settings")).clone())).open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 if ui.button("Reset to Default").on_hover_text("Put back the starting settings for this layer colour (yours if you made any, otherwise BurnWorks's)").clicked() { def_act = 1; }
                 if ui.button("Make Default").on_hover_text("New designs start this layer colour with these settings").clicked() { def_act = 2; }
@@ -1956,7 +1971,7 @@ impl App {
         let new_tool = &mut self.new_tool;
         let title = actions::info(a).0.trim_end_matches("...").to_string();
         let mut history: Option<i64> = None;
-        egui::Window::new(title).id(egui::Id::unique("tool-window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new(title).fits(ctx, egui::Id::unique("tool-window")).id(egui::Id::unique("tool-window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             match a {
                 Offset => {
                     egui::Grid::new("off").num_columns(2).show(ui, |ui| {
@@ -2309,7 +2324,7 @@ impl App {
         let id = egui::Id::unique("edit_text_box");
         let fresh = ctx.data(|d| d.get_temp::<usize>(id.with("for"))) != Some(i);
         ctx.data_mut(|d| d.insert_temp(id.with("for"), i));
-        egui::Window::new("Edit Text").open(&mut open).collapsible(false).resizable(false).default_pos(ctx.content_rect().center() - Vec2::new(160.0, 120.0)).show(ctx, |ui| {
+        egui::Window::new("Edit Text").fits(ctx, feel::title_id("Edit Text")).open(&mut open).collapsible(false).resizable(false).default_pos(ctx.content_rect().center() - Vec2::new(160.0, 120.0)).show(ctx, |ui| {
             ui.label("Type the text. Enter starts a new line. Font and size are in the Text Options toolbar.");
             if fresh {
                 let mut s = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
@@ -2347,7 +2362,7 @@ impl App {
         if self.win_move {
             let mut open = true;
             let mut go = false;
-            egui::Window::new("Move Selection").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Window::new("Move Selection").fits(ctx, feel::title_id("Move Selection")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.horizontal(|ui| { ui.label("Across"); ui.add(egui::DragValue::new(&mut self.move_by.0).speed(0.2).len_unit()); ui.label("Up"); ui.add(egui::DragValue::new(&mut self.move_by.1).speed(0.2).len_unit()); });
                 go = ui.add_enabled(!self.ed.sel.is_empty(), egui::Button::new("Move")).clicked();
             });
@@ -2356,7 +2371,7 @@ impl App {
         }
         if self.win_rotary {
             let mut open = true;
-            egui::Window::new("Rotary Setup").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Window::new("Rotary Setup").fits(ctx, feel::title_id("Rotary Setup")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 let mut on = self.rotary > 0;
                 if ui.checkbox(&mut on, "Enable Rotary").on_hover_text("Burn on round things turned by a rotary attachment").changed() { self.rotary = if on { self.rotary_kind.max(1) } else { 0 }; }
                 ui.add_enabled_ui(on, |ui| {
@@ -2385,7 +2400,7 @@ impl App {
         if self.win_device {
             let mut open = true;
             let mut prefs = self.prefs.clone();
-            egui::Window::new("Device Settings").open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
+            egui::Window::new("Device Settings").fits(ctx, feel::title_id("Device Settings")).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
                 ui.horizontal(|ui| { for (k, n) in ["Dimensions / Units", "Basic Settings", "G-code"].iter().enumerate() { ui.selectable_value(&mut self.dev_page, k, *n); } });
                 ui.separator();
                 if self.dev_page == 0 {

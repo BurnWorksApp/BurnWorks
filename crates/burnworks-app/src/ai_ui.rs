@@ -204,7 +204,7 @@ impl App {
         let Some(mut d) = self.ai.setup.take() else { return };
         let mut open = true;
         let mut done: Option<bool> = None;
-        egui::Window::new("AI chat set-up").open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
+        egui::Window::new("AI chat set-up").fits(ctx, super::feel::title_id("AI chat set-up")).open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
             ui.label("The AI chat sends your question and your design (its shapes, layers and sizes) to the AI service you choose. Its answer can change the design with BurnWorks's design tools; Ctrl+Z undoes each change.");
             ui.label(RichText::new("It can never start, frame or fire the laser, or move its head. You check the design and press Start yourself.").strong());
             ui.add_space(4.0);

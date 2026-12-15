@@ -467,7 +467,7 @@ impl App {
         let mut open = true;
         let mut p = self.prefs.clone();
         let (mut find, mut show_start) = (self.settings_find.clone(), false);
-        egui::Window::new("Settings").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new("Settings").fits(ctx, super::feel::title_id("Settings")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.horizontal(|ui| { ui.label("Find a setting"); ui.add(egui::TextEdit::singleline(&mut find).hint_text("a word: bed, units, snap, theme...").desired_width(220.0)); if !find.is_empty() && ui.small_button("Show all").clicked() { find.clear(); } });
             let fq = find.trim().to_lowercase();
             let shows = |w: &str| fq.is_empty() || super::feel::find_matches(&fq, w);

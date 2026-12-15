@@ -65,7 +65,7 @@ impl App {
         let mut open = true;
         let mut p = self.prefs.clone();
         let mut copy: Option<String> = None;
-        egui::Window::new("AI agents").open(&mut open).collapsible(false).default_width(480.0).show(ctx, |ui| {
+        egui::Window::new("AI agents").fits(ctx, super::feel::title_id("AI agents")).open(&mut open).collapsible(false).default_width(480.0).show(ctx, |ui| {
             ui.label("An AI agent on this PC (such as Claude Code) can work on your design: look at it, add and change shapes and text, set layer speed and power, import files and save the project. Every change can be undone with Ctrl+Z.");
             ui.label(RichText::new("It can never start, frame or fire the laser, or move the head. You check the design and press Start yourself.").strong());
             ui.add_space(4.0);

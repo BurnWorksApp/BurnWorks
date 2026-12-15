@@ -121,7 +121,7 @@ impl App {
             let mut open = true;
             let dt = ctx.input(|i| i.stable_dt).max(1e-4);
             let pts: usize = self.ed.doc.objs.iter().map(|o| o.outlines().iter().map(|p| p.pts.len()).sum::<usize>()).sum();
-            egui::Window::new("Performance").open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Window::new("Performance").fits(ctx, super::feel::title_id("Performance")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.label(format!("Screen updates: {:.0} per second ({:.1} ms each)", 1.0 / dt, dt * 1000.0));
                 ui.label(format!("Shapes: {}   Points: {pts}   Pages: {}", self.ed.doc.objs.len(), self.ed.page_names().len()));
                 ui.label(format!("Undo steps kept: {}   Picture previews kept: {}", self.ed.undo_steps(), self.previews.len()));
@@ -158,7 +158,7 @@ impl App {
             }
         }
         let mut reset_all = false;
-        egui::Window::new("Edit Hotkeys").open(&mut open).collapsible(false).default_width(520.0).show(ctx, |ui| {
+        egui::Window::new("Edit Hotkeys").fits(ctx, super::feel::title_id("Edit Hotkeys")).open(&mut open).collapsible(false).default_width(520.0).show(ctx, |ui| {
             ui.label("Select a command, press Set new key, then press the key (with Ctrl, Alt or Shift if you like). Esc cancels.");
             ui.horizontal(|ui| { ui.label("Search"); ui.text_edit_singleline(&mut self.hk_search); ui.checkbox(&mut self.hk_only, "Only commands with a key"); });
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {

@@ -807,7 +807,7 @@ impl App {
         let mut bridges = false;
         let mut name_fold: Option<usize> = None;
         if m.sign.font.is_empty() { m.sign.font = self.tstyle.font.clone(); }
-        egui::Window::new("Makers").open(&mut open).default_width(400.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-200.0, 110.0)).show(ctx, |ui| {
+        egui::Window::new("Makers").fits(ctx, super::feel::title_id("Makers")).open(&mut open).default_width(400.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-200.0, 110.0)).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
             });

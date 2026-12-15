@@ -79,7 +79,7 @@ impl App {
         let mut t = self.it.t.clone().unwrap_or_default();
         let (mut open, mut preview, mut frame, mut start, mut save) = (true, false, false, false, false);
         let use_center = self.start == 0;
-        egui::Window::new("Interval Test").id(egui::Id::unique("interval-test")).open(&mut open).collapsible(false).resizable(false).default_pos([160.0, 140.0]).show(ctx, |ui| {
+        egui::Window::new("Interval Test").fits(ctx, egui::Id::unique("interval-test")).id(egui::Id::unique("interval-test")).open(&mut open).collapsible(false).resizable(false).default_pos([160.0, 140.0]).show(ctx, |ui| {
             self.ready_bar(ui, s);
             ui.label("A row of filled squares, each with a different interval (line spacing). Pick the most even fill.");
             ui.horizontal(|ui| {

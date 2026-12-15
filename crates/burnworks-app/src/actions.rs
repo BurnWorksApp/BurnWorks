@@ -108,7 +108,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         ResetLayout => ("Reset to Default Layout", "", 0), Preview => ("Preview", "Alt+P", 0), ZoomPage => ("Zoom to Page", "Ctrl+0", 0), ZoomIn => ("Zoom In", "Ctrl+=", 0),
         ZoomOut => ("Zoom Out", "Ctrl+-", 0), ZoomSelection => ("Zoom to Selection", "Ctrl+Shift+A", 0), ToggleFilled => ("Toggle Wireframe / Filled", "Alt+Shift+W", 0), ToggleSidePanels => ("Toggle Side Panels", "F12", 0),
         PanView => ("Pan / Drag View", "", 0),
-        About => ("About BurnWorks", "", 0), Licence => ("Licence and Third-Party Notices", "", 0), AskQuestion => ("Support AskQuestion", "", 99), RequestFeature => ("Submit Feature Request", "", 99),
+        About => ("About BurnWorks", "", 0), Licence => ("Licence and Third-Party Notices", "", 0), AskQuestion => ("Support AskQuestion", "", 99), RequestFeature => ("Submit Feature Request", "", 0),
         ReportProblem => ("Report a Problem (GitHub)", "", 0), GettingStarted => ("Getting Started", "", 0), QuickHelp => ("Help for the Button Under the Mouse", "F1", 0), ShowTips => ("Tips", "", 0), OnlineDocs => ("Documentation", "", 0), PdfDocs => ("Printable Documentation", "", 0),
         ImportHelp => ("Bringing In Designs from Other Programs", "", 0), SupportData => ("Make a Support File...", "", 0),
         CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Update BurnWorks...", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
@@ -388,8 +388,8 @@ impl App {
             PrintBlack | PrintColors => { let d = finish::print_svg(&self.ed.doc, a == PrintColors); self.open_temp("BurnWorks print.svg", &d); }
             RefreshImage => self.refresh_image(),
             SupportData => self.browse(Do::Support, None),
-            AskQuestion => self.open_web(&format!("{GITHUB}/discussions")), RequestFeature => self.open_web(&format!("{GITHUB}/issues/new?template=feature_request.yml")),
-            ReportProblem => { self.open_web(&format!("{GITHUB}/issues/new?template=problem.yml")); self.message = Some("Your web browser opens the problem report page on GitHub.\n\nTip: Help > Troubleshooting > Make a Support File saves your settings and the laser messages in one file you can attach to the report.".into()); }
+            AskQuestion => self.open_web(&format!("{GITHUB}/discussions")), RequestFeature => { self.open_web(&format!("{GITHUB}/issues")); self.message = Some("Your web browser opens the BurnWorks Issues page on GitHub.\n\nPress New issue and pick Feature request (a free GitHub account is needed to post). Ideas already there can get a thumbs-up.".into()); }
+            ReportProblem => { self.open_web(&format!("{GITHUB}/issues")); self.message = Some("Your web browser opens the BurnWorks Issues page on GitHub.\n\nPress New issue and pick Problem report (a free GitHub account is needed to post).\n\nTip: Help > Troubleshooting > Make a Support File saves your settings and the laser messages in one file you can attach to the report.".into()); }
             NewestVersion => self.check_updates(true),
             OnlineDocs => { self.open_help(None); self.help.tab = 1; }
             GettingStarted => { self.open_help(None); self.help.tab = 0; }

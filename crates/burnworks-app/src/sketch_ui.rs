@@ -446,7 +446,7 @@ impl App {
         // At most about half the screen tall (it scrolls inside), so it never covers the Sketch Parameters window,
         // which opens in the bottom-right corner.
         let tall = ((ctx.content_rect().height() - 110.0) * 0.55).max(200.0);
-        egui::Window::new("Sketch").open(&mut open).default_width(340.0).resizable(true).max_height(tall).vscroll(true).pivot(Align2::RIGHT_TOP).default_pos(ctx.content_rect().right_top() + Vec2::new(-10.0, 110.0)).show(ctx, |ui| {
+        egui::Window::new("Sketch").fits(ctx, super::feel::title_id("Sketch")).open(&mut open).default_width(340.0).resizable(true).max_height(tall).vscroll(true).pivot(Align2::RIGHT_TOP).default_pos(ctx.content_rect().right_top() + Vec2::new(-10.0, 110.0)).show(ctx, |ui| {
             let n = |f: fn(&Ent) -> bool| s.ents.iter().filter(|e| f(e)).count();
             ui.label(format!("{} line(s), {} arc(s), {} curve(s); {} point(s); {} rule(s).", n(Ent::is_line), n(Ent::is_arc), n(Ent::is_spline), s.pts.len(), s.cons.len()));
             let m = self.ed.doc.objs[i].at;
@@ -586,7 +586,7 @@ impl App {
 
     fn params_window(&mut self, ctx: &egui::Context, i: usize, s: &Sketch) {
         let mut open = true;
-        egui::Window::new("Sketch Parameters").open(&mut open).default_width(360.0).pivot(Align2::RIGHT_BOTTOM).default_pos(ctx.content_rect().right_bottom() + Vec2::new(-10.0, -60.0)).show(ctx, |ui| {
+        egui::Window::new("Sketch Parameters").fits(ctx, super::feel::title_id("Sketch Parameters")).open(&mut open).default_width(360.0).pivot(Align2::RIGHT_BOTTOM).default_pos(ctx.content_rect().right_bottom() + Vec2::new(-10.0, -60.0)).show(ctx, |ui| {
             ui.label("Named values this sketch's dimensions can use, such as width = 80 or height = width / 2. Change one and every dimension that uses it follows.");
             ui.separator();
             egui::Grid::new("params").num_columns(4).striped(true).show(ui, |ui| {

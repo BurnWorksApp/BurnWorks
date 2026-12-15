@@ -22,7 +22,7 @@ pub const STEPS: usize = 5;
 impl App {
     /// The hint for what to do next, or None when there is nothing to show.
     pub fn next_hint(&self, s: &Snap) -> Option<Hint> {
-        if self.prefs.coach_off || self.coach_hidden || self.prefs.coach_seen & SEEN_ALL == SEEN_ALL { return None; }
+        if self.prefs.coach_off || self.coach_hidden || self.prefs.coach_seen & SEEN_ALL == SEEN_ALL || self.notes.open { return None; }
         if s.may_be_on || self.ready.is_some() || self.help.show.is_some() { return None; }
         if self.laser.is_none() {
             let text = if self.port.is_empty() && self.port_list.len() > 1 {

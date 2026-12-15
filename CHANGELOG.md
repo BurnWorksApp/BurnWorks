@@ -14,6 +14,17 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.48.0 (2026-12-15) - beta
+
+Bug reporting fixed, every window fits the screen, and a smarter search.
+
+- Bug reporting is fixed: Help > Report a Problem and Help > Submit Feature Request now open the BurnWorks Issues page on GitHub, where you press New issue.
+- Every window and dialog fits the screen: windows too tall for the screen get a scroll bar, and the Trace window puts its settings beside the preview.
+- The first start opens BurnWorks maximised, and so does Help > Reset to Default.
+- Search ranks the best match first (vectorize finds Trace Image, circle finds Circle); Enter uses the best match, and clicking the design closes the results.
+- Traced outlines go on a line layer, never on a picture layer.
+- The next-step hint waits until the release notes are closed.
+
 ## 0.47.0 (2026-12-15) - beta
 
 Release notes in the app, and a Search box beside Help
