@@ -261,7 +261,7 @@ pub struct App {
     /// Warp or Deform in progress: grid size, box, handles, shapes before bending, handle being dragged.
     bend: Option<(usize, [f64; 4], Vec<Pt>, Vec<(usize, Obj)>, Option<usize>)>,
     preview: Option<job_tools::Preview>,
-    preview_rx: Option<Receiver<Result<(CheckedJob, f64), MakeError>>>,
+    preview_rx: Option<Receiver<Result<(Vec<crate::jobsim::Move>, Vec<f64>), MakeError>>>,
     inner_first: bool,
     reduce_travel: bool,
     last_frame: Option<[f64; 4]>,
@@ -365,6 +365,8 @@ pub struct App {
     open_saved: Option<feel::OpenState>,
     /// Help > Reset to Default: the confirm screen is open.
     reset_all_ask: bool,
+    /// Set Home Here: the question is open.
+    home_ask: bool,
     /// Layer colours changed by hand, to be remembered for new designs when the mouse is let go (feel.rs).
     layers_to_keep: Vec<usize>,
     /// How many layer colours have been remembered this session.
@@ -473,8 +475,8 @@ impl Default for App {
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
-            devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -564,7 +566,7 @@ impl App {
         }
         // Auto-Home on connect (Device Settings): once per connection, after the laser has reported its settings.
         if self.laser.is_none() { self.homed = false; }
-        else if self.prefs.auto_home && !self.homed && snap.connected && snap.max_s.is_some() && !snap.busy && matches!(snap.state, Some(State::Idle | State::Alarm)) {
+        else if self.prefs.auto_home && Self::homing_on(&snap) && !self.homed && snap.connected && snap.max_s.is_some() && !snap.busy && matches!(snap.state, Some(State::Idle | State::Alarm)) {
             self.homed = true;
             if let Some(l) = &self.laser { l.send("$H"); }
         }
@@ -604,6 +606,7 @@ impl App {
         self.ai_setup_window(&ctx);
         self.finish_windows(&ctx);
         self.reset_all_window(&ctx);
+        self.home_here_window(&ctx, &snap);
         self.notes_window(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
@@ -891,7 +894,7 @@ impl App {
                 ui.separator(); self.items(ui, &[ManageCameras], s);
                 ui.separator(); self.items(ui, &[RotarySetup], s);
                 ui.separator(); self.items(ui, &[FocusTest, IntervalTest, MaterialTest, MakerComb, CenterFinder, TaperWarp], s);
-                ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s); self.items(ui, &[JobQueue], s);
+                ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s); self.items(ui, &[JobQueue, SetHomeHere], s);
                 if ui.button("Watch from Phone...").on_hover_text("Follow a job from a phone on your home network, with a STOP button. The phone cannot start or move the laser.").clicked() { self.web.win = true; }
                 ui.separator();
                 if self.laser.is_none() { if ui.button("Connect Practice Laser").clicked() { self.laser = Some(Laser::pretend()); } }
@@ -1638,6 +1641,13 @@ impl App {
         let g = |k: u32| s.settings.get(&k).copied().filter(|v| v.is_finite() && *v > 0.0);
         Some(Machine { max_s: MaxS::new(s.max_s?)?, width: if self.prefs.bed_w > 0.0 { self.prefs.bed_w } else { g(130)? }, height: if self.prefs.bed_h > 0.0 { self.prefs.bed_h } else { g(131)? }, max_speed: g(110)?.max(g(111).unwrap_or(0.0)), has_z: self.use_z, min_z: 0.0, max_z: if self.use_z { g(132).unwrap_or(0.0) } else { 0.0 }, air_code: self.air_code, ..Machine::phecda_10w() })
     }
+    /// How fast this laser moves and speeds up, for the time estimate: its own settings, or usual values before it has
+    /// told them. Galvo and K40 controllers do not report how they speed up, so they count as keeping one speed.
+    pub(super) fn limits(&self, s: &Snap) -> burnworks_core::motion::Limits {
+        let top = self.machine(s).unwrap_or_else(Machine::phecda_10w).max_speed;
+        if s.firmware.starts_with("Galvo ") || burnworks_core::k40::is_k40(&s.firmware) { return burnworks_core::motion::Limits::steady(top); }
+        burnworks_core::motion::Limits::from_settings(|k| s.settings.get(&k).copied(), top)
+    }
     fn options(&self, s: &Snap) -> Options {
         Options {
             start: match self.start { 0 => StartFrom::Absolute, 1 => StartFrom::CurrentPosition((s.work[0], s.work[1])), _ => StartFrom::UserOrigin(self.origin) },
@@ -1676,13 +1686,15 @@ impl App {
             if let Some(m) = self.machine(s) { ui.weak(format!("Reports: bed {:.0} × {:.0} mm, top speed {:.0} mm/min, 100% = S{}{}", m.width, m.height, m.max_speed, m.max_s.get(), if s.firmware.is_empty() || s.firmware == "not known yet" { String::new() } else { format!(", {}", s.firmware) })); }
             if burnworks_core::k40::is_k40(&s.firmware) { self.k40_connected(ui); }
             if s.firmware.starts_with("Galvo ") { self.galvo_connected(ui); }
-            if s.wco.is_some_and(|w| w[0].abs() > 0.01 || w[1].abs() > 0.01) { ui.label("Zero point is shifted."); if ui.button("Clear the shift").on_hover_text("Removes a shifted zero point left by another program (G92 or G10), so positions match the bed again.").clicked() { for c in ["G92.1", "G10 L2 P1 X0 Y0"] { if let Some(l) = &self.laser { l.send(c); } } } }
+            if s.home_set { ui.horizontal_wrapped(|ui| { ui.label("Home was set by hand."); if ui.add_enabled(self.idle(s), egui::Button::new("Undo Set Home")).on_hover_text("Forgets the home set with Set Home Here, so the laser's own position shows again. Nothing moves.").clicked() { if let Some(l) = &self.laser { l.send("G92.1"); } } }); }
+            else if s.wco.is_some_and(|w| w[0].abs() > 0.01 || w[1].abs() > 0.01) { ui.label("Zero point is shifted."); if ui.button("Clear the shift").on_hover_text("Removes a shifted zero point left by another program (G92 or G10), so positions match the bed again.").clicked() { for c in ["G92.1", "G10 L2 P1 X0 Y0"] { if let Some(l) = &self.laser { l.send(c); } } } }
         }
         egui::Grid::new("laser-buttons").num_columns(2).spacing([6.0, 6.0]).show(ui, |ui| {
             for pair in [[Pause, Stop], [Start, Frame], [FrameRubber, SaveGcode], [RunGcode, Home], [GoOrigin, ShowLastPos]] {
                 for a in pair { self.pb(ui, a, s); }
                 ui.end_row();
             }
+            self.pb(ui, SetHomeHere, s);
             // Bed size, one click from Frame: the size in use, and a click opens Settings at Bed size.
             let (bw, bh) = self.bed(s);
             if ui.button(format!("Bed size {bw:.0} x {bh:.0} mm")).on_hover_text("The bed size BurnWorks uses for the bed on screen and for the job checks. Click to set your own (Edit > Settings > Bed size), for a laser that moves further than it reports.").clicked() { self.win_settings = true; self.settings_find = "Bed size".into(); }
@@ -1793,8 +1805,7 @@ impl App {
         let mut go = false;
         let mut cancel = false;
         if self.start_clock.is_none() {
-            let rapid = self.machine(s).unwrap_or_else(Machine::phecda_10w).max_speed;
-            self.start_clock = Some(crate::jobtime::JobClock::new(&j.gcode(), rapid, &self.job_learned));
+            self.start_clock = Some(crate::jobtime::JobClock::new(&j.gcode(), &self.limits(s), &self.job_learned));
         }
         let est = self.start_clock.as_ref().map_or(0.0, |c| c.estimate());
         let learned = self.job_learned;
@@ -1804,7 +1815,7 @@ impl App {
             ui.heading("Ready to burn");
             ui.label(format!("{} commands. Every one was checked against your design.", j.gcode().lines().count()));
             ui.label(RichText::new(format!("Estimated time: {}   (done about {})", crate::jobsim::clock(est), crate::jobtime::finish_at(est))).strong())
-                .on_hover_text(if learned.jobs == 0 { "From the moves and speeds. Real jobs take a little longer while the head speeds up and slows down; after each finished job BurnWorks learns how much longer on your laser.".to_string() } else { format!("From the moves and speeds, corrected by your last {} finished job(s): they took {:.0}% of the plain estimate.", learned.jobs, learned.factor * 100.0) });
+                .on_hover_text(if learned.jobs == 0 { "From the moves and speeds, and how fast your laser speeds up and slows down. After each finished job BurnWorks learns how long jobs really take on your laser.".to_string() } else { format!("From the moves and speeds, and how fast your laser speeds up and slows down, corrected by your last {} finished job(s): they took {:.0}% of the plain estimate.", learned.jobs, learned.factor * 100.0) });
             let names = self.ed.page_names();
             if names.len() > 1 {
                 let left: Vec<&String> = names.iter().filter(|n| n.starts_with("Plate ") && !n.ends_with(" ✓ cut")).collect();
@@ -1875,7 +1886,7 @@ impl App {
             egui::Grid::new("jog").spacing([4.0, 4.0]).show(ui, |ui| {
                 for dy in [1.0, 0.0, -1.0] {
                     for dx in [-1.0, 0.0, 1.0] {
-                        if dx == 0.0 && dy == 0.0 { if ui.add_enabled(ok, egui::Button::new("Home").min_size(Vec2::new(44.0, 36.0))).on_hover_text("Home the laser").clicked() { home = true; } }
+                        if dx == 0.0 && dy == 0.0 { if ui.add_enabled(ok && Self::homing_on(s), egui::Button::new("Home").min_size(Vec2::new(44.0, 36.0))).on_hover_text("Home the laser").on_disabled_hover_text(if Self::homing_on(s) { "Home works when the laser is connected and standing still." } else { "Homing is turned off on this laser ($22=0). Push the head into the home corner by hand, then press Set Home Here." }).clicked() { home = true; } }
                         else if arrow_button(ui, dx as f32, dy as f32, ok) { j = Some((dx, dy, 0.0)); }
                     }
                     ui.end_row();

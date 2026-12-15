@@ -133,6 +133,7 @@ pub fn about(a: Act) -> &'static str {
         RunGcode => "Send a G-code file. It gets the same checks as a job, including the 100% power limit.",
         JobQueue => "Line up jobs to burn one after another, each with its copies and a note. The queue never starts a job by itself: you press Start next, then START BURNING.",
         Home => "Move the head to its home corner to find its true position.",
+        SetHomeHere => "For when the head is already in the home corner but BurnWorks shows it somewhere else: makes where it stands now X 0, Y 0. Nothing moves.",
         GoOrigin => "Move the head to the User Origin (laser off).",
         ShowLastPos => "Show where the last Frame went on the design.",
         OptimizeSettings => "Choose the burn order: holes before outsides, and nearby shapes one after another to save travel.",
@@ -169,7 +170,9 @@ impl App {
             Pause => if self.laser.is_none() || !s.busy { "Nothing is running to pause.".into() } else if matches!(s.state, Some(State::Hold)) { "Already paused. Press Resume to carry on.".into() } else { laser().into() },
             Resume => "Nothing is paused.".into(),
             Stop => "No laser is connected, so there is nothing to stop.".into(),
-            Home | RunGcode | JogLeft | JogRight | JogUp | JogDown | GoOrigin => laser().into(),
+            Home if self.idle(s) => "Homing is turned off on this laser ($22=0), so it cannot find its corner by itself. Push the head into the home corner by hand, then press Set Home Here.".into(),
+            SetHomeHere if self.idle(s) => "This kind of laser keeps its own zero point. Use Home.".into(),
+            Home | SetHomeHere | RunGcode | JogLeft | JogRight | JogUp | JogDown | GoOrigin => laser().into(),
             MoveToLaser | LaserToCenter | LaserToUL | LaserToUR | LaserToLL | LaserToLR | LaserToTop | LaserToBottom | LaserToLeft | LaserToRight
                 if n > 0 => laser().into(),
             ShowLastPos => "Nothing has been framed yet. Press Frame first.".into(),

@@ -192,8 +192,9 @@ impl App {
             std::thread::spawn(move || { let _ = tx.send(make(&b.shapes, &b.layers, &m, &o)); });
             self.working = Some(rx);
         } else {
+            let lim = self.limits(s);
             let (tx, rx) = channel();
-            std::thread::spawn(move || { let _ = tx.send(make(&b.shapes, &b.layers, &m, &o).map(|j| (j, m.max_speed))); });
+            std::thread::spawn(move || { let _ = tx.send(make(&b.shapes, &b.layers, &m, &o).map(|j| crate::jobsim::timed_moves(&j.gcode(), &lim))); });
             self.preview_rx = Some(rx);
             self.preview = None;
         }

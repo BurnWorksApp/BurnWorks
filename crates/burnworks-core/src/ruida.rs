@@ -991,6 +991,7 @@ impl<T: Transport> Controller for RuidaLink<T> {
             quiet: self.quiet_for().as_secs_f64(),
             dot_on: false,
             position_ok: true,
+            home_set: false,
             firmware: self.firmware.clone(),
         }
     }

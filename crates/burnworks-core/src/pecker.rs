@@ -223,6 +223,7 @@ impl<C: Controller> Controller for PeckerLink<C> {
     /// Straight to the GRBL link's STOP: never checked, never waits.
     fn stop(&mut self) { self.inner.stop(); self.beam = Beam::default(); }
     fn clear_stop(&mut self) { self.inner.clear_stop() }
+    fn home_here(&mut self) -> Result<(), Refusal> { self.blocked()?; self.inner.home_here() }
     fn send(&mut self, line: &str) -> Result<(), Refusal> {
         self.blocked()?;
         let b = self.check_lines([line])?;

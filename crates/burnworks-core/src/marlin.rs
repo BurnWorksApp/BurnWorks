@@ -859,6 +859,7 @@ impl<P: Port> MarlinLink<P> {
             quiet: self.heard.elapsed().as_secs_f64(),
             dot_on: false,
             position_ok: self.pos_ok,
+            home_set: false,
             firmware: self.firmware.clone(),
         }
     }

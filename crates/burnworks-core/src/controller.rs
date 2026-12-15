@@ -33,6 +33,8 @@ pub struct Status {
     pub quiet: f64,
     pub dot_on: bool,
     pub position_ok: bool,
+    /// Home was set by hand (Set Home Here).
+    pub home_set: bool,
     pub firmware: Firmware,
 }
 
@@ -40,6 +42,8 @@ pub trait Controller: Send {
     /// EMERGENCY STOP: drops everything waiting and stops the laser at once. Safe any time, any number of times.
     fn stop(&mut self);
     fn clear_stop(&mut self);
+    /// Set Home Here: where the head stands now is X 0, Y 0. Nothing moves.
+    fn home_here(&mut self) -> Result<(), Refusal> { Err(Refusal::Unsupported("this laser keeps its own zero point: use Home".into())) }
     /// One GRBL 1.1 style line (G-code, `$J=` jog, `$H`, `$X`, `$$`...), translated as needed.
     fn send(&mut self, line: &str) -> Result<(), Refusal>;
     /// A checked job, with the device's start and end scripts around it.
@@ -73,6 +77,7 @@ pub trait Controller: Send {
 impl Controller for Box<dyn Controller> {
     fn stop(&mut self) { (**self).stop() }
     fn clear_stop(&mut self) { (**self).clear_stop() }
+    fn home_here(&mut self) -> Result<(), Refusal> { (**self).home_here() }
     fn send(&mut self, line: &str) -> Result<(), Refusal> { (**self).send(line) }
     fn start_job_with(&mut self, job: &CheckedJob, start: &str, end: &str) -> Result<(), Refusal> { (**self).start_job_with(job, start, end) }
     fn start_job(&mut self, job: &CheckedJob) -> Result<(), Refusal> { (**self).start_job(job) }
@@ -96,6 +101,7 @@ impl Controller for Box<dyn Controller> {
 impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
     fn stop(&mut self) { crate::grbl::Link::stop(self) }
     fn clear_stop(&mut self) { crate::grbl::Link::clear_stop(self) }
+    fn home_here(&mut self) -> Result<(), Refusal> { crate::grbl::Link::home_here(self) }
     fn send(&mut self, line: &str) -> Result<(), Refusal> { crate::grbl::Link::send(self, line) }
     fn start_job_with(&mut self, job: &CheckedJob, start: &str, end: &str) -> Result<(), Refusal> { crate::grbl::Link::start_job_with(self, job, start, end) }
     fn start_stream(&mut self, file: &[String]) -> Result<(), Refusal> { crate::grbl::Link::start_stream(self, file) }
@@ -109,7 +115,7 @@ impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
     fn poll(&mut self) { crate::grbl::Link::poll(self) }
     fn take_events(&mut self) -> Vec<Event> { std::mem::take(&mut self.events) }
     fn status(&self) -> Status {
-        Status { state: Some(self.state.clone()), work: self.work_pos(), wco: self.wco, max_s: self.gate.max_s().map(|m| m.get()), settings: self.settings.clone(), busy: self.busy(), may_be_on: self.laser_may_be_on(), stopped: self.is_stopped(), job: self.job_progress(), quiet: self.quiet_for().as_secs_f64(), dot_on: self.dot_on(), position_ok: self.position_ok(), firmware: self.firmware.clone() }
+        Status { state: Some(self.state.clone()), work: self.work_pos(), wco: self.wco, max_s: self.gate.max_s().map(|m| m.get()), settings: self.settings.clone(), busy: self.busy(), may_be_on: self.laser_may_be_on(), stopped: self.is_stopped(), job: self.job_progress(), quiet: self.quiet_for().as_secs_f64(), dot_on: self.dot_on(), position_ok: self.position_ok(), home_set: self.home_set(), firmware: self.firmware.clone() }
     }
     fn stopped_job(&self) -> Option<&Stopped> { crate::grbl::Link::stopped_job(self) }
     fn forget_stopped_job(&mut self) { crate::grbl::Link::forget_stopped_job(self) }

@@ -5,7 +5,7 @@ use super::*;
 use crate::jobsim::{self, Move};
 
 /// What the Preview window shows.
-pub struct Preview { pub moves: Vec<Move>, pub stats: (f64, f64, f64), pub at: f64, pub play: bool, pub travel: bool, pub bounds: [f64; 4] }
+pub struct Preview { pub moves: Vec<Move>, pub secs: Vec<f64>, pub stats: (f64, f64, f64), pub at: f64, pub play: bool, pub travel: bool, pub bounds: [f64; 4] }
 
 /// Test-only grid of squares on layers (the windows now burn their tests directly: see mattest.rs and interval.rs).
 #[cfg(test)]
@@ -113,8 +113,9 @@ impl App {
         let m = self.machine(s).unwrap_or_else(Machine::phecda_10w);
         let Some(shapes) = self.job_shapes() else { return };
         let ((shapes, layers), o) = (self.with_subs(shapes), self.options(s));
+        let lim = self.limits(s);
         let (tx, rx) = channel();
-        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).map(|j| (j, m.max_speed))); });
+        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).map(|j| jobsim::timed_moves(&j.gcode(), &lim))); });
         self.preview_rx = Some(rx);
         self.preview = None;
     }
@@ -124,11 +125,11 @@ impl App {
             if let Ok(x) = r.try_recv() {
                 self.preview_rx = None;
                 match x {
-                    Ok((j, rapid)) => {
-                        let moves = jobsim::moves(&j.gcode(), rapid);
+                    Ok((moves, secs)) => {
                         let b = moves.iter().flat_map(|m| [m.a, m.b]).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
-                        let stats = jobsim::stats(&moves);
-                        self.preview = Some(Preview { at: stats.2, moves, stats, play: false, travel: true, bounds: b });
+                        let (burn, travel) = jobsim::lengths(&moves);
+                        let stats = (burn, travel, secs.iter().sum());
+                        self.preview = Some(Preview { at: stats.2, moves, secs, stats, play: false, travel: true, bounds: b });
                     }
                     Err(e) => self.message = Some(explain(&e)),
                 }
@@ -140,7 +141,7 @@ impl App {
         let mut open = true;
         egui::Window::new("Preview").fits(ctx, super::feel::title_id("Preview")).open(&mut open).collapsible(false).default_size([640.0, 560.0]).show(ctx, |ui| {
             ui.label(format!("Estimated time {}   ·   burning {:.0} mm   ·   travel {:.0} mm", jobsim::clock(p.stats.2 * factor), p.stats.0, p.stats.1))
-                .on_hover_text(if factor == 1.0 { "From the moves and speeds. After each finished job BurnWorks learns how much longer jobs really take on your laser." } else { "From the moves and speeds, corrected by how long your finished jobs really took." });
+                .on_hover_text(if factor == 1.0 { "From the moves and speeds, and how fast your laser speeds up and slows down. After each finished job BurnWorks learns how long jobs really take on your laser." } else { "From the moves and speeds, and how fast your laser speeds up and slows down, corrected by how long your finished jobs really took." });
             ui.horizontal(|ui| {
                 if ui.button(if p.play { "Pause" } else { "Play" }).clicked() { if p.at >= p.stats.2 { p.at = 0.0; } p.play = !p.play; }
                 ui.add(egui::Slider::new(&mut p.at, 0.0..=p.stats.2.max(0.001)).show_value(false));
@@ -156,10 +157,9 @@ impl App {
             let k = ((r.width() - 20.0) / (b[2] - b[0]).max(1e-6) as f32).min((r.height() - 20.0) / (b[3] - b[1]).max(1e-6) as f32);
             let to = |q: Pt| Pos2::new(r.center().x + ((q.0 - (b[0] + b[2]) / 2.0) as f32) * k, r.center().y - ((q.1 - (b[1] + b[3]) / 2.0) as f32) * k);
             let mut t = 0.0;
-            for m in &p.moves {
-                let d = jobsim::secs(m) + 0.01;
+            for (m, &d) in p.moves.iter().zip(&p.secs) {
                 if t >= p.at { break; }
-                let frac = ((p.at - t) / d).min(1.0);
+                let frac = ((p.at - t) / d.max(1e-9)).min(1.0);
                 let end = (m.a.0 + (m.b.0 - m.a.0) * frac, m.a.1 + (m.b.1 - m.a.1) * frac);
                 if m.burn { pa.line_segment([to(m.a), to(end)], Stroke::new(1.2, Color32::BLACK)); }
                 else if p.travel { pa.line_segment([to(m.a), to(end)], Stroke::new(0.6, Color32::from_rgb(220, 60, 60))); }

@@ -128,6 +128,11 @@ pub struct Link<P: Port> {
     /// been homed since (which makes the position right again).
     alarm_since_stop: bool,
     homed_since_stop: bool,
+    /// Set Home Here: the machine position (X, Y) the owner said is 0, 0. A reset makes GRBL forget it (it is a G92
+    /// offset), so it is sent again afterwards.
+    home: Option<[f64; 2]>,
+    /// When BurnWorks last sent a reset: a restart it did not ask for means the laser lost power, and its position with it.
+    reset_sent: Option<std::time::Instant>,
 }
 
 /// How long the Align dot stays on. The laser controller itself turns it off after this, whatever BurnWorks does.
@@ -135,7 +140,7 @@ pub const DOT_SECONDS: u32 = 30;
 
 impl<P: Port> Link<P> {
     pub fn new(port: P) -> Self {
-        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false }
+        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false, home: None, reset_sent: None }
     }
 
     /// STOP. Drops everything waiting, then sends GRBL's reset byte. Never queued, never gated.
@@ -151,6 +156,7 @@ impl<P: Port> Link<P> {
         self.job = false;
         self.stopped = true;
         self.reset_at = Some(std::time::Instant::now());
+        self.reset_sent = self.reset_at;
         let first = self.port.write(&[RESET]);
         let second = self.port.write(&[RESET]); // repeated in case a byte is lost
         self.gate.after_reset();
@@ -159,7 +165,27 @@ impl<P: Port> Link<P> {
 
     /// After STOP nothing is sent until the user clears it.
     pub fn clear_stop(&mut self) { self.stopped = false; }
-    pub fn work_pos(&self) -> [f64; 3] { let o = self.wco.unwrap_or_default(); std::array::from_fn(|i| self.mpos[i] - o[i]) }
+    pub fn work_pos(&self) -> [f64; 3] { let mut o = self.wco.unwrap_or_default(); if let Some(h) = self.home { o[0] = h[0]; o[1] = h[1]; } std::array::from_fn(|i| self.mpos[i] - o[i]) }
+    /// Set Home Here: the head stands in the home corner, so where it is now is X 0, Y 0. Nothing moves.
+    pub fn home_here(&mut self) -> Result<(), Refusal> {
+        self.supported()?;
+        if self.stopped || self.busy() || self.state != State::Idle || self.wco.is_none() { return Err(Refusal::Unsupported("the laser must be standing still and ready: wait a moment and try again".into())); }
+        self.send("G92 X0 Y0")?;
+        self.home = Some([self.mpos[0], self.mpos[1]]);
+        self.expected_wco = [self.mpos[0], self.mpos[1], 0.0];
+        Ok(())
+    }
+    /// Home was set by hand (and not cleared or homed over since).
+    pub fn home_set(&self) -> bool { self.home.is_some() }
+    fn forget_home(&mut self) { if self.home.take().is_some() { self.expected_wco = [0.0; 3]; } }
+    /// After a reset GRBL has forgotten the home set by hand: it is told again once the laser stands still and ready.
+    fn keep_home(&mut self) {
+        let (Some(h), Some(w)) = (self.home, self.wco) else { return };
+        if self.stopped || self.busy() || self.state != State::Idle || (0..2).all(|i| (w[i] - h[i]).abs() <= 0.01) { return; }
+        self.queue.push_back(format!("G21 G92 X{:.3} Y{:.3}", self.mpos[0] - h[0], self.mpos[1] - h[1]));
+        self.wco = None;
+        self.pump();
+    }
     pub fn is_stopped(&self) -> bool { self.stopped }
     /// Running something, or restarting after a reset (see reset_at).
     pub fn busy(&self) -> bool { self.job || self.dot || self.restarting() || !self.queue.is_empty() || !self.in_flight.is_empty() }
@@ -233,6 +259,7 @@ impl<P: Port> Link<P> {
         self.queue.clear();
         self.in_flight.clear();
         self.reset_at = Some(std::time::Instant::now());
+        self.reset_sent = self.reset_at;
         let first = self.port.write(&[RESET]);
         let second = self.port.write(&[RESET]);
         self.gate.after_reset();
@@ -252,7 +279,7 @@ impl<P: Port> Link<P> {
         // A setting written here ($13 inches, $32 laser mode...) is read back, so what BurnWorks knows stays true.
         let setting = up.starts_with('$') && !up.starts_with("$J=") && up.contains('=');
         // A new zero point (G10, G92, G54 to G59) is not trusted until the laser reports it.
-        if !up.starts_with('$') && words(&up).is_ok_and(|w| w.iter().any(|&(c, v)| c == 'G' && [10.0, 54.0, 55.0, 56.0, 57.0, 58.0, 59.0, 92.0, 92.1].contains(&v))) { self.wco = None; }
+        if !up.starts_with('$') && words(&up).is_ok_and(|w| w.iter().any(|&(c, v)| c == 'G' && [10.0, 54.0, 55.0, 56.0, 57.0, 58.0, 59.0, 92.0, 92.1].contains(&v))) { self.wco = None; self.forget_home(); }
         // Several settings written at once are read back once, after the last (a waiting "$$" moves to the end).
         if setting { self.queue.retain(|q| q != "$$"); }
         self.queue.push_back(l);
@@ -360,6 +387,7 @@ impl<P: Port> Link<P> {
             self.reply(line.trim());
         }
         if !self.stopped { self.pump(); }
+        self.keep_home();
         self.dot_off_now_if_still();
         if self.job && self.queue.is_empty() && self.in_flight.is_empty() && self.state == State::Idle { self.job = false; self.sent.clear(); self.events.push(Event::Finished); }
         if self.dot && self.queue.is_empty() && self.in_flight.is_empty() && self.state == State::Idle { self.dot = false; self.events.push(Event::Line(format!("Align dot off ({DOT_SECONDS} seconds are up)."))); }
@@ -385,7 +413,11 @@ impl<P: Port> Link<P> {
         if l == "ok" {
             // An "ok" with no line waiting (some firmware sends extra ones) is ignored rather than counted.
             let done = self.in_flight.pop_front();
-            if done.as_deref() == Some("$H") { self.homed_since_stop = true; }
+            if done.as_deref() == Some("$H") {
+                self.homed_since_stop = true;
+                // The laser found its own home: the one set by hand is over.
+                if self.home.is_some() { self.forget_home(); self.wco = None; self.queue.push_back("G92.1".into()); }
+            }
             let was = done.is_some();
             // Only a status newer than this reply counts (an older "Idle" could end a job or the dot too early).
             if self.job || self.dot { self.state = State::Unknown; }
@@ -397,6 +429,8 @@ impl<P: Port> Link<P> {
             let which = self.in_flight.pop_front().unwrap_or_default();
             let code = n.trim().parse().unwrap_or(0);
             let was_job = self.job;
+            // A laser that does not take a zero point: do not ask it again and again.
+            if which.contains("G92 ") { self.forget_home(); }
             self.events.push(Event::Error(code, which));
             if was_job { self.stop(); } // a job with a rejected line is not the checked job any more
             return;
@@ -411,6 +445,7 @@ impl<P: Port> Link<P> {
         }
         if l.starts_with("Grbl") {
             self.reset_at = None;
+            if !self.reset_sent.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(5)) { self.forget_home(); }
             if self.job { self.stop(); self.events.push(Event::Lost("The controller restarted during a job.".into())); }
             // Lines queued before the restart were meant for the old state: none of them is sent afterwards.
             self.queue.clear();
@@ -439,9 +474,10 @@ impl<P: Port> Link<P> {
         if self.state == State::Alarm { self.alarm_since_stop = true; }
         // $13=1: the laser reports positions in inches; everything here is millimetres.
         let k = if self.settings.get(&13) == Some(&1.0) { 25.4 } else { 1.0 };
+        let three = |v: &str| { let n: Vec<f64> = v.split(',').filter_map(|n| n.parse().ok()).collect(); (n.len() >= 3 && n.iter().all(|x| x.is_finite())).then(|| [n[0] * k, n[1] * k, n[2] * k]) };
+        // The offset first: a work position (WPos) in the same report is only right with it.
+        if let Some(v) = p.clone().find_map(|f| f.strip_prefix("WCO:")).and_then(three) { self.wco = Some(v); }
         for f in p {
-            let three = |v: &str| { let n: Vec<f64> = v.split(',').filter_map(|n| n.parse().ok()).collect(); (n.len() >= 3 && n.iter().all(|x| x.is_finite())).then(|| [n[0] * k, n[1] * k, n[2] * k]) };
-            if let Some(v) = f.strip_prefix("WCO:").and_then(three) { self.wco = Some(v); }
             if let Some(v) = f.strip_prefix("MPos:").and_then(three) { self.mpos = v; }
             if let Some(v) = f.strip_prefix("WPos:").and_then(three) { let o = self.wco.unwrap_or_default(); self.mpos = std::array::from_fn(|i| v[i] + o[i]); }
         }

@@ -8,6 +8,7 @@ pub mod gate;
 pub mod grbl;
 pub mod k40;
 pub mod marlin;
+pub mod motion;
 pub mod pecker;
 pub mod power;
 pub mod resume;

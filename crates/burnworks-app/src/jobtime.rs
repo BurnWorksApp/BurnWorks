@@ -2,35 +2,39 @@
 //! finish time while the job runs.
 //!
 //! The laser only tells us which lines it has accepted. GRBL accepts about `PLANNER` moves ahead of the one it
-//! is burning, so the line being burned is taken to be that many behind. The estimate from the moves alone
-//! leaves out speeding up and slowing down, so it is corrected two ways: by how fast this job is really going,
-//! and by what earlier jobs on this laser really took (kept in `job-time.json`). Nothing here changes what is
+//! is burning, so the line being burned is taken to be that many behind. The estimate follows the laser's own
+//! settings for speeding up and slowing down (`burnworks_core::motion`), and is corrected two ways: by how fast this
+//! job is really going, and by what earlier jobs on this laser really took (kept in `job-time.json`). Nothing here changes what is
 //! sent to the laser.
 
+use burnworks_core::motion::Limits;
+pub use burnworks_core::motion::PLANNER;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
-/// About how many moves GRBL holds ahead of the one it is burning.
-pub const PLANNER: usize = 15;
 pub const FILE: &str = "job-time.json";
 
 /// What finished jobs on this laser really took, compared with the plain estimate.
+/// `rule`: which way of estimating it was compared with; what was learned about an older one no longer fits.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
-pub struct Learned { pub factor: f64, pub jobs: u32 }
-impl Default for Learned { fn default() -> Self { Learned { factor: 1.0, jobs: 0 } } }
+pub struct Learned { pub factor: f64, pub jobs: u32, #[serde(default)] rule: u32 }
+const RULE: u32 = 1;
+impl Default for Learned { fn default() -> Self { Learned { factor: 1.0, jobs: 0, rule: RULE } } }
 
 impl Learned {
+    /// What was saved, if it still fits today's way of estimating.
+    pub fn current(self) -> Self { if self.rule == RULE { self } else { Self::default() } }
     /// After a finished job: `took` real seconds for a job whose plain estimate was `est`.
     /// Very short jobs and odd results (paused for ages, a jammed head) teach nothing.
     pub fn learn(&mut self, est: f64, took: f64) -> bool {
         if est < 20.0 || !took.is_finite() { return false; }
         let f = took / est;
-        if !(0.5..=4.0).contains(&f) { return false; }
+        if !(0.2..=4.0).contains(&f) { return false; }
         self.factor = if self.jobs == 0 { f } else { 0.7 * self.factor + 0.3 * f };
         self.jobs = self.jobs.saturating_add(1);
         true
     }
-    pub fn safe(&self) -> f64 { if self.factor.is_finite() { self.factor.clamp(0.5, 4.0) } else { 1.0 } }
+    pub fn safe(&self) -> f64 { if self.factor.is_finite() { self.factor.clamp(0.2, 4.0) } else { 1.0 } }
 }
 
 /// Where a running job is.
@@ -47,9 +51,9 @@ pub struct JobClock {
 }
 
 impl JobClock {
-    pub fn new(gcode: &str, rapid: f64, learned: &Learned) -> Self {
+    pub fn new(gcode: &str, lim: &Limits, learned: &Learned) -> Self {
         let mut cum = vec![0.0];
-        for t in crate::jobsim::line_times(gcode, rapid) { cum.push(cum.last().unwrap() + t); }
+        for t in crate::jobsim::line_times(gcode, lim) { cum.push(cum.last().unwrap() + t); }
         JobClock { cum, prior: learned.safe(), started: None, paused: Duration::ZERO, pause_from: None }
     }
     pub fn lines(&self) -> usize { self.cum.len() - 1 }

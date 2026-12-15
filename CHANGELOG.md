@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.52.0 (2026-12-15) - beta
+
+Set Home Here, and job times that match
+
+- Set Home Here (Laser panel and Laser Tools menu): when the head is already in the home corner but BurnWorks shows it somewhere else, this makes where it stands now X 0, Y 0. Nothing moves. It asks first, Undo Set Home puts it back, and it is kept after a STOP.
+- Home is greyed out on a laser that has homing turned off, and says what to do instead. Before, the laser just refused the command.
+- Job time: the estimate now follows your laser's own acceleration, top speed and corner settings. Before, jobs with many short lines (curved or bent text) could show more than twice the real time. What BurnWorks had learned from earlier jobs starts fresh, because it was compared with the old estimate.
+- Detailed jobs run more smoothly: commands are now sent to the laser several times more often while a job runs, so the head does not have to wait for them.
+- The practice laser speeds up, slows down for corners and stops like a real one, and follows arcs (G2, G3) in G-code files.
+
 ## 0.51.0 (2026-12-15) - beta
 
 Bend Text: curve text around a circle

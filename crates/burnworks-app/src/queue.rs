@@ -400,9 +400,9 @@ impl App {
         let Some(((shapes, layers), o)) = job else { return Err(self.message.take().unwrap_or_else(|| "The design could not be made into a job.".into())) };
         if !shapes.iter().any(|q| layers.get(q.layer).is_some_and(|l| l.output)) { return Err("There is nothing to burn in that design.\n\nHow to fix it: put shapes on a layer with Output on (or select some, with Cut Selected Graphics), then add it again.".into()); }
         let id = self.queue.new_id();
-        let (m, learned) = (self.machine(s).unwrap_or_else(Machine::phecda_10w), self.job_learned);
+        let (m, lim, learned) = (self.machine(s).unwrap_or_else(Machine::phecda_10w), self.limits(s), self.job_learned);
         let (tx, rx) = channel();
-        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).ok().map(|j| crate::jobtime::JobClock::new(&j.gcode(), m.max_speed, &learned).estimate())); });
+        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).ok().map(|j| crate::jobtime::JobClock::new(&j.gcode(), &lim, &learned).estimate())); });
         self.queue.estimate_later(id, rx);
         Ok(Entry { id, name, what: What::Design { project, set }, source, frozen_at: now_text(), copies: 1, done: 0, note: String::new(), est: None, summary, air, hold: false, runs: vec![] })
     }
@@ -411,10 +411,10 @@ impl App {
         if text.len() > MAX_GCODE { return Err("That G-code file is too big for the queue (over 16 MB).\n\nHow to fix it: run it on its own with Run G-code in the Laser panel.".into()); }
         if !text.lines().any(|l| { let l = l.split(';').next().unwrap_or("").trim(); !l.is_empty() && !l.starts_with('(') }) { return Err("The file has no commands in it.\n\nHow to fix it: choose the G-code file that holds the job (it should have G0 and G1 lines).".into()); }
         let id = self.queue.new_id();
-        let (rapid, learned) = (self.machine(s).map_or(6000.0, |m| m.max_speed), self.job_learned);
+        let (lim, learned) = (self.limits(s), self.job_learned);
         let (tx, rx) = channel();
         let t = text.clone();
-        std::thread::spawn(move || { let _ = tx.send(Some(crate::jobtime::JobClock::new(&t, rapid, &learned).estimate())); });
+        std::thread::spawn(move || { let _ = tx.send(Some(crate::jobtime::JobClock::new(&t, &lim, &learned).estimate())); });
         self.queue.estimate_later(id, rx);
         let summary = vec!["A G-code file made elsewhere. It is not compared with a design; the whole file is checked against this laser (power, bed size, safety gate) when you start it.".into()];
         Ok(Entry { id, name, what: What::Gcode { text }, source, frozen_at: now_text(), copies: 1, done: 0, note: String::new(), est: None, summary, air: false, hold: false, runs: vec![] })

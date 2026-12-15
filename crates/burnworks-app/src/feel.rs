@@ -505,6 +505,22 @@ impl App {
         self.message = Some("BurnWorks is back to its usual settings. Your designs, libraries, macros and devices are as they were.".into());
     }
 
+    /// Set Home Here: asks first, because jobs then count on the head really being in the corner.
+    pub(super) fn home_here_window(&mut self, ctx: &egui::Context, s: &crate::laser::Snap) {
+        if !self.home_ask { return; }
+        let (mut yes, mut no) = (false, false);
+        egui::Modal::new(egui::Id::unique("set home here")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.heading("Is the head in the home corner?");
+            ui.label(format!("BurnWorks shows it at X {:.1}, Y {:.1}. This makes where it stands now X 0, Y 0. Nothing moves and the laser stays off.", s.work[0], s.work[1]));
+            ui.label("Home is the corner at the bottom left of the bed on screen (usually front left on the laser). If the head is somewhere else, a job could push it against the frame.");
+            ui.weak("To undo it: Undo Set Home in the Laser panel.");
+            ui.horizontal(|ui| { yes = ui.add_enabled(self.can(super::Act::SetHomeHere, s), egui::Button::new("Yes, set home here")).clicked(); no = ui.button("Cancel").clicked(); });
+        });
+        if no || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.home_ask = false; }
+        if yes { self.home_ask = false; if let Some(l) = &self.laser { l.cmd(crate::laser::Cmd::HomeHere); } }
+    }
+
     /// The confirm screen for Help > Reset to Default.
     pub(super) fn reset_all_window(&mut self, ctx: &egui::Context) {
         if !self.reset_all_ask { return; }

@@ -17,8 +17,9 @@ use std::time::{Duration, Instant};
 /// `Stream`: a G-code file made elsewhere (Run G-code), gated whole and run like a job.
 /// `StartWith` and `Stream` are burns: when one finishes normally, `Snap::burns_done` goes up (framing never counts).
 /// Continue: the burn STOP interrupted, from a little before where it stopped (with an Align correction, if any).
+/// HomeHere: where the head stands now is X 0, Y 0 (nothing moves).
 /// Dot: the Align dot at X, Y and power S (it turns itself off after DOT_SECONDS); DotOff turns it off now.
-pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped }
+pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped, HomeHere }
 
 /// A burn that STOP interrupted and that can be continued.
 #[derive(Clone, Debug, PartialEq)]
@@ -63,6 +64,8 @@ pub struct Snap {
     pub dot_on: bool,
     /// The laser's position can be trusted (no alarm since the last STOP, or homed since).
     pub position_ok: bool,
+    /// Home was set by hand (Set Home Here).
+    pub home_set: bool,
     /// The controller software (GRBL 1.1h, grblHAL, FluidNC...), and its name when BurnWorks cannot control it.
     pub firmware: String,
     pub unsupported: Option<String>,
@@ -147,6 +150,17 @@ fn starts_motion(c: &Cmd) -> bool { matches!(c, Cmd::StartWith(..) | Cmd::Start(
 /// The head is still moving from a jog (or one was sent a moment ago).
 fn moving(state: Option<State>, jog_at: Option<Instant>) -> bool { matches!(state, Some(State::Jog)) || jog_at.is_some_and(|t| t.elapsed() < JOG_SETTLE) }
 
+/// Waits a moment for a command. Windows rounds `recv_timeout` up to about 15 ms, and a GRBL laser holds only 127 bytes
+/// (about five short lines): detailed work would run out of lines and stutter. While the laser is busy the wait is a
+/// sleep, which Windows keeps to the millisecond.
+fn next_cmd(rx: &Receiver<Cmd>, streaming: bool) -> Result<Cmd, RecvTimeoutError> {
+    use std::sync::mpsc::TryRecvError;
+    if !streaming { return rx.recv_timeout(Duration::from_millis(3)); }
+    if let Ok(c) = rx.try_recv() { return Ok(c); }
+    std::thread::sleep(Duration::from_millis(2));
+    rx.try_recv().map_err(|e| match e { TryRecvError::Empty => RecvTimeoutError::Timeout, TryRecvError::Disconnected => RecvTimeoutError::Disconnected })
+}
+
 /// If the link thread ever panics, this still resets the laser on the way out.
 struct Guard(Box<dyn Controller>);
 impl Drop for Guard { fn drop(&mut self) { self.0.stop(); } }
@@ -176,10 +190,11 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
     // laser's next report may still say Idle).
     let mut held: Option<(Cmd, Instant)> = None;
     let mut jog_at: Option<Instant> = None;
+    let mut streaming = false;
     loop {
         if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); if held.take().is_some() { log.push("The job waiting for the head to stop moving was not started (STOP).".into()); } }
         let mut next: Option<Cmd> = None;
-        match rx.recv_timeout(Duration::from_millis(3)) {
+        match next_cmd(&rx, streaming) {
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => {}
             Ok(c) => {
@@ -211,6 +226,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                     Cmd::Continue(f) => match g.0.start_continue(f.as_ref()) { Ok(()) => { burning = true; log.push(if f.is_some() { "Job continued, moved to where the material is now." } else { "Job continued." }.into()) } Err(e) => log.push(format!("BLOCKED continue: {e}")) },
                     Cmd::Dot(x, y, p) => match g.0.dot(x, y, p) { Ok(()) => log.push(format!("Align dot on at X{x:.2} Y{y:.2} (it turns off by itself after {} seconds).", burnworks_core::grbl::DOT_SECONDS)), Err(e) => log.push(format!("BLOCKED dot: {e}")) },
                     Cmd::DotOff => g.0.dot_off(),
+                    Cmd::HomeHere => match g.0.home_here() { Ok(()) => log.push("Home set here: the head's place is now X 0, Y 0. Nothing moved.".into()), Err(e) => log.push(format!("BLOCKED Set Home Here: {e}")) },
                     Cmd::ForgetStopped => g.0.forget_stopped_job(),
                 }
             }
@@ -240,6 +256,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
             });
         }
         let st = g.0.status();
+        streaming = st.busy;
         let want = !lost && (st.busy || st.may_be_on);
         if want && awake.is_none() && !awake_failed {
             match keepawake::Builder::default().idle(true).reason("BurnWorks laser job running").app_name("BurnWorks").create() {
@@ -260,7 +277,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
         prev_len = log.len();
         let mut q = s.snap.lock().unwrap_or_else(|e| e.into_inner());
         let st = g.0.status();
-        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
+        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, home_set: st.home_set, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
     }
 }
 

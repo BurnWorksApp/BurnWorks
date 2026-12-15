@@ -14,7 +14,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - A job sent while the head is still moving waits for it to stand still instead of being refused
 - **Watch from Phone** (off unless you turn it on): progress, time left, layer, the design with the burned part shown, head position and live camera on a phone on the home network, behind a PIN. The page has STOP and Pause only; it cannot start, resume, move or fire the laser
 - **Continue after STOP**: carry on a stopped job from a little before where it stopped, with Align to check the material has not moved
-- A built-in **practice laser** for trying everything with no hardware
+- A built-in **practice laser** for trying everything with no hardware; it speeds up, slows for corners and stops like a real one
 
 ## Connecting
 
@@ -88,9 +88,10 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Preview every move in order, with the time it will take
 - Frame with the laser off, or at very low power, once or continuously, at a speed you set
 - Start from absolute position, the head's current position or a saved origin
+- **Set Home Here**: when the head is already in the home corner but shows somewhere else on screen, one button makes that spot 0, 0 without moving anything (it asks first, and can be undone)
 - Optimisation: inner shapes first, shorter travel
 - Material test, interval test and focus test grids, and a Material Library of settings that worked
-- Time estimates that learn from your laser
+- Time estimates worked out from your laser's own top speed, acceleration and corner settings, and corrected by how long your finished jobs really took
 - Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups
 - Camera overlay and Print and Cut with two printed marks
 - Network cameras: a snapshot or MJPEG address (with user name and password if needed) works as a live camera, just like a USB camera

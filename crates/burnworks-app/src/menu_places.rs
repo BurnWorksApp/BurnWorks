@@ -215,7 +215,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (ManageDevices, "Laser Tools"),
     (DeviceSettings, "Laser Tools"),
     (MachineSettings, "Laser Tools"),
-    (JobQueue, "Laser Tools"),
+    (JobQueue, "Laser Tools"), (SetHomeHere, "Laser Tools"),
     (Cuttle, "Web Tools"),
     (UserTools, "Web Tools"),
     (ResetLayout, "Window"),

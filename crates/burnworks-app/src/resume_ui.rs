@@ -151,8 +151,7 @@ impl App {
         self.dot_off();
         // Progress and time left, as for any burn.
         if let Some(r) = &s.resume {
-            let rapid = self.machine(s).unwrap_or_else(Machine::phecda_10w).max_speed;
-            let mut c = crate::jobtime::JobClock::new(&r.rest, rapid, &self.job_learned);
+            let mut c = crate::jobtime::JobClock::new(&r.rest, &self.limits(s), &self.job_learned);
             c.start(Instant::now());
             self.job_clock = Some(c);
             self.job_seen = false;

@@ -32,7 +32,9 @@ impl App {
     }
 
     /// GRBL only homes when homing is turned on ($22=1). Unknown counts as on, as on the Phecda.
-    fn homing_on(s: &Snap) -> bool { s.settings.get(&22).is_none_or(|v| *v != 0.0) }
+    pub(super) fn homing_on(s: &Snap) -> bool { s.settings.get(&22).is_none_or(|v| *v != 0.0) }
+    /// GRBL style lasers let BurnWorks say where zero is (Set Home Here); the others keep their own.
+    pub(super) fn zero_can_be_set(s: &Snap) -> bool { !["Galvo ", "K40 ", "Ruida ", "Marlin "].iter().any(|k| s.firmware.starts_with(k)) }
 
     /// The bar itself. Draws nothing when the laser is ready or not connected.
     pub(super) fn ready_bar(&mut self, ui: &mut egui::Ui, s: &Snap) {

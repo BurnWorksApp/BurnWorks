@@ -44,7 +44,7 @@ pub enum Act {
     About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp,
     SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
     // Laser panel
-    Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue,
+    Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, SetHomeHere, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue,
 }
 
 /// Name, shortcut, and when it arrives: 0 works now, 6 to 12 is that stage, 99 is left out until you say.
@@ -114,7 +114,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Update BurnWorks...", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
         ShowPoints => ("Show Shape Points", "", 0), Performance => ("Performance", "", 0), NextStepHints => ("Show Next-Step Hints", "", 0),
         Start => ("Start", "Alt+S", 0), Pause => ("Pause", "Pause", 0), Resume => ("Resume", "", 0), Stop => ("Stop", "F9", 0), Frame => ("Frame", "Alt+R", 0), FrameRubber => ("Frame (rubber band)", "Alt+Shift+R", 0),
-        RunGcode => ("Run G-code...", "", 0), JobQueue => ("Job Queue...", "", 0), Home => ("Home", "Ctrl+H", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
+        RunGcode => ("Run G-code...", "", 0), JobQueue => ("Job Queue...", "", 0), Home => ("Home", "Ctrl+H", 0), SetHomeHere => ("Set Home Here", "", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
     }
 }
 
@@ -274,7 +274,9 @@ impl App {
             MoveToLaser => n > 0 && self.laser.is_some() && s.connected,
             LaserToCenter | LaserToUL | LaserToUR | LaserToLL | LaserToLR | LaserToTop | LaserToBottom | LaserToLeft | LaserToRight => n > 0 && self.moving_ok(s),
             JogLeft | JogRight | JogDown | JogUp | GoOrigin => self.moving_ok(s),
-            Home | RunGcode => self.idle(s),
+            Home => self.idle(s) && Self::homing_on(s),
+            RunGcode => self.idle(s),
+            SetHomeHere => self.idle(s) && Self::zero_can_be_set(s),
             Start => self.can_start(s),
             Frame | FrameRubber => self.can_start(s) && self.rotary == 0,
             SaveProcessedBitmap | ReplaceImage | ReplaceImageFit | RefreshImage => self.one_picture().is_some(),
@@ -478,6 +480,7 @@ impl App {
             Start => self.prepare(s), Frame => self.frame(s), Stop => self.stop(),
             Pause => if let Some(l) = &self.laser { l.cmd(Cmd::Pause); }, Resume => if let Some(l) = &self.laser { l.cmd(Cmd::Resume); },
             Home => if let Some(l) = &self.laser { l.send("$H"); },
+            SetHomeHere => self.home_ask = true,
             GoOrigin => { let o = self.origin; self.head_to(o, s); }
             _ => {}
         }
@@ -546,5 +549,5 @@ pub const ALL_ACTS: &[Act] = {
       PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
       Cuttle, MyLaserTools, UserTools, ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
       About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
-      Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue]
+      Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, SetHomeHere, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue]
 };

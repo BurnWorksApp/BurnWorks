@@ -3,6 +3,7 @@
 //! followed here exactly as GRBL does, so their moves are where the laser really goes.
 
 use burnworks_core::checker::Pt;
+use burnworks_core::motion::{arc, Limits, Stops, Timer};
 
 /// One straight move: from, to, laser on, speed (mm/min), and the power number S in force.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,22 +32,52 @@ pub fn moves_by_line(g: &str, rapid: f64) -> Vec<(usize, Move)> {
 
 /// Estimated seconds for each line the laser link sends (the same lines, in the same order: blank lines and
 /// `;` notes are never sent). Used for the progress bar and the time left while a job runs.
-pub fn line_times(g: &str, rapid: f64) -> Vec<f64> {
-    let mut r = Reader::default();
-    let mut out = vec![];
-    g.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')).map(|l| {
-        out.clear();
-        r.step(l, rapid, &mut out);
-        if out.is_empty() { 0.0 } else { out.iter().map(secs).sum::<f64>() + 0.01 }
-    }).collect()
+pub fn line_times(g: &str, lim: &Limits) -> Vec<f64> { timed(g, lim, |_| {}).0 }
+
+/// All XY moves of the job with the seconds each takes. Waits and Z moves count with the move before them (or after,
+/// at the start), so the times add up to the whole job.
+pub fn timed_moves(g: &str, lim: &Limits) -> (Vec<Move>, Vec<f64>) {
+    let mut moves = vec![];
+    let (lines, of) = timed(g, lim, |m| moves.push(m));
+    let mut secs: Vec<f64> = of.iter().map(|x| x.1).collect();
+    // What a line takes beyond its moves: waits and Z moves.
+    let (mut k, mut owed) = (0, 0.0);
+    for (i, t) in lines.iter().enumerate() {
+        let mut own = 0.0;
+        while k < of.len() && of[k].0 == i { own += of[k].1; secs[k] += std::mem::take(&mut owed); k += 1; }
+        let more = (t - own).max(0.0);
+        if k > 0 { secs[k - 1] += more; } else { owed += more; }
+    }
+    (moves, secs)
 }
 
+/// Seconds for each line, and for each XY move with the number of its line.
+fn timed(g: &str, lim: &Limits, mut each: impl FnMut(Move)) -> (Vec<f64>, Vec<(usize, f64)>) {
+    let mut r = Reader::default();
+    let mut t = Timer::new(*lim);
+    let (mut one, mut lines, mut owner) = (vec![], vec![], vec![]);
+    for (k, l) in g.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')).enumerate() {
+        one.clear();
+        // Travel goes as fast as each axis allows (the timer knows how fast that is).
+        r.step(l, f64::MAX, &mut one);
+        if r.halt { t.stop(); }
+        lines.push(r.wait);
+        let n = one.len() as f64;
+        for m in one.drain(..) { if t.add([m.b.0 - m.a.0, m.b.1 - m.a.1, r.dz / n], m.feed) { owner.push((k, true)); each(m); } }
+        if n == 0.0 && r.dz != 0.0 && t.add([0.0, 0.0, r.dz], if r.motion == 0 { f64::MAX } else { r.f }) { owner.push((k, false)); }
+    }
+    let mut of = vec![];
+    for (s, (k, xy)) in t.finish().into_iter().zip(owner) { lines[k] += s; if xy { of.push((k, s)); } }
+    (lines, of)
+}
 /// Follows the position, speed, units and laser state from line to line. `motion`: 0 travel, 1 line, 2 and 3 arcs.
-struct Reader { x: f64, y: f64, s: f64, on: bool, motion: u8, f: f64, unit: f64 }
-impl Default for Reader { fn default() -> Self { Reader { x: 0.0, y: 0.0, s: 0.0, on: false, motion: 0, f: 1000.0, unit: 1.0 } } }
+/// About the line just read: `halt` the head stops before it, `wait` seconds it waits (G4), `dz` how far Z moves.
+struct Reader { x: f64, y: f64, z: f64, s: f64, on: bool, motion: u8, f: f64, unit: f64, stops: Stops, halt: bool, wait: f64, dz: f64 }
+impl Default for Reader { fn default() -> Self { Reader { x: 0.0, y: 0.0, z: 0.0, s: 0.0, on: false, motion: 0, f: 1000.0, unit: 1.0, stops: Stops::default(), halt: false, wait: 0.0, dz: 0.0 } } }
 
 impl Reader {
     fn step(&mut self, line: &str, rapid: f64, out: &mut Vec<Move>) {
+        (self.halt, self.wait, self.dz) = (false, 0.0, 0.0);
         let line = line.split([';']).next().unwrap_or("");
         // Notes in brackets are left out wherever they are on the line.
         let mut clean = String::new();
@@ -61,6 +92,8 @@ impl Reader {
         // Units first: G20 or G21 on a line applies to the numbers on that same line.
         for &(k, n) in &words { if k == 'G' && n == 20.0 { self.unit = 25.4; } else if k == 'G' && n == 21.0 { self.unit = 1.0; } }
         let u = self.unit;
+        self.halt = self.stops.line(&words);
+        if words.contains(&('G', 4.0)) { self.wait = words.iter().find(|w| w.0 == 'P' && w.1.is_finite()).map_or(0.0, |w| w.1.clamp(0.0, 3600.0)); return; }
         let (mut nx, mut ny, mut moved) = (self.x, self.y, false);
         let (mut i, mut j, mut r) = (0.0, 0.0, None::<f64>);
         for &(k, n) in &words {
@@ -70,7 +103,7 @@ impl Reader {
                 'M' if n == 3.0 || n == 4.0 => self.on = true, 'M' if n == 5.0 || n == 2.0 || n == 30.0 => self.on = false,
                 'S' if n.is_finite() => self.s = n, 'F' if n > 0.0 => self.f = n * u,
                 'X' if n.is_finite() => { nx = n * u; moved = true; } 'Y' if n.is_finite() => { ny = n * u; moved = true; }
-                'I' if n.is_finite() => i = n * u, 'J' if n.is_finite() => j = n * u, 'R' if n.is_finite() => r = Some(n * u),
+                'I' if n.is_finite() => i = n * u, 'Z' if n.is_finite() => { self.dz = n * u - self.z; self.z = n * u; } 'J' if n.is_finite() => j = n * u, 'R' if n.is_finite() => r = Some(n * u),
                 _ => {}
             }
         }
@@ -85,45 +118,11 @@ impl Reader {
     }
 }
 
-/// An arc from `a` to `b` as points 0.5 mm (at most 1 degree) apart, the way GRBL draws it: the centre is `a` plus
-/// (i, j), or found from the radius `r` (negative: the longer way round). A whole circle when `a` and `b` are the
-/// same. A straight line if the arc cannot be made.
-fn arc(a: Pt, b: Pt, i: f64, j: f64, r: Option<f64>, clockwise: bool) -> Vec<Pt> {
-    let (i, j) = match r {
-        Some(r) => {
-            let (x, y) = (b.0 - a.0, b.1 - a.1);
-            let d = x.hypot(y);
-            let q = 4.0 * r * r - x * x - y * y;
-            if d < 1e-12 || q < 0.0 { return vec![a, b]; }
-            let mut h = -q.sqrt() / d;
-            if !clockwise { h = -h; }
-            if r < 0.0 { h = -h; }
-            (0.5 * (x - y * h), 0.5 * (y + x * h))
-        }
-        None => (i, j),
-    };
-    let c = (a.0 + i, a.1 + j);
-    let rad = i.hypot(j);
-    if rad < 1e-9 || !rad.is_finite() { return vec![a, b]; }
-    let a0 = (a.1 - c.1).atan2(a.0 - c.0);
-    let mut sweep = (b.1 - c.1).atan2(b.0 - c.0) - a0;
-    const EPS: f64 = 5e-7;
-    if clockwise { if sweep >= -EPS { sweep -= std::f64::consts::TAU; } } else if sweep <= EPS { sweep += std::f64::consts::TAU; }
-    let n = ((sweep.abs() * rad / 0.5).max(sweep.abs().to_degrees())).ceil().clamp(1.0, 20_000.0) as usize;
-    let mut v: Vec<Pt> = (0..n).map(|k| { let t = a0 + sweep * k as f64 / n as f64; (c.0 + rad * t.cos(), c.1 + rad * t.sin()) }).collect();
-    v.push(b);
-    v
-}
-
-/// Seconds a move takes (no slowing for corners, so real jobs take a little longer).
-pub fn secs(m: &Move) -> f64 { (m.b.0 - m.a.0).hypot(m.b.1 - m.a.1) / m.feed.max(1.0) * 60.0 }
-
-/// Burn length, travel length (mm) and estimated time (seconds), with a small allowance for speeding up and
-/// slowing down at each change of direction.
-pub fn stats(m: &[Move]) -> (f64, f64, f64) {
-    let (mut burn, mut travel, mut t) = (0.0, 0.0, 0.0);
-    for v in m { let l = (v.b.0 - v.a.0).hypot(v.b.1 - v.a.1); if v.burn { burn += l } else { travel += l } t += secs(v) + 0.01; }
-    (burn, travel, t)
+/// Burn length and travel length (mm).
+pub fn lengths(m: &[Move]) -> (f64, f64) {
+    let (mut burn, mut travel) = (0.0, 0.0);
+    for v in m { let l = (v.b.0 - v.a.0).hypot(v.b.1 - v.a.1); if v.burn { burn += l } else { travel += l } }
+    (burn, travel)
 }
 
 pub fn clock(s: f64) -> String { let s = s.max(0.0).round() as u64; if s >= 3600 { format!("{}h {:02}m {:02}s", s / 3600, s / 60 % 60, s % 60) } else { format!("{}m {:02}s", s / 60, s % 60) } }
