@@ -14,6 +14,19 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.46.0 (2026-12-15) - beta
+
+Circle tool, centre snapping, rotate fixes, paste pictures, Find
+
+- Circle tool: drag out from the middle. Start on another shape's centre (it snaps there) to put a circle round it. Hold Shift with Ellipse or Rectangle for a perfect circle or square.
+- Moving a shape with Snap to objects on: its middle jumps to another shape's middle when close, so a circle drops straight onto the middle of a traced drawing.
+- The Rotate box turns shapes where they sit. The round rotate handle snaps to 45 and 90 degrees when close; Shift turns in 15 degree steps; Alt is freehand.
+- Ungroup also splits a traced or imported shape into its pieces, so stray specks can be deleted.
+- Ctrl+V pastes a picture copied in another program (a screenshot, Snagit, Paint) onto the design. Edit > Paste does too.
+- Ctrl+F (Edit > Find a Command or Setting) finds any command, panel or setting by a word. Settings has its own Find a setting box and scrolls on small screens.
+- Settings > Bed size: type your bed's width and height (used when set; otherwise the size the laser reports). Settings > Job start points to Start From and Job Origin in the Laser panel.
+- Help > Report a Problem opens the GitHub page in your browser on every PC.
+
 ## 0.45.0 (2026-12-14) - beta
 
 Everything is remembered, Reset to Default, right-click with any tool

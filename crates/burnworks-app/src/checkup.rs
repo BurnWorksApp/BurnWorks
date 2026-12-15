@@ -314,7 +314,7 @@ impl App {
         if issues.is_empty() && !always { self.checkup = None; return; }
         self.checkup = Some(Checkup { from, name, fonts, notes, issues, done: vec![] });
     }
-    pub(super) fn bed_size(&self) -> (f64, f64) { let s = self.snap(); self.machine(&s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0)) }
+    pub(super) fn bed_size(&self) -> (f64, f64) { let s = self.snap(); self.machine(&s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed()) }
 
     pub(super) fn checkup_window(&mut self, ctx: &egui::Context) {
         let Some(c) = self.checkup.as_ref() else { return };

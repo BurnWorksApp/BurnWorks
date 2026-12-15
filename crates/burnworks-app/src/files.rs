@@ -225,8 +225,26 @@ fn unb64(s: &str) -> Result<Vec<u8>, String> {
 // ---------- pictures ----------
 
 /// Any common picture, as shades of gray. See-through parts become white (not burned).
-pub fn picture(data: &[u8]) -> Result<Kind, String> {
-    let img = decode(data)?;
+pub fn picture(data: &[u8]) -> Result<Kind, String> { Ok(picture_of(decode(data)?)) }
+
+/// A picture from pixels (red, green, blue, see-through; 4 bytes each, rows from the top), as `picture` makes.
+pub fn picture_rgba(w: usize, h: usize, rgba: Vec<u8>) -> Result<Kind, String> {
+    if w == 0 || h == 0 || w > 30000 || h > 30000 || rgba.len() != w * h * 4 { return Err("That picture is empty or too big.".into()); }
+    let img = image::RgbaImage::from_raw(w as u32, h as u32, rgba).ok_or("That picture could not be read.")?;
+    Ok(picture_of(image::DynamicImage::ImageRgba8(img)))
+}
+
+/// Puts a picture on the design, its longest side 100 mm, with its middle at `center` (as Import does).
+pub fn add_picture(ed: &mut Editor, k: Kind, name: &str, center: Pt) -> Result<(), String> {
+    let Kind::Image { w, h, .. } = &k else { return Err("That is not a picture.".into()) };
+    let s = (100.0 / (*w).max(*h) as f64).max(1e-4);
+    let before = ed.doc.objs.len();
+    add(ed, vec![Found { kind: k, color: 0, filled: true, at: [s, 0.0, 0.0, s, 0.0, 0.0] }], Some(center))?;
+    for o in ed.doc.objs.iter_mut().skip(before) { if matches!(o.kind, Kind::Image { .. }) { o.opts.name = name.into(); } }
+    Ok(())
+}
+
+fn picture_of(img: image::DynamicImage) -> Kind {
     let g = img.to_luma_alpha8();
     let px: Vec<u8> = g.pixels().map(|p| { let a = p.0[1] as u32; ((p.0[0] as u32 * a + 255 * (255 - a) + 127) / 255) as u8 }).collect();
     // A colour copy, kept only when the picture has colour in it (a grey picture needs none).
@@ -236,7 +254,7 @@ pub fn picture(data: &[u8]) -> Result<Kind, String> {
         let grey = v.chunks_exact(3).all(|q| q[0] == q[1] && q[1] == q[2]);
         (!grey).then(|| Arc::new(v))
     } else { None };
-    Ok(Kind::Image { w: g.width() as usize, h: g.height() as usize, px: Arc::new(px), adj: Adjust::default(), rgb })
+    Kind::Image { w: g.width() as usize, h: g.height() as usize, px: Arc::new(px), adj: Adjust::default(), rgb }
 }
 
 /// A photo in colour (red, green, blue per pixel; see-through parts made white), the right way up.

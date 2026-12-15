@@ -206,7 +206,7 @@ impl App {
                 self.cam.img = Some((w, h, std::sync::Arc::new(px)));
                 self.cam_tex = None;
                 if self.cam.px.len() == 4 {
-                    let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0));
+                    let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
                     if let Some(o) = straighten(&self.cam, bed, 0.5) { self.cam.overlay = Some(o); self.cam.show = true; self.cam_overlay_tex = None; }
                 }
             }
@@ -219,7 +219,7 @@ impl App {
     pub(super) fn camera_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.cam.win { return; }
         let Some((w, h, px)) = self.cam.img.clone() else { self.cam.win = false; return };
-        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0));
+        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
         if self.cam_tex.as_ref().is_none_or(|t| t.0 != self.cam.k1) {
             let img = corrected(w, h, &px, self.cam.k1);
             let t = ctx.load_texture("camera", egui::ColorImage::from_gray([w, h], &img), Default::default());

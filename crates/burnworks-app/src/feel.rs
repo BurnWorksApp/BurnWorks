@@ -179,6 +179,22 @@ pub const OPEN_FILE: &str = "open.json";
 #[serde(default)]
 pub struct OpenState { pub panels: Vec<bool>, pub bars: Vec<bool>, pub side_hidden: bool }
 
+/// Ctrl+F: the Find box.
+#[derive(Default)]
+pub struct FindBox { pub open: bool, pub focus: bool, pub text: String }
+
+/// True when every word typed is somewhere in `text` (any case).
+pub fn find_matches(q: &str, text: &str) -> bool { let t = text.to_lowercase(); let mut w = q.split_whitespace().peekable(); w.peek().is_some() && w.all(|w| t.contains(&w.to_lowercase())) }
+
+/// How far to turn, in radians, for a turn of `total` with the round handle: 45 and 90 degrees (any multiple
+/// of 45) catch it within 4 degrees; with Shift it goes in 15 degree steps; with Alt it is freehand.
+pub fn turn_snap(total: f64, shift: bool, alt: bool) -> f64 {
+    if alt { return total; }
+    let deg = total.to_degrees();
+    let snapped = if shift { (deg / 15.0).round() * 15.0 } else { let n = (deg / 45.0).round() * 45.0; if (deg - n).abs() <= 4.0 { n } else { deg } };
+    snapped.to_radians()
+}
+
 /// True when the right mouse button is let go near where it went down on `resp` (within 10 points), however
 /// long it was held: that opens the right-click menu.
 pub fn right_click_up(resp: &egui::Response, at: &mut Option<Pos2>) -> bool {
@@ -309,6 +325,82 @@ impl App {
         });
         if no || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.reset_all_ask = false; }
         if yes { self.reset_all_ask = false; self.reset_all(ctx); }
+    }
+
+    /// Moving shapes with Snap to objects on: when the middle of what is moved comes within 10 pixels of another
+    /// shape's middle, it jumps there (a circle drops straight onto the middle of a traced drawing).
+    pub(super) fn centre_snap_move(&self, d: Pt) -> Pt {
+        if !self.prefs.snap_objects || self.ed.sel.is_empty() { return d; }
+        let Some(b) = self.ed.bounds() else { return d };
+        let c = ((b[0] + b[2]) / 2.0 + d.0, (b[1] + b[3]) / 2.0 + d.1);
+        let r = 10.0 / self.zoom.max(1e-6) as f64;
+        let mut best: Option<(f64, Pt)> = None;
+        for (i, o) in self.ed.doc.objs.iter().enumerate().take(5000) {
+            if self.ed.sel.contains(&i) { continue; }
+            let ob = o.bounds();
+            let q = ((ob[0] + ob[2]) / 2.0, (ob[1] + ob[3]) / 2.0);
+            let dist = (q.0 - c.0).hypot(q.1 - c.1);
+            if dist <= r && best.is_none_or(|x| dist < x.0) { best = Some((dist, q)); }
+        }
+        match best { Some((_, q)) => (d.0 + q.0 - c.0, d.1 + q.1 - c.1), None => d }
+    }
+
+    /// A picture pasted with Ctrl+V (a screenshot, Snagit, Paint): it goes in the middle of the view, selected.
+    pub(super) fn paste_picture(&mut self, im: &egui::ColorImage) {
+        let rgba: Vec<u8> = im.pixels().iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+        let [w, h] = im.resolution(); self.put_pasted(w, h, rgba);
+    }
+    fn put_pasted(&mut self, w: usize, h: usize, rgba: Vec<u8>) {
+        let c = self.center;
+        match files::picture_rgba(w, h, rgba).and_then(|k| files::add_picture(&mut self.ed, k, "Pasted picture", c)) {
+            Ok(()) => self.message = None,
+            Err(e) => self.message = Some(format!("Could not paste the picture: {e}")),
+        }
+    }
+    /// A picture on the Windows clipboard, if there is one: pasted, and true.
+    pub(super) fn windows_picture(&mut self) -> bool {
+        #[cfg(not(test))]
+        if let Ok(img) = arboard::Clipboard::new().and_then(|mut c| c.get_image()) { self.put_pasted(img.width, img.height, img.bytes.into_owned()); return true; }
+        false
+    }
+    /// Edit > Paste with nothing copied in BurnWorks: a picture on the Windows clipboard, or a note on what to do.
+    pub(super) fn paste_from_windows(&mut self, _s: &Snap) {
+        if !self.windows_picture() { self.message = Some("There is nothing to paste.\n\nHow to fix it: copy shapes in BurnWorks, or copy a picture (a screenshot, Snagit, Paint) and press Ctrl+V.".into()); }
+    }
+
+    /// Ctrl+F: find any command, panel or setting by a word in its name or description.
+    pub(super) fn find_window(&mut self, ctx: &egui::Context, s: &Snap) {
+        if !self.find.open { return; }
+        let (mut open, mut go_setting, mut go_panel, mut run) = (true, None::<&str>, None::<usize>, None::<Act>);
+        let q = self.find.text.trim().to_lowercase();
+        egui::Window::new("Find a command or setting").open(&mut open).collapsible(false).default_width(380.0).show(ctx, |ui| {
+            let r = ui.add(egui::TextEdit::singleline(&mut self.find.text).hint_text("Type a word: bed, circle, speed, rotate...").desired_width(360.0));
+            if self.find.focus { r.request_focus(); self.find.focus = false; }
+            if q.is_empty() { ui.weak("Commands, panels and settings with that word are listed here."); return; }
+            egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
+                let sets: Vec<&(&str, &str)> = panels::SETTING_ROWS.iter().filter(|(l, w)| find_matches(&q, &format!("{l} {w}"))).take(20).collect();
+                let pans: Vec<usize> = (0..PANELS.len()).filter(|&i| find_matches(&q, PANELS[i].0)).collect();
+                let acts: Vec<Act> = actions::ALL_ACTS.iter().copied().filter(|&a| a != Act::FindCommand && find_matches(&q, &format!("{} {}", actions::info(a).0, super::tips::about(a)))).take(40).collect();
+                if sets.is_empty() && pans.is_empty() && acts.is_empty() { ui.label("Nothing found. Try another word."); }
+                if !sets.is_empty() { ui.strong("Settings"); for (l, _) in sets { if ui.button(format!("{l}  (Edit > Settings)")).clicked() { go_setting = Some(l); } } }
+                if !pans.is_empty() { ui.strong("Panels"); for i in pans { if ui.button(format!("{}  (panel)", PANELS[i].0)).clicked() { go_panel = Some(i); } } }
+                if !acts.is_empty() {
+                    ui.strong("Commands");
+                    for a in acts {
+                        let (n, _, _) = actions::info(a);
+                        let k = actions::key(a);
+                        let on = self.can(a, s);
+                        let r = ui.add_enabled(on, egui::Button::new(if k.is_empty() { n.to_string() } else { format!("{n}   {k}") })).on_hover_text(super::tips::about(a));
+                        let r = if on { r } else { r.on_disabled_hover_text(self.why_off(a, s)) };
+                        if r.clicked() { run = Some(a); }
+                    }
+                }
+            });
+        });
+        if let Some(l) = go_setting { self.win_settings = true; self.settings_find = l.into(); }
+        if let Some(i) = go_panel { self.show_panel(i); }
+        if let Some(a) = run { self.run(a, s); }
+        if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.find.open = false; }
     }
 
     /// The right-click menu on a row of Cuts / Layers.

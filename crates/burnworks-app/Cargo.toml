@@ -31,6 +31,7 @@ roxmltree = "0.21.2"
 egui_dock = { version = "=0.23.0", features = ["serde"] }
 # The AI chat bar's requests to the AI service the user chooses (HTTPS through Windows' own TLS). Owner approved 2026-12-14.
 ureq = { version = "3", default-features = false, features = ["native-tls", "json"] }
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 
 # Windows' own Open and Save windows (the ones File Explorer uses). Owner approved 2026-12-11.
 [target.'cfg(windows)'.dependencies]

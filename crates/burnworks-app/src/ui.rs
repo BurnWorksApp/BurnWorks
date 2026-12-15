@@ -134,10 +134,11 @@ pub const REAL_LASER_UNLOCKED: bool = true;
 const RED: Color32 = Color32::from_rgb(214, 30, 30);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tool { Select, Pen, Rect, Ellipse, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, Knife, Eraser, Freehand, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet, BoxSel }
+pub enum Tool { Select, Pen, Rect, Ellipse, Circle, Polygon, Star, DualStar, Text, Nodes, Trim, Tabs, Measure, Knife, Eraser, Freehand, TwoPoint, Warp, Deform, PositionLaser, Tangent, Notch, Spline, Arc3, SketchLine, SketchEdit, SketchTrim, SketchExtend, Wand, Lasso, PolyLasso, Magnet, BoxSel }
 
 #[derive(Clone, Copy)]
-enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64), Shear(bool, Pt, Pt) }
+/// Turn: the middle, the angle where the drag began, and how far the shapes have been turned so far.
+enum Drag { Move(Pt), Box(Pt), Draw(Pt), Size(usize, [f64; 4]), Turn(Pt, f64, f64), Shear(bool, Pt, Pt) }
 
 pub struct App {
     pub ed: Editor,
@@ -345,6 +346,14 @@ pub struct App {
     window_saved: Option<crate::window_place::Place>,
     /// Where the right mouse button went down on the design (for the right-click menu).
     rpress: Option<Pos2>,
+    /// Shift is held while drawing: rectangles and ellipses come out square and round.
+    square: bool,
+    /// Ctrl+F: find a command, panel or setting.
+    find: feel::FindBox,
+    /// Settings: only the settings with this word are shown.
+    settings_find: String,
+    /// The Rotate box turns about one fixed point while you keep turning the same shapes.
+    turn_pivot: Option<(Vec<usize>, Pt, [f64; 4])>,
     /// The panels and toolbars last saved in open.json.
     open_saved: Option<feel::OpenState>,
     /// Help > Reset to Default: the confirm screen is open.
@@ -458,7 +467,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json(crate::jobtime::FILE), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, reset_all_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -581,6 +590,7 @@ impl App {
         self.web_window(&ctx);
         self.preview_window(&ctx);
         self.settings_window(&ctx);
+        self.find_window(&ctx, &snap);
         self.agents_step(&ctx);
         self.agents_window(&ctx);
         self.ai_step(&ctx);
@@ -774,9 +784,17 @@ impl App {
         let s = self.snap();
         let pressed = |ctrl: bool, alt: bool, shift: bool, key: Key| ctx.input(|i| i.key_pressed(key) && i.modifiers.command == ctrl && i.modifiers.alt == alt && i.modifiers.shift == shift);
         // Windows turns Ctrl+C, Ctrl+X and Ctrl+V into copy, cut and paste.
-        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) { self.run(Act::Copy, &s); }
-        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Cut))) { self.run(Act::Cut, &s); }
-        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))) { self.run(Act::Paste, &s); }
+        // Copying shapes also puts a line of text on the Windows clipboard, so a picture copied earlier in
+        // another program is not pasted instead of the shapes; a picture copied after it (a screenshot) is.
+        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) { self.run(Act::Copy, &s); if !self.ed.sel.is_empty() { ctx.copy_text("BurnWorks shapes".into()); } }
+        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Cut))) { if !self.ed.sel.is_empty() { ctx.copy_text("BurnWorks shapes".into()); } self.run(Act::Cut, &s); }
+        // Ctrl+V with a picture on the clipboard (a screenshot, Snagit, Paint): it goes on the design.
+        if let Some(im) = ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::PasteImage(im) = e { Some(im.clone()) } else { None })) { self.paste_picture(&im); }
+        // Text on the clipboard that BurnWorks did not put there, with a picture too (some screen grabbers copy
+        // both): the picture is pasted. Otherwise the shapes copied in BurnWorks.
+        if let Some(t) = ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None })) {
+            if t == "BurnWorks shapes" || !self.windows_picture() { self.run(Act::Paste, &s); }
+        }
         for &a in actions::ALL_ACTS {
             if matches!(a, Act::Copy | Act::Cut | Act::Paste | Act::Stop) { continue; }
             if let Some((c, al, sh, k)) = actions::parse_key(&actions::key(a)) { if pressed(c, al, sh, k) || (k == Key::Plus && pressed(c, al, true, Key::Equals)) { self.run(a, &s); } }
@@ -1022,14 +1040,23 @@ impl App {
             if (r.changed() || ar.is_some()) && (v[i] - now[i]).abs() > 1e-9 {
                 match ar { Some((_, first)) => if first { self.ed.keep(); }, None => if !r.dragged() || !self.kept { self.ed.keep(); self.kept = r.dragged(); } }
                 let k = |a: f64, b: f64| if b > 1e-9 && a > 0.01 { Some(a / b) } else { None };
+                let mut turned = None;
                 let m = match i {
                     0 => [1.0, 0.0, 0.0, 1.0, v[0] - now[0], 0.0],
                     1 => [1.0, 0.0, 0.0, 1.0, 0.0, v[1] - now[1]],
                     2 => match k(v[2], now[2]) { Some(f) => about(c, [f, 0.0, 0.0, if self.lock_aspect { f } else { 1.0 }, 0.0, 0.0]), None => ID },
                     3 => match k(v[3], now[3]) { Some(f) => about(c, [if self.lock_aspect { f } else { 1.0 }, 0.0, 0.0, f, 0.0, 0.0]), None => ID },
-                    _ => { let a = v[4].to_radians(); about(c, [a.cos(), a.sin(), -a.sin(), a.cos(), 0.0, 0.0]) }
+                    // Rotate turns the shapes where they sit: about their middle, and about the same point while
+                    // you keep turning them (the box around turned shapes moves, its middle with it).
+                    _ => {
+                        let sel = self.ed.sel.clone();
+                        let pc = match &self.turn_pivot { Some((s0, pc, b0)) if *s0 == sel && b0.iter().zip(b.iter()).all(|(x, y)| (x - y).abs() < 1e-6) => *pc, _ => ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0) };
+                        turned = Some((sel, pc));
+                        let a = v[4].to_radians(); about(pc, [a.cos(), a.sin(), -a.sin(), a.cos(), 0.0, 0.0])
+                    }
                 };
                 self.ed.transform(&m);
+                if let (Some((sel, pc)), Some(nb)) = (turned, self.ed.bounds()) { self.turn_pivot = Some((sel, pc, nb)); }
             }
             if r.drag_stopped() { self.kept = false; }
         }
@@ -1578,7 +1605,7 @@ impl App {
     /// The machine as the laser itself reports it. None until it has.
     pub fn machine(&self, s: &Snap) -> Option<Machine> {
         let g = |k: u32| s.settings.get(&k).copied().filter(|v| v.is_finite() && *v > 0.0);
-        Some(Machine { max_s: MaxS::new(s.max_s?)?, width: g(130)?, height: g(131)?, max_speed: g(110)?.max(g(111).unwrap_or(0.0)), has_z: self.use_z, min_z: 0.0, max_z: if self.use_z { g(132).unwrap_or(0.0) } else { 0.0 }, air_code: self.air_code, ..Machine::phecda_10w() })
+        Some(Machine { max_s: MaxS::new(s.max_s?)?, width: if self.prefs.bed_w > 0.0 { self.prefs.bed_w } else { g(130)? }, height: if self.prefs.bed_h > 0.0 { self.prefs.bed_h } else { g(131)? }, max_speed: g(110)?.max(g(111).unwrap_or(0.0)), has_z: self.use_z, min_z: 0.0, max_z: if self.use_z { g(132).unwrap_or(0.0) } else { 0.0 }, air_code: self.air_code, ..Machine::phecda_10w() })
     }
     fn options(&self, s: &Snap) -> Options {
         Options {
@@ -1888,7 +1915,9 @@ impl App {
         if !ok { self.message = Some("That web address does not look right.\nHow to fix it: it must start with https:// and have no spaces or quotes (Web Tools > Manage User Tools to correct it).".into()); return; }
         // Opens the page in your own web browser.
         #[cfg(not(test))]
-        if let Err(e) = std::process::Command::new("explorer.exe").arg(url).spawn() { self.message = Some(format!("Could not open your web browser: {e}")); }
+        // (rundll32 url.dll is how Windows opens a link in the default browser; explorer.exe with a web address
+        // opens a folder window instead on some PCs.)
+        if let Err(e) = std::process::Command::new("rundll32.exe").arg("url.dll,FileProtocolHandler").arg(url).spawn() { self.message = Some(format!("Could not open your web browser: {e}\n\nThe page is: {url}")); }
     }
 
     /// The windows for Offset, Boolean Assistant, the arrays, joining and tidying lines, mirroring, and web tools.
@@ -2718,7 +2747,7 @@ impl App {
         self.page_tabs(ui);
         let (r, resp) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.view = r.size();
-        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0));
+        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
         if !self.fitted && r.width() > 50.0 {
             // Fit the bed in the part of the canvas the rulers leave free.
             let (rl, rt) = if self.prefs.rulers { (view::RULER_LEFT, view::RULER) } else { (0.0, 0.0) };
@@ -2844,6 +2873,14 @@ impl App {
     }
 
     fn new_shape(&self, a: Pt, b: Pt) -> Option<Obj> {
+        // Circle: dragged out from its middle.
+        if self.tool == Tool::Circle {
+            let r = (b.0 - a.0).hypot(b.1 - a.1);
+            if r < 0.15 { return None; }
+            return Some(Obj { kind: Kind::Ellipse { rx: r, ry: r }, at: [1.0, 0.0, 0.0, 1.0, a.0, a.1], layer: self.layer, group: None, locked: false, opts: Default::default() });
+        }
+        // Shift: a perfect circle or square, from the corner where the drag began.
+        let b = if self.square && matches!(self.tool, Tool::Rect | Tool::Ellipse) { let s = (b.0 - a.0).abs().max((b.1 - a.1).abs()); (a.0 + s.copysign(b.0 - a.0), a.1 + s.copysign(b.1 - a.1)) } else { b };
         let (w, h) = ((b.0 - a.0).abs(), (b.1 - a.1).abs());
         if w.max(h) < 0.3 { return None; }
         let r = w.max(h) / 2.0;
@@ -2857,6 +2894,7 @@ impl App {
         if self.trace_canvas(ui, resp, from) || self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
+        self.square = shift;
         // Shift adds to the selection; Ctrl adds or takes away (toggles).
         let ctrl = ui.input(|i| i.modifiers.ctrl || i.modifiers.command);
         let press = ui.input(|i| i.pointer.press_origin());
@@ -2896,7 +2934,7 @@ impl App {
                 self.drag = Some(if self.tool != Tool::Select { Drag::Draw(self.snap_pt(p)) } else {
                     let grab = self.ed.bounds().and_then(|b| {
                         let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
-                        if self.allow[2] && (t - p0).length() < 10.0 { let c = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0); return Some(Drag::Turn(c, (p.1 - c.1).atan2(p.0 - c.0))); }
+                        if self.allow[2] && (t - p0).length() < 10.0 { let c = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0); return Some(Drag::Turn(c, (p.1 - c.1).atan2(p.0 - c.0), 0.0)); }
                         if !self.allow[1] { return None; }
                         handles(b).iter().position(|h| (to(*h) - p0).length() < 9.0).map(|i| if self.shear && i % 2 == 1 { let h = handles(b)[i]; Drag::Shear(i == 1 || i == 5, (b[0] + b[2] - h.0, b[1] + b[3] - h.1), p) } else { Drag::Size(i, b) })
                     });
@@ -2913,7 +2951,7 @@ impl App {
             match self.drag {
                 Some(Drag::Move(a)) => {
                     // With Snap to Grid, the shapes move in whole grid steps.
-                    let d = self.snap_move((m.0 - a.0, m.1 - a.1));
+                    let d = self.centre_snap_move(self.snap_move((m.0 - a.0, m.1 - a.1)));
                     if d.0 != 0.0 || d.1 != 0.0 { keep(&mut self.kept, &mut self.ed); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, d.0, d.1]); self.drag = Some(Drag::Move((a.0 + d.0, a.1 + d.1))); }
                 }
                 Some(Drag::Shear(across, fix, last)) => {
@@ -2924,7 +2962,15 @@ impl App {
                     }
                     self.drag = Some(Drag::Shear(across, fix, m));
                 }
-                Some(Drag::Turn(c, a0)) => { keep(&mut self.kept, &mut self.ed); let a = (m.1 - c.1).atan2(m.0 - c.0); let d = a - a0; self.ed.transform(&about(c, [d.cos(), d.sin(), -d.sin(), d.cos(), 0.0, 0.0])); self.drag = Some(Drag::Turn(c, a)); }
+                Some(Drag::Turn(c, a0, done)) => {
+                    // Snaps to 45 and 90 degrees when close; Shift: every 15 degrees; Alt: freehand.
+                    keep(&mut self.kept, &mut self.ed);
+                    let (alt, sh) = ui.input(|i| (i.modifiers.alt, i.modifiers.shift));
+                    let want = feel::turn_snap((m.1 - c.1).atan2(m.0 - c.0) - a0, sh, alt);
+                    let d = want - done;
+                    if d.abs() > 1e-9 { self.ed.transform(&about(c, [d.cos(), d.sin(), -d.sin(), d.cos(), 0.0, 0.0])); }
+                    self.drag = Some(Drag::Turn(c, a0, want));
+                }
                 Some(Drag::Size(i, b)) => {
                     keep(&mut self.kept, &mut self.ed);
                     let h = handles(b)[i];
@@ -3078,7 +3124,7 @@ fn grbl_name(k: u32) -> &'static str {
     }
 }
 
-const SHAPES: [Act; 8] = [Act::ToolRect, Act::ToolEllipse, Act::ToolTriangle, Act::ToolPentagon, Act::ToolPolygon, Act::ToolOctagon, Act::ToolStar, Act::ToolDualStar];
+const SHAPES: [Act; 9] = [Act::ToolRect, Act::ToolCircle, Act::ToolEllipse, Act::ToolTriangle, Act::ToolPentagon, Act::ToolPolygon, Act::ToolOctagon, Act::ToolStar, Act::ToolDualStar];
 const DOCKS: [Act; 4] = [Act::DockLeft, Act::DockRight, Act::DockUp, Act::DockDown];
 const LICENCE: &str = "BurnWorks is free to use under the PolyForm Shield 1.0.0 license, with the additional terms in the LICENSE file in BurnWorks's program folder.\n\nIt is built with open-source parts that keep their own licenses (MIT, Apache-2.0, BSD and similar): egui and eframe for the window, serialport for USB, usvg for SVG files, image for pictures, serde for project files, and geo for shape offsetting. Their notices are in THIRD-PARTY-NOTICES.txt in the same folder.";
 #[allow(dead_code)] // kept as the readable list of the original keys

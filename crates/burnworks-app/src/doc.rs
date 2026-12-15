@@ -345,6 +345,8 @@ impl Editor {
         self.doc.objs.retain(|o| { let k = !s.contains(&i) || o.locked; i += 1; k });
     }
     pub fn copy(&mut self) { self.clip = self.sel.iter().map(|&i| self.doc.objs[i].clone()).collect(); }
+    /// True when nothing has been copied in BurnWorks yet.
+    pub fn clip_empty(&self) -> bool { self.clip.is_empty() }
     pub fn paste(&mut self, by: f64) {
         if self.clip.is_empty() { return; }
         self.keep();

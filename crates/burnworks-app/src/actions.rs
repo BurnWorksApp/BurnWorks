@@ -31,7 +31,7 @@ pub enum Act {
     DockLeft, DockRight, DockUp, DockDown,
     MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom,
     LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight,
-    JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart,
+    JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand,
     PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,
     // Laser Tools
     PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest,
@@ -97,7 +97,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         LaserToBottom => ("Move Laser to Bottom of Selection", "", 0), LaserToLeft => ("Move Laser to Left of Selection", "", 0), LaserToRight => ("Move Laser to Right of Selection", "", 0),
         JogLeft => ("Jog Laser Left", "Ctrl+Alt+[", 0), JogRight => ("Jog Laser Right", "Ctrl+Alt+]", 0), JogDown => ("Jog Laser Down", "Ctrl+Shift+[", 0), JogUp => ("Jog Laser Up", "Ctrl+Shift+]", 0),
         GridArray => ("Grid / Array...", "", 0), CircularArray => ("Circular Array...", "", 0), CopyAlongPath => ("Copy Along Path...", "", 0), RubberBand => ("Create rubber band outline from selection", "", 0),
-        BreakApart => ("Break Apart", "Alt+B", 0), PushForward => ("Push Forward in Draw Order", "PgUp", 0), PushBackward => ("Push Backward in Draw Order", "PgDown", 0),
+        BreakApart => ("Break Apart", "Alt+B", 0), ToolCircle => ("Circle", "", 0), FindCommand => ("Find a Command or Setting...", "Ctrl+F", 0), PushForward => ("Push Forward in Draw Order", "PgUp", 0), PushBackward => ("Push Backward in Draw Order", "PgDown", 0),
         PushFront => ("Push to Front", "Ctrl+PgUp", 0), PushBack => ("Push to Back", "Ctrl+PgDown", 0), Lock => ("Lock Selected Shapes", "", 0), Unlock => ("Unlock Selected Shapes", "", 0),
         SameWidth => ("Make Same Width", "", 0), SameHeight => ("Make Same Height", "", 0), MoveSelection => ("Move Selection...", "", 0),
         PcWizard => ("Start Wizard", "Alt+0", 0), PcFirst => ("Set First Target Position", "Alt+1", 0), PcSecond => ("Set Second Target Position", "Alt+2", 0), PcAlign => ("Align Output to Targets", "Alt+3", 0),
@@ -223,7 +223,9 @@ impl App {
         let hidden = self.ed.doc.hidden.clone();
         self.ed.sel.retain(|&i| !hidden.get(self.ed.doc.objs[i].layer).copied().unwrap_or(false));
     }
-    pub(super) fn bed(&self, s: &Snap) -> (f64, f64) { self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0)) }
+    /// The bed size typed in Settings, or 400 x 400 mm.
+    pub(super) fn bed_typed(&self) -> (f64, f64) { if self.prefs.bed_w > 0.0 && self.prefs.bed_h > 0.0 { (self.prefs.bed_w, self.prefs.bed_h) } else { (400.0, 400.0) } }
+    pub(super) fn bed(&self, s: &Snap) -> (f64, f64) { self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed()) }
     fn sel_point(&self, x: f64, y: f64) -> Option<Pt> { self.ed.bounds().map(|b| (b[0] + (b[2] - b[0]) * x, b[1] + (b[3] - b[1]) * y)) }
     /// Moves the laser head (laser off) to a bed position, if it is idle and the spot is on the bed.
     /// Jogs the head to a spot on the bed, laser off. True if the move was sent.
@@ -293,7 +295,7 @@ impl App {
         use Act::*;
         let poly = |n: u32| self.tool == Tool::Polygon && self.sides == n;
         Some(match a {
-            ToolSelect => self.tool == Tool::Select, ToolPen => self.tool == Tool::Pen, ToolRect => self.tool == Tool::Rect, ToolEllipse => self.tool == Tool::Ellipse,
+            ToolSelect => self.tool == Tool::Select, ToolPen => self.tool == Tool::Pen, ToolRect => self.tool == Tool::Rect, ToolEllipse => self.tool == Tool::Ellipse, ToolCircle => self.tool == Tool::Circle,
             ToolTriangle => poly(3), ToolPentagon => poly(5), ToolOctagon => poly(8), ToolPolygon => self.tool == Tool::Polygon && ![3, 5, 8].contains(&self.sides),
             ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolBoxSel => self.tool == Tool::BoxSel, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden,
             _ => return None,
@@ -313,7 +315,7 @@ impl App {
             Open => self.leave(After::Open), Import => self.browse(Do::Import, None), Save => self.save(None), SaveAs => self.browse(Do::Save, None),
             SaveGcode => self.browse(Do::Gcode, None), ExportSvg => self.browse(Do::Svg, None), ExportDxf => self.browse(Do::Dxf, None), ExportPdf => self.open_export(Do::Pdf, bed), ExportPng => self.open_export(Do::PngDesign, bed), Exit => self.leave(After::Quit),
             Undo => self.ed.undo(), Redo => self.ed.redo(), SelectAll => self.ed.select_all(), InvertSelection => self.ed.invert_selection(),
-            Cut => self.cut(), Copy => self.ed.copy(), Duplicate => self.ed.duplicate(), Paste => self.ed.paste(5.0), PasteInPlace => self.ed.paste(0.0), Delete => self.ed.delete(),
+            Cut => self.cut(), Copy => self.ed.copy(), Duplicate => self.ed.duplicate(), Paste => if self.ed.clip_empty() { self.paste_from_windows(s); } else { self.ed.paste(5.0); }, PasteInPlace => self.ed.paste(0.0), Delete => self.ed.delete(),
             ClosePath => self.ed.close_paths(), ReverseDirection => self.ed.reverse(),
             DeleteDuplicates => { let n = self.ed.delete_duplicates(); self.message = Some(if n == 0 { "No duplicates found.".into() } else { format!("Removed {n} duplicate shape(s).") }); }
             SelectOpen => { self.ed.select_where(is_open); self.drop_hidden(); }
@@ -334,7 +336,7 @@ impl App {
                 self.ed.select_where(|o| area(o.bounds()) < big && !o.locked && !hidden.get(o.layer).copied().unwrap_or(false));
             }
             SelectCircles => { self.ed.select_where(is_circle); self.drop_hidden(); }
-            ToolSelect => self.pick(Tool::Select, None), ToolPen => self.pick(Tool::Pen, None), ToolRect => self.pick(Tool::Rect, None), ToolEllipse => self.pick(Tool::Ellipse, None),
+            ToolSelect => self.pick(Tool::Select, None), ToolPen => self.pick(Tool::Pen, None), ToolRect => self.pick(Tool::Rect, None), ToolEllipse => self.pick(Tool::Ellipse, None), ToolCircle => self.pick(Tool::Circle, None), FindCommand => { self.find.open = true; self.find.focus = true; },
             ToolTriangle => self.pick(Tool::Polygon, Some(3)), ToolPentagon => self.pick(Tool::Polygon, Some(5)), ToolOctagon => self.pick(Tool::Polygon, Some(8)),
             ToolPolygon => self.pick(Tool::Polygon, Some(if [3, 5, 8].contains(&self.sides) { 6 } else { self.sides })), ToolStar => self.pick(Tool::Star, None),
             AdjustImage => self.picture_tool(false), TraceImage => self.picture_tool(true),
@@ -439,7 +441,7 @@ impl App {
             PathFromCut => self.path_from_cut(s),
             Offset | BoolAssistant | CloseWithTolerance | AutoJoin | OptimizeShapes | GridArray | CircularArray | CopyAlongPath | MirrorLine | UserTools | MyLaserTools => self.tool_win = Some(a),            SvgNest => self.tool_win = Some(Nesting),            Cuttle => self.open_web("https://cuttle.xyz"),
             ImportHelp => self.message = Some(IMPORT_HELP.into()),
-            Group => self.ed.group(), Ungroup => self.ed.ungroup(), AutoGroup => self.ed.auto_group(),
+            Group => self.ed.group(), Ungroup => { self.ed.ungroup(); self.ed.break_apart(); } AutoGroup => self.ed.auto_group(),
             FlipH => self.mirror(true), FlipV => self.mirror(false),
             Rot90Cw | Rot90Ccw => if let Some(c) = self.sel_point(0.5, 0.5) { let k = if a == Rot90Cw { -1.0 } else { 1.0 }; self.ed.keep(); self.ed.transform(&about(c, [0.0, k, -k, 0.0, 0.0, 0.0])); },
             AlignCenters => { self.ed.align(Some(0.5), None); self.ed.align(None, Some(0.5)); }
@@ -538,7 +540,7 @@ pub const ALL_ACTS: &[Act] = {
       Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate, AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter,
       DistHSpaced, DistHCentered, DistVSpaced, DistVCentered, MoveHTogether, MoveVTogether, Nesting, SvgNest, DockLeft, DockRight, DockUp, DockDown,
       MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom, LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight,
-      JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,
+      JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand, PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,
       PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
       Cuttle, MyLaserTools, UserTools, ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
       About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,

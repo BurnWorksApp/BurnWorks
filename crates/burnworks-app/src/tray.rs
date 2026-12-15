@@ -610,7 +610,7 @@ impl App {
         let mine = self.tray.view.sort == Sort::Mine;
         ui.weak(if mine { "Drag a shape onto the design to place it, or onto another shape here to move it there. Double-click places it in the middle of the bed." } else { "Drag a shape onto the design, or double-click it. To arrange them yourself, choose Sort: My order." });
         if self.tray.thumbs.len() != self.tray.lib.items.len() { self.tray.thumbs = vec![None; self.tray.lib.items.len()]; }
-        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0));
+        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
         let mut place = None;
         // Rows that fit the panel (a single wrapping row would stretch the panel across the window).
         let icon = self.tray.view.icon;
@@ -1139,7 +1139,7 @@ impl App {
     /// Arrange > Split onto Plates.
     pub(super) fn plate_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.tray.plate_win { return; }
-        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or((400.0, 400.0));
+        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
         let b = self.ed.doc.objs.iter().flat_map(|o| o.outlines().into_iter().flat_map(|p| p.pts)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, q| [b[0].min(q.0), b[1].min(q.1), b[2].max(q.0), b[3].max(q.1)]);
         let mut open = true;
         let mut go = false;
