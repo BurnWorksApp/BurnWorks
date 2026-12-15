@@ -262,6 +262,24 @@ pub fn find_score(q: &str, name: &str, more: &str) -> Option<u32> {
     }).min().filter(|&s| s > 0)
 }
 /// The best `n`, best first (equal ones keep their usual order).
+/// The direction from `a` to `b` as a compass bearing in degrees: 0 straight up, 90 right, 180 down, 270 left
+/// (the bed's y runs up).
+pub fn bearing(a: Pt, b: Pt) -> f64 { ((b.0 - a.0).atan2(b.1 - a.1).to_degrees() + 360.0) % 360.0 }
+/// `b` turned about `a` to the nearest `step` degrees, the same distance away.
+pub fn snap_bearing(a: Pt, b: Pt, step: f64) -> Pt {
+    let r = (b.0 - a.0).hypot(b.1 - a.1);
+    let t = ((bearing(a, b) / step).round() * step).to_radians();
+    (a.0 + r * t.sin(), a.1 + r * t.cos())
+}
+/// Where to centre a label of `size` beside the middle of the screen line `a`-`b`: on its upper side (left of a
+/// straight-up line), `gap` pixels clear of it, so the line never runs through the numbers.
+pub fn beside_line(a: Pos2, b: Pos2, size: Vec2, gap: f32) -> Vec2 {
+    let d = (b - a).normalized();
+    let mut n = Vec2::new(d.y, -d.x);
+    if n.y > 0.0 || (n.y == 0.0 && n.x > 0.0) { n = -n; }
+    let reach = n.x.abs() * size.x / 2.0 + n.y.abs() * size.y / 2.0;
+    (a + (b - a) / 2.0 + n * (gap + reach)).to_vec2()
+}
 /// The best n, best first, with their scores.
 pub fn top<T>(it: impl Iterator<Item = (u32, T)>, n: usize) -> Vec<(u32, T)> {
     let mut v: Vec<(u32, T)> = it.collect();

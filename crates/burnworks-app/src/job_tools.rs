@@ -180,7 +180,7 @@ impl App {
         let pts: Vec<Pt> = shapes.iter().flat_map(|q| match &q.body { Body::Paths(v) => v.iter().flat_map(|p| p.pts.clone()).collect::<Vec<_>>(), Body::Image(r) => vec![(r.x, r.y), (r.x + r.w_mm, r.y), (r.x + r.w_mm, r.y + r.h_mm), (r.x, r.y + r.h_mm)] }).collect();
         let hull = shapeops::rubber_band(&pts);
         if hull.len() < 3 { self.message = Some("There is nothing to frame.\n\nHow to fix it: put shapes on a layer with Output on (or select some, with Cut Selected Graphics).".into()); return; }
-        if hull.iter().any(|p| p.0 < 0.0 || p.1 < 0.0 || p.0 > m.width || p.1 > m.height) { self.message = Some("The frame would leave the bed.\n\nHow to fix it: move the design onto the bed.".into()); return; }
+        if hull.iter().any(|p| p.0 < 0.0 || p.1 < 0.0 || p.0 > m.width || p.1 > m.height) { self.message = Some(format!("The frame would leave the bed (the bed is {:.1} x {:.1} mm).\n\nHow to fix it: move or shrink the design onto the bed. If your laser really moves further than that, set the real size with Bed size in the Laser panel (or Edit > Settings > Bed size).", m.width, m.height)); return; }
         self.trace_frame(hull, s);
     }
 

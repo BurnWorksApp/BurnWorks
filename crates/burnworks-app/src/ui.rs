@@ -1682,6 +1682,10 @@ impl App {
                 for a in pair { self.pb(ui, a, s); }
                 ui.end_row();
             }
+            // Bed size, one click from Frame: the size in use, and a click opens Settings at Bed size.
+            let (bw, bh) = self.bed(s);
+            if ui.button(format!("Bed size {bw:.0} x {bh:.0} mm")).on_hover_text("The bed size BurnWorks uses for the bed on screen and for the job checks. Click to set your own (Edit > Settings > Bed size), for a laser that moves further than it reports.").clicked() { self.win_settings = true; self.settings_find = "Bed size".into(); }
+            ui.end_row();
         });
         if matches!(s.state, Some(State::Hold)) { self.pb(ui, Resume, s); }
         if self.working.is_some() { ui.horizontal(|ui| { ui.spinner(); ui.label("Making and checking the job..."); }); }
@@ -1779,7 +1783,7 @@ impl App {
         let ob = o.origin_box.unwrap_or(b);
         let (dx, dy) = match o.start { StartFrom::Absolute => (0.0, 0.0), StartFrom::CurrentPosition(p) | StartFrom::UserOrigin(p) => (p.0 - (ob[0] + (ob[2] - ob[0]) * o.anchor.0), p.1 - (ob[1] + (ob[3] - ob[1]) * o.anchor.1)) };
         let (l, bo, r, t) = (b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy);
-        if l < 0.0 || bo < 0.0 || r > m.width || t > m.height { self.message = Some(format!("The frame would leave the bed (it would run from X {l:.1} to {r:.1} and Y {bo:.1} to {t:.1} mm).\n\nHow to fix it: move the design, or change Start From / Job Origin in the Laser panel.")); return; }
+        if l < 0.0 || bo < 0.0 || r > m.width || t > m.height { self.message = Some(format!("The frame would leave the bed (it would run from X {l:.1} to {r:.1} and Y {bo:.1} to {t:.1} mm; the bed is {:.1} x {:.1} mm).\n\nHow to fix it: move or shrink the design (type its Width or Height in the Numbers bar above the design), or change Start From / Job Origin in the Laser panel. If your laser really moves further than that, set the real size with Bed size in the Laser panel (or Edit > Settings > Bed size).", m.width, m.height)); return; }
         self.trace_frame(vec![(l, bo), (r, bo), (r, t), (l, t)], s);
     }
 
@@ -2895,11 +2899,44 @@ impl App {
             pa.rect(Rect::from_two_pos(p, q), CornerRadius::ZERO, fill, Stroke::new(1.0, c), StrokeKind::Middle);
         }
         if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, feel::line_color(self.layer, light)))); } }
-        if !self.pen.is_empty() { let mut v: Vec<Pos2> = self.pen.iter().map(|q| to(*q)).collect(); v.push(to(self.mouse)); pa.add(egui::Shape::line(v, Stroke::new(1.5, layer_color(self.layer)))); }
+        if let Some(&last) = self.pen.last() {
+            let nx = self.pen_next(pa.ctx());
+            let mut v: Vec<Pos2> = self.pen.iter().map(|q| to(*q)).collect(); v.push(to(nx)); pa.add(egui::Shape::line(v, Stroke::new(1.5, layer_color(self.layer))));
+            // Line angle: the direction of the next line, by the mouse and above the last point.
+            // Line length: beside the middle of the line, on its upper side and clear of it.
+            let (sa, sb) = (to(last), to(nx));
+            if self.prefs.line_length && (sb - sa).length() > 3.0 {
+                let g = pa.layout_no_wrap(units::len_text((nx.0 - last.0).hypot(nx.1 - last.1)), egui::FontId::proportional(13.0), Color32::WHITE);
+                let rr = Rect::from_center_size(Pos2::ZERO + feel::beside_line(sa, sb, g.size() + Vec2::splat(6.0), 6.0), g.size()).expand(3.0);
+                pa.rect_filled(rr, 3.0, Color32::from_black_alpha(190));
+                pa.galley(rr.min + Vec2::splat(3.0), g, Color32::WHITE);
+            }
+            if self.prefs.line_angle && (sb - sa).length() > 3.0 {
+                let t = format!("{:.1}°", feel::bearing(last, nx));
+                // Above the last point; below it when the line heads up from it, so the line never runs through.
+                let dot = if sb.y < sa.y - 1.0 { (sa + Vec2::new(0.0, 10.0), egui::Align2::CENTER_TOP) } else { (sa - Vec2::new(0.0, 10.0), egui::Align2::CENTER_BOTTOM) };
+                for (at, al) in [(sb + Vec2::new(14.0, -14.0), egui::Align2::LEFT_BOTTOM), dot] {
+                    let g = pa.layout_no_wrap(t.clone(), egui::FontId::proportional(13.0), Color32::WHITE);
+                    let rr = al.anchor_size(at, g.size()).expand(3.0);
+                    pa.rect_filled(rr, 3.0, Color32::from_black_alpha(190));
+                    pa.galley(rr.min + Vec2::splat(3.0), g, Color32::WHITE);
+                }
+            }
+        }
         if self.laser.is_some() && s.connected { let p = to((s.work[0], s.work[1])); let st = Stroke::new(1.5, RED); pa.line_segment([p - Vec2::new(8.0, 0.0), p + Vec2::new(8.0, 0.0)], st); pa.line_segment([p - Vec2::new(0.0, 8.0), p + Vec2::new(0.0, 8.0)], st); }
         if self.start == 2 { pa.circle_stroke(to(self.origin), 6.0, Stroke::new(2.0, Color32::from_rgb(90, 220, 120))); }
         if let (true, Some(b)) = (self.show_last, self.last_frame) { pa.add(egui::Shape::dashed_line(&[to((b[0], b[1])), to((b[2], b[1])), to((b[2], b[3])), to((b[0], b[3])), to((b[0], b[1]))], Stroke::new(1.5, Color32::from_rgb(90, 220, 120)), 6.0, 4.0)); }
         self.draw_rulers(&pa, r, &to, &from, bed, resp.hover_pos());
+    }
+
+    /// Where the next line point goes: snapped as usual; with Line angle on, Shift turns the line to 5 degree steps
+    /// and Ctrl to 10 (the same length).
+    pub(super) fn pen_next(&self, ctx: &egui::Context) -> Pt {
+        let p = self.snap_pt(self.mouse);
+        let Some(&a) = self.pen.last() else { return p };
+        if !self.prefs.line_angle { return p; }
+        let (sh, ct) = ctx.input(|i| (i.modifiers.shift, i.modifiers.ctrl || i.modifiers.command));
+        if ct { feel::snap_bearing(a, p, 10.0) } else if sh { feel::snap_bearing(a, p, 5.0) } else { p }
     }
 
     fn new_shape(&self, a: Pt, b: Pt) -> Option<Obj> {

@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.49.0 (2026-12-15) - beta
+
+Angle and length while drawing lines, an eraser for lines, and a Bed size button.
+
+- Line angle: while drawing with the line tool, the angle of the next line shows by the mouse and by the last point (0 straight up, 90 right, 180 down, 270 left). Hold Shift for 5 degree steps, Ctrl for 10. Turn it off in Edit > Settings > Line angle.
+- Line length: the length of the line being drawn shows beside its middle, clear of the line. Turn it off in Edit > Settings > Line length.
+- The Eraser now rubs out part of plain lines too, splitting them where you erase. Its Width slider is in the Numbers bar, the row just above the design.
+- Laser panel: a Bed size button shows the bed size in use; a click opens Settings at Bed size, for a laser that moves further than it reports.
+- When a frame would leave the bed, the message now gives the bed size and how to fix it.
+
 ## 0.48.0 (2026-12-15) - beta
 
 Bug reporting fixed, every window fits the screen, and a smarter search.

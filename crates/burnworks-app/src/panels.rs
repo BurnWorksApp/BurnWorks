@@ -66,6 +66,10 @@ pub struct Prefs {
     pub svg_dpi: u8, pub dxf_unit: f64, pub dxf_auto: bool,
     /// Snap to Objects: points snap to nearby corners, line ends and shape centres.
     pub snap_objects: bool,
+    /// Line angle: the line tool shows the direction of the next line (0 up, 90 right); Shift 5 degree steps, Ctrl 10.
+    pub line_angle: bool,
+    /// Line length: the line tool shows the length of the line being drawn beside its middle.
+    pub line_length: bool,
     /// The bed size typed in Settings (0: the size the laser reports).
     pub bed_w: f64,
     pub bed_h: f64,
@@ -99,7 +103,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
     }
 }
 impl Prefs {
@@ -179,6 +183,8 @@ pub const SETTING_ROWS: &[(&str, &str)] = &[
     ("Grid", "grid show lines across the bed to help place shapes. they are never burned. grid size snap"),
     ("Snap to grid", "snap to grid when on, new points, shapes, moves and sizing land on the grid (at the grid size above, even if fewer lines are drawn). off: shapes go exactly where you put them."),
     ("Snap to objects", "snap to objects while drawing, points jump to nearby corners, line ends and shape centres (within 10 pixels on screen)"),
+    ("Line angle", "line angle show the angle while drawing lines the line tool shows the direction of the next line in degrees: 0 straight up, 90 right, 180 down, 270 left. shift: 5 degree steps, ctrl: 10 degree steps degrees bearing direction snap"),
+    ("Line length", "line length show the length while drawing lines the line tool shows the length of the line being drawn beside its middle, clear of the line measure size distance"),
     ("Cursor", "cursor guide lines through the mouse pointer thin lines across the design area through the pointer, marked on the rulers, so you can line things up by eye."),
     ("Cut order", "cut order inner shapes first reduce travel"),
 ];
@@ -512,6 +518,8 @@ impl App {
                 if shows("grid show lines across the bed to help place shapes. they are never burned. grid size snap") { ui.label("Grid"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid, "Show").on_hover_text("Lines across the bed to help place shapes. They are never burned."); let on = p.grid; every(ui, &mut p.grid_step, on, "grid size"); }); ui.end_row(); }
                 if shows("snap to grid when on, new points, shapes, moves and sizing land on the grid (at the grid size above, even if fewer lines are drawn). off: shapes go exactly where you put them.") { ui.label(""); ui.checkbox(&mut p.snap, "Snap to grid").on_hover_text("When on, new points, shapes, moves and sizing land on the grid (at the grid size above, even if fewer lines are drawn). Off: shapes go exactly where you put them."); ui.end_row(); }
                 if shows("snap to objects while drawing, points jump to nearby corners, line ends and shape centres (within 10 pixels on screen)") { ui.label(""); ui.checkbox(&mut p.snap_objects, "Snap to objects").on_hover_text("While drawing, points jump to nearby corners, line ends and shape centres; when moving, the middle of what you move jumps to another shape's middle (within 10 pixels on screen)"); ui.end_row(); }
+                if shows("line angle show the angle while drawing lines the line tool shows the direction of the next line in degrees: 0 straight up, 90 right, 180 down, 270 left. shift: 5 degree steps, ctrl: 10 degree steps degrees bearing direction snap") { ui.label("Line angle"); ui.checkbox(&mut p.line_angle, "Show the angle while drawing lines").on_hover_text("The line tool shows the direction of the next line in degrees, by the mouse and above the last point: 0 straight up, 90 right, 180 down, 270 left. Hold Shift for 5 degree steps, Ctrl for 10 degree steps."); ui.end_row(); }
+                if shows("line length show the length while drawing lines the line tool shows the length of the line being drawn beside its middle, clear of the line measure size distance") { ui.label("Line length"); ui.checkbox(&mut p.line_length, "Show the length while drawing lines").on_hover_text("The line tool shows the length of the line being drawn beside its middle, clear of the line."); ui.end_row(); }
                 if shows("cursor guide lines through the mouse pointer thin lines across the design area through the pointer, marked on the rulers, so you can line things up by eye.") { ui.label("Cursor"); ui.checkbox(&mut p.guide, "Guide lines through the mouse pointer").on_hover_text("Thin lines across the design area through the pointer, marked on the rulers, so you can line things up by eye."); ui.end_row(); }
                 if shows("cut order inner shapes first reduce travel") { ui.label("Cut order"); ui.vertical(|ui| { ui.checkbox(&mut p.inner_first, "Inner shapes first"); ui.checkbox(&mut p.reduce_travel, "Reduce travel"); }); ui.end_row(); }
             }));

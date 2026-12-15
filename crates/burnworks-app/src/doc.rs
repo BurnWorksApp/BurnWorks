@@ -770,8 +770,9 @@ impl Editor {
         Ok(n)
     }
 
-    /// Eraser: takes a stroke `width` mm wide along `pts` out of closed shapes (the selected ones, or with none
-    /// selected every closed shape it touches). A shape erased completely is removed. Returns how many changed.
+    /// Eraser: takes a stroke `width` mm wide along `pts` out of shapes (the selected ones, or with none selected
+    /// every shape it touches): out of closed shapes' area, and out of open lines, which are split where it crosses.
+    /// A shape erased completely is removed. Returns how many changed.
     pub fn erase_stroke(&mut self, pts: &[Pt], width: f64) -> Result<usize, String> {
         if pts.is_empty() || !(width > 0.0 && width.is_finite()) { return Err("Drag the eraser over the shapes.".into()); }
         let mut line = pts.to_vec();
@@ -779,19 +780,35 @@ impl Editor {
         if line.len() == 1 { line.push((line[0].0 + 1e-3, line[0].1)); }
         let brush = shapeops::outline_line(&line, width / 2.0, Corner::Round);
         let bb = brush.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
-        let targets = self.cut_targets(bb);
+        // Closed shapes lose the area under the stroke; open lines lose the parts under it (split where it crosses).
+        let has_open = |o: &Obj| o.outlines().iter().any(|p| !p.closed && p.pts.len() > 1);
+        let meets = |b: [f64; 4]| b[0] <= bb[2] && b[2] >= bb[0] && b[1] <= bb[3] && b[3] >= bb[1];
+        let mut targets = self.cut_targets(bb);
+        let pool: Vec<usize> = if self.sel.is_empty() { (0..self.doc.objs.len()).filter(|&i| !self.doc.objs[i].locked && !self.doc.hidden.get(self.doc.objs[i].layer).copied().unwrap_or(false)).collect() } else { self.sel.clone() };
+        for i in pool { if !targets.contains(&i) && !matches!(self.doc.objs[i].kind, Kind::Image { .. }) && has_open(&self.doc.objs[i]) && meets(self.doc.objs[i].bounds()) { targets.push(i); } }
+        targets.sort_unstable();
+        let step = (width / 10.0).clamp(0.02, 1.0);
         let mut changed = vec![];
         for &i in &targets {
             let rings = self.rings(i);
-            let left = shapeops::subtract(&rings, &brush);
-            if (shapeops::area(&left) - shapeops::area(&rings)).abs() > 1e-9 { changed.push((i, left)); }
+            let left = if rings.is_empty() { vec![] } else { shapeops::subtract(&rings, &brush) };
+            let mut hit = (shapeops::area(&left) - shapeops::area(&rings)).abs() > 1e-9;
+            let mut opens = vec![];
+            for p in self.doc.objs[i].outlines().into_iter().filter(|p| !p.closed && p.pts.len() > 1) {
+                match open_left(&p.pts, &brush, step) { Some(v) => { hit = true; opens.extend(v); } None => opens.push(p.pts) }
+            }
+            if hit { changed.push((i, left, opens)); }
         }
         if changed.is_empty() { return Ok(0); }
         self.refuse_locked(&changed.iter().map(|c| c.0).collect::<Vec<_>>())?;
         self.keep();
         let n = changed.len();
         let gone: Vec<usize> = changed.iter().map(|c| c.0).collect();
-        let new = changed.into_iter().filter(|c| !c.1.is_empty()).map(|(i, left)| Self::shape_of(left, self.doc.objs[i].layer, self.doc.objs[i].opts.clone())).collect();
+        let new = changed.into_iter().filter(|c| !c.1.is_empty() || !c.2.is_empty()).map(|(i, left, opens)| {
+            let mut o = Self::shape_of(left, self.doc.objs[i].layer, self.doc.objs[i].opts.clone());
+            if let Kind::Multi { paths } = &mut o.kind { paths.extend(opens.into_iter().map(|p| (p, false))); }
+            o
+        }).collect();
         self.swap_in(&gone, new);
         Ok(n)
     }
@@ -1522,4 +1539,32 @@ fn seg_dist(p: Pt, a: Pt, b: Pt) -> f64 {
     let l = dx * dx + dy * dy;
     let t = if l > 0.0 { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
     (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
+}
+
+/// The parts of the open line `pts` outside `brush`, or None when the brush does not touch it. The line is walked in
+/// steps of `step` mm, so the cut ends land within a step of the brush edge.
+fn open_left(pts: &[Pt], brush: &shapeops::Rings, step: f64) -> Option<Vec<Vec<Pt>>> {
+    let inside = |p: Pt| brush.iter().filter(|r| {
+        let mut odd = false;
+        for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); if (a.1 > p.1) != (b.1 > p.1) && p.0 < a.0 + (p.1 - a.1) / (b.1 - a.1) * (b.0 - a.0) { odd = !odd; } }
+        odd
+    }).count() % 2 == 1;
+    let dense = shapeops::densify(pts, false, step);
+    if !dense.iter().any(|&p| inside(p)) { return None; }
+    // Where the brush edge crosses between an outside point and an inside one (found by halving).
+    let edge = |out: Pt, inn: Pt| { let (mut a, mut b) = (out, inn); for _ in 0..30 { let m = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0); if inside(m) { b = m } else { a = m } } a };
+    let (mut out, mut cur): (Vec<Vec<Pt>>, Vec<Pt>) = (vec![], vec![]);
+    let mut prev: Option<(Pt, bool)> = None;
+    for p in dense {
+        let now = inside(p);
+        match (prev, now) {
+            (Some((q, false)), true) => { cur.push(edge(q, p)); if cur.len() > 1 { out.push(shapeops::tidy(&std::mem::take(&mut cur), false, 1e-4)); } else { cur.clear(); } }
+            (Some((q, true)), false) => { cur.push(edge(p, q)); cur.push(p); }
+            (_, false) => cur.push(p),
+            _ => {}
+        }
+        prev = Some((p, now));
+    }
+    if cur.len() > 1 { out.push(shapeops::tidy(&cur, false, 1e-4)); }
+    Some(out.into_iter().filter(|p| p.len() > 1).collect())
 }

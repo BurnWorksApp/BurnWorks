@@ -121,6 +121,9 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Report a problem or ask for a feature** from the Help menu: it opens the BurnWorks Issues page on GitHub
 - **Release notes** in the app: they show once after each update, and any time from Help > Release Notes, newest first
 - Your own bed size in Settings, when the laser does not report it
+- **Line angle and length while drawing**: the line tool shows the next line's angle (0 up, 90 right, 180 down, 270 left; Shift for 5 degree steps, Ctrl for 10) and its length beside the middle of the line; each can be turned off in Settings
+- **Eraser** rubs out part of closed shapes and of plain lines (lines are split where you erase)
+- **Bed size button** in the Laser panel: shows the bed size in use and opens Settings to set your own
 - **Circle tool** drawn from the middle, Shift for perfect circles and squares, and centres that snap to other shapes' centres (a circle drops right round a traced drawing)
 - Rotate handle that snaps to 45 and 90 degrees (Shift: 15 degree steps, Alt: freehand)
 - Paste a screenshot or any copied picture straight onto the design with Ctrl+V
