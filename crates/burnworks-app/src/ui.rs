@@ -1011,8 +1011,8 @@ impl App {
                     Some(b) => self.numbers(ui, b),
                     None => { ui.add_enabled_ui(false, |ui| for l in ["XPos", "YPos", "Width", "Height", "Rotate"] { ui.label(l); let mut z = 0.0; ui.add(if l == "Rotate" { egui::DragValue::new(&mut z).suffix("°") } else { egui::DragValue::new(&mut z).len_unit() }); }); }
                 }
-                if self.tool == Tool::Notch { icons::divider(ui); ui.label("Notch size"); ui.add(egui::DragValue::new(&mut self.tray.notch).range(5.0..=60.0).speed(0.5).len_unit()); ui.weak("Click a pocket's outline to add a round finger notch there"); }
-                if self.tool == Tool::Tabs { icons::divider(ui); ui.label("Tab size"); ui.add(egui::DragValue::new(&mut self.tab_size).range(0.05..=20.0).speed(0.05).len_unit()); ui.weak("Click a line to leave an unburned gap"); }
+                if self.tool == Tool::Notch { icons::divider(ui); ui.label("Notch size"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.tray.notch).range(5.0..=60.0).speed(0.5).len_unit()); ui.weak("Click a pocket's outline to add a round finger notch there"); }
+                if self.tool == Tool::Tabs { icons::divider(ui); ui.label("Tab size"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.tab_size).range(0.05..=20.0).speed(0.05).len_unit()); ui.weak("Click a line to leave an unburned gap"); }
                 if self.tool == Tool::Nodes { icons::divider(ui); ui.weak("Drag points. Double-click a line to add a point. Del deletes, B breaks, C closes."); }
                 if let Some(h) = self.sketch_hint() { icons::divider(ui); ui.weak(h); }
                 self.picsel_bar(ui, s);
@@ -1021,7 +1021,7 @@ impl App {
                 if self.tool == Tool::Trim { icons::divider(ui); ui.weak("Click a piece of line between two crossings to remove it."); }
                 if self.tool == Tool::Measure { icons::divider(ui); self.measure_bar(ui); }
                 if self.tool == Tool::Tangent { icons::divider(ui); ui.weak("Click a light-red circle to keep it (hold Shift to keep several)."); }
-                if matches!(self.tool, Tool::Polygon | Tool::Star | Tool::DualStar) { icons::divider(ui); ui.label(if self.tool == Tool::Polygon { "Sides" } else { "Points" }); ui.add(egui::DragValue::new(&mut self.sides).range(3..=60)); }
+                if matches!(self.tool, Tool::Polygon | Tool::Star | Tool::DualStar) { icons::divider(ui); ui.label(if self.tool == Tool::Polygon { "Sides" } else { "Points" }); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sides).range(3..=60)); }
                 icons::divider(ui);
             }
             if self.bars[3] { self.text_bar(ui); icons::divider(ui); }
@@ -1138,12 +1138,12 @@ impl App {
             ui.strong(format!("Layer {:02} settings (they apply to every picture on this layer)", o.layer));
             egui::Grid::new("adj-lay").num_columns(2).show(ui, |ui| {
                 ui.label("Image Mode"); egui::ComboBox::from_id_salt("adj-mode").selected_text(l2.pic.dither.name()).show_ui(ui, |ui| for d in Dither::ALL { ui.selectable_value(&mut l2.pic.dither, d, d.name()).on_hover_text(d.about()); }); ui.end_row();
-                ui.label("Line Interval"); ui.add(egui::DragValue::new(&mut l2.interval).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between burned lines"); ui.end_row();
+                ui.label("Line Interval"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l2.interval).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between burned lines"); ui.end_row();
                 let mut dpi = 25.4 / l2.interval.max(0.001);
-                ui.label("DPI"); if ui.add(egui::DragValue::new(&mut dpi).range(12.7..=1270.0).speed(1.0).max_decimals(0)).on_hover_text("The same as Line Interval, as dots per inch").changed() { l2.interval = (25.4 / dpi).clamp(0.02, 2.0); } ui.end_row();
+                ui.label("DPI"); if crate::ui::feel::num(ui, egui::DragValue::new(&mut dpi).range(12.7..=1270.0).speed(1.0).max_decimals(0)).on_hover_text("The same as Line Interval, as dots per inch").changed() { l2.interval = (25.4 / dpi).clamp(0.02, 2.0); } ui.end_row();
                 if l2.pic.dither == Dither::Halftone {
-                    ui.label("Cells per Inch"); ui.add(egui::DragValue::new(&mut l2.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
-                    ui.label("Halftone Angle"); ui.add(egui::DragValue::new(&mut l2.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
+                    ui.label("Cells per Inch"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l2.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
+                    ui.label("Halftone Angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l2.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
                 }
                 ui.label("Negative Image"); ui.checkbox(&mut l2.pic.negative, "").on_hover_text("Swap light and dark: for slate, dark tiles, mirrors, and acrylic engraved from the back"); ui.end_row();
             });
@@ -1433,8 +1433,8 @@ impl App {
         egui::Grid::new("layer-quick").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
             ui.label("Layer Color"); let (r, _) = ui.allocate_exact_size(Vec2::new(60.0, 18.0), Sense::hover()); ui.painter().rect_filled(r, CornerRadius::same(3), layer_color(cur));
             ui.label("Speed"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; units::speed_edit(ui, &mut l.speed, 1.0, 60000.0); if let Some((d, _)) = feel::arrows(ui, "Faster or slower") { l.speed = (l.speed + d * feel::speed_step()).clamp(1.0, 60000.0); } }); ui.end_row();
-            ui.label("Interval (mm)"); ui.add_enabled(l.mode != Mode::Line, egui::DragValue::new(&mut l.interval).range(0.02..=10.0).speed(0.01));
-            ui.label("Pass Count"); ui.add(egui::DragValue::new(&mut l.passes).range(1..=100)); ui.end_row();
+            ui.label("Interval (mm)"); crate::ui::feel::num_on(ui, l.mode != Mode::Line, egui::DragValue::new(&mut l.interval).range(0.02..=10.0).speed(0.01));
+            ui.label("Pass Count"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.passes).range(1..=100)); ui.end_row();
             ui.label("Power Max (%)"); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 1.0; feel::power_spin(ui, l); });
             let p = l.power.percent();
             let mut q = l.min_power.percent();
@@ -1499,31 +1499,31 @@ impl App {
                 ui.end_row();
                 ui.label("Constant Power Mode"); ui.checkbox(&mut l.constant_power, "").on_hover_text("On: the same power everywhere (M3). Off: the laser lowers the power by itself while slowing down for corners (laser mode, M4), which stops corners burning darker."); ui.end_row();
                 ui.label("Air Assist"); ui.checkbox(&mut l.air, "").on_hover_text("Use air assist for this layer. Your pump is switched by hand, so the Start window asks you to switch it on."); ui.end_row();
-                ui.label("Number of Passes"); ui.add(egui::DragValue::new(&mut l.passes).range(1..=100)).on_hover_text("How many times to burn this layer"); ui.end_row();
+                ui.label("Number of Passes"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.passes).range(1..=100)).on_hover_text("How many times to burn this layer"); ui.end_row();
             });
             ui.horizontal(|ui| { ui.selectable_value(adv, false, "Common"); ui.selectable_value(adv, true, "Advanced"); });
             ui.separator();
             if *adv {
                 egui::Grid::new("lg-adv").num_columns(2).show(ui, |ui| {
-                    ui.label("Order"); ui.add(egui::DragValue::new(&mut l.priority)).on_hover_text("Layers with a lower number burn first"); ui.end_row();
+                    ui.label("Order"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.priority)).on_hover_text("Layers with a lower number burn first"); ui.end_row();
                     if l.mode == Mode::Line {
                         let whole = l.gaps == Gaps::None;
-                        ui.label("Overcut"); ui.add_enabled(whole, egui::DragValue::new(&mut l.overcut).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Burn this far past the start of each closed shape again, so thick material is cut right through where the cut began and ended").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
-                        ui.label("Lead-In"); ui.add_enabled(whole, egui::DragValue::new(&mut l.lead_in).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Start this far before each line, in line with its first stretch (a short straight lead). 0 is off.").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
-                        ui.label("Lead-Out"); ui.add_enabled(whole, egui::DragValue::new(&mut l.lead_out).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Carry on this far past the end of each line, in line with its last stretch. 0 is off.").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
+                        ui.label("Overcut"); crate::ui::feel::num_on(ui, whole, egui::DragValue::new(&mut l.overcut).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Burn this far past the start of each closed shape again, so thick material is cut right through where the cut began and ended").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
+                        ui.label("Lead-In"); crate::ui::feel::num_on(ui, whole, egui::DragValue::new(&mut l.lead_in).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Start this far before each line, in line with its first stretch (a short straight lead). 0 is off.").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
+                        ui.label("Lead-Out"); crate::ui::feel::num_on(ui, whole, egui::DragValue::new(&mut l.lead_out).range(0.0..=20.0).speed(0.1).len_unit()).on_hover_text("Carry on this far past the end of each line, in line with its last stretch. 0 is off.").on_disabled_hover_text("Not used with Perforation or Tabs"); ui.end_row();
                         let leads = whole && (l.lead_in > 0.0 || l.lead_out > 0.0);
                         ui.label("Lead In/Out style"); ui.horizontal(|ui| { ui.add_enabled(leads, egui::RadioButton::new(!l.lead_arc, "Line")).on_hover_text("A straight lead").clicked().then(|| l.lead_arc = false); ui.add_enabled(leads, egui::RadioButton::new(l.lead_arc, "Arc")).on_hover_text("A quarter circle on the outside that meets the cut smoothly (less of a mark where the cut starts)").clicked().then(|| l.lead_arc = true); }); ui.end_row();
-                        ui.label("Lead angle"); ui.add_enabled(leads && !l.lead_arc, egui::DragValue::new(&mut l.lead_angle).range(-90.0..=90.0).speed(0.5).suffix("°")).on_hover_text("Turn the straight leads away from the cut. For closed shapes, + is outside the shape, - inside.").on_disabled_hover_text("Used by straight leads, with a Lead-In or Lead-Out set"); ui.end_row();
+                        ui.label("Lead angle"); crate::ui::feel::num_on(ui, leads && !l.lead_arc, egui::DragValue::new(&mut l.lead_angle).range(-90.0..=90.0).speed(0.5).suffix("°")).on_hover_text("Turn the straight leads away from the cut. For closed shapes, + is outside the shape, - inside.").on_disabled_hover_text("Used by straight leads, with a Lead-In or Lead-Out set"); ui.end_row();
                         let mut zero = 0.0;
-                        ui.label("Start / End Pause"); ui.add_enabled(false, egui::DragValue::new(&mut zero).suffix(" ms")).on_disabled_hover_text("Not built yet: a pause needs a timed wait (G4) with the laser held at a set power, which the safety gate and job checker do not allow yet. Use an Overcut or an extra pass meanwhile."); ui.end_row();
+                        ui.label("Start / End Pause"); crate::ui::feel::num_on(ui, false, egui::DragValue::new(&mut zero).suffix(" ms")).on_disabled_hover_text("Not built yet: a pause needs a timed wait (G4) with the laser held at a set power, which the safety gate and job checker do not allow yet. Use an Overcut or an extra pass meanwhile."); ui.end_row();
                     }
                     if l.mode == Mode::Fill {
-                        ui.label("Angle change per pass"); ui.add(egui::DragValue::new(&mut l.angle_step).suffix("°")).on_hover_text("Turn the fill lines by this much on each pass (with more than one pass), for a more even result"); ui.end_row();
+                        ui.label("Angle change per pass"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.angle_step).suffix("°")).on_hover_text("Turn the fill lines by this much on each pass (with more than one pass), for a more even result"); ui.end_row();
                     }
                     if l.mode == Mode::Image {
-                        ui.label("Scanning offset"); ui.add_enabled(l.bidirectional, egui::DragValue::new(&mut l.scan_offset).range(-2.0..=2.0).speed(0.005).fixed_decimals(3).len_unit()).on_hover_text("Burned both ways, the right-to-left lines often land a little off from the left-to-right ones (edges look doubled or fuzzy). Shift them by this much to line them up. Measure it on a test burn: start with 0, and change it in small steps.").on_disabled_hover_text("Only used when burning both directions"); ui.end_row();
-                        ui.label("Dot width correction"); ui.add(egui::DragValue::new(&mut l.dot_width).range(0.0..=0.5).speed(0.005).fixed_decimals(3).len_unit()).on_hover_text("The width of the burned dot. Each burned stretch is made half a dot shorter at each end, so dark areas do not spread and fine detail stays sharp. 0 is off."); ui.end_row();
-                        ui.label("Scan angle"); ui.add(egui::DragValue::new(&mut l.scan_angle).range(-90.0..=90.0).speed(0.5).suffix("°")).on_hover_text("Burn the picture's rows at this angle (0: left to right; 90: up and down). The same picture is burned; an angle can hide banding on woodgrain or suit a machine that is smoother in one direction. Takes longer at angles other than 0 or 90."); ui.end_row();
+                        ui.label("Scanning offset"); crate::ui::feel::num_on(ui, l.bidirectional, egui::DragValue::new(&mut l.scan_offset).range(-2.0..=2.0).speed(0.005).fixed_decimals(3).len_unit()).on_hover_text("Burned both ways, the right-to-left lines often land a little off from the left-to-right ones (edges look doubled or fuzzy). Shift them by this much to line them up. Measure it on a test burn: start with 0, and change it in small steps.").on_disabled_hover_text("Only used when burning both directions"); ui.end_row();
+                        ui.label("Dot width correction"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.dot_width).range(0.0..=0.5).speed(0.005).fixed_decimals(3).len_unit()).on_hover_text("The width of the burned dot. Each burned stretch is made half a dot shorter at each end, so dark areas do not spread and fine detail stays sharp. 0 is off."); ui.end_row();
+                        ui.label("Scan angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.scan_angle).range(-90.0..=90.0).speed(0.5).suffix("°")).on_hover_text("Burn the picture's rows at this angle (0: left to right; 90: up and down). The same picture is burned; an angle can hide banding on woodgrain or suit a machine that is smoother in one direction. Takes longer at angles other than 0 or 90."); ui.end_row();
                     }
                 });
                 return;
@@ -1537,8 +1537,8 @@ impl App {
                     match l.pic.dither {
                         Dither::Threshold => { let mut t = l.pic.threshold as f64; ui.label("Cut-off (darker burns)"); if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { l.pic.threshold = t as u8; } ui.end_row(); }
                         Dither::Halftone => {
-                            ui.label("Dots per inch"); ui.add(egui::DragValue::new(&mut l.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
-                            ui.label("Dot grid angle"); ui.add(egui::DragValue::new(&mut l.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
+                            ui.label("Dots per inch"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
+                            ui.label("Dot grid angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
                         }
                         Dither::Sliced => { ui.label(""); ui.add(egui::Label::new(RichText::new("Each pass is one slice, so set Passes to how many depth steps you want (for example 10). On a Z laser, 'Z change each pass' can follow the depth.").small()).wrap()); ui.end_row(); }
                         _ => {}
@@ -1549,16 +1549,16 @@ impl App {
                     ui.label("Lines per inch"); ui.label(format!("{:.0} (from line spacing)", 25.4 / l.interval.max(0.01))); ui.end_row();
                 }
                 if l.mode != Mode::Line {
-                    ui.label("Interval"); ui.add(egui::DragValue::new(&mut l.interval).range(0.02..=10.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between the burned lines"); ui.end_row();
+                    ui.label("Interval"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.interval).range(0.02..=10.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between the burned lines"); ui.end_row();
                     let mut lpi = 25.4 / l.interval.max(0.0001);
-                    ui.label("Lines per inch"); if ui.add(egui::DragValue::new(&mut lpi).range(2.54..=1270.0).speed(1.0).max_decimals(1)).on_hover_text("The same as Interval, counted as lines per inch").changed() { l.interval = (25.4 / lpi).clamp(0.02, 10.0); } ui.end_row();
+                    ui.label("Lines per inch"); if crate::ui::feel::num(ui, egui::DragValue::new(&mut lpi).range(2.54..=1270.0).speed(1.0).max_decimals(1)).on_hover_text("The same as Interval, counted as lines per inch").changed() { l.interval = (25.4 / lpi).clamp(0.02, 10.0); } ui.end_row();
                 }
                 if l.mode == Mode::Fill {
-                    ui.label("Scan Angle"); ui.add(egui::DragValue::new(&mut l.angle).range(-360.0..=360.0).suffix("°")).on_hover_text("Direction of the fill lines (0 = across, 90 = up and down)"); ui.end_row();
+                    ui.label("Scan Angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.angle).range(-360.0..=360.0).suffix("°")).on_hover_text("Direction of the fill lines (0 = across, 90 = up and down)"); ui.end_row();
                     ui.label("Cross-Hatch"); ui.checkbox(&mut l.cross_hatch, "").on_hover_text("Fill once across, then again at right angles. Works best with a larger Interval."); ui.end_row();
                         ui.label("Flood Fill"); ui.checkbox(&mut l.flood_fill, "").on_hover_text("Fill each separate area on its own, nearest next, instead of sweeping across the gaps between them. Faster for shapes spread far apart."); ui.end_row();
-                        ui.label("Ramp Length"); ui.add(egui::DragValue::new(&mut l.ramp).range(0.0..=20.0).speed(0.05).len_unit()).on_hover_text("Ramped edges, for rubber stamps: power rises from Ramp start power at the outline to full power this far inside, so the edges are sloped and strong. 0 is off."); ui.end_row();
-                        ui.add_enabled(l.ramp > 0.0, egui::Label::new("Ramp start power")); ui.add_enabled(l.ramp > 0.0, egui::DragValue::new(&mut l.ramp_min).range(0.0..=100.0).speed(0.5).suffix("% of layer power")).on_hover_text("Power at the very edge, as a share of this layer's power"); ui.end_row();
+                        ui.label("Ramp Length"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.ramp).range(0.0..=20.0).speed(0.05).len_unit()).on_hover_text("Ramped edges, for rubber stamps: power rises from Ramp start power at the outline to full power this far inside, so the edges are sloped and strong. 0 is off."); ui.end_row();
+                        ui.add_enabled(l.ramp > 0.0, egui::Label::new("Ramp start power")); crate::ui::feel::num_on(ui, l.ramp > 0.0, egui::DragValue::new(&mut l.ramp_min).range(0.0..=100.0).speed(0.5).suffix("% of layer power")).on_hover_text("Power at the very edge, as a share of this layer's power"); ui.end_row();
                     ui.label("Fill grouping");
                     ui.vertical(|ui| for (g, n, t) in [(Grouping::AllAtOnce, "Fill All Shapes at Once", "Best at higher speeds, unless the shapes are far apart"), (Grouping::Groups, "Fill Groups Together", "Each group is filled on its own, all its shapes at once"), (Grouping::Individually, "Fill Shapes Individually", "Each shape on its own: good for shapes spread far apart, or slow speeds")] { ui.radio_value(&mut l.grouping, g, n).on_hover_text(t); });
                     ui.end_row();
@@ -1569,17 +1569,17 @@ impl App {
                     ui.label("Overscanning");
                     ui.horizontal(|ui| {
                         if ui.checkbox(&mut on, "").on_hover_text("Extra moves past the end of each line, laser off, so the head is at full speed when it burns. Stops dark edges.").changed() { l.overscan = if on { 2.5 } else { 0.0 }; }
-                        ui.add_enabled(on, egui::DragValue::new(&mut l.overscan).range(0.0..=30.0).speed(0.1).len_unit()).on_hover_text("How far past each end");
+                        crate::ui::feel::num_on(ui, on, egui::DragValue::new(&mut l.overscan).range(0.0..=30.0).speed(0.1).len_unit()).on_hover_text("How far past each end");
                     });
                     ui.end_row();
                 }
                 if l.mode == Mode::Line {
-                    ui.label("Kerf Offset"); ui.add(egui::DragValue::new(&mut l.kerf).range(-2.0..=2.0).speed(0.01).len_unit()).on_hover_text("Move closed cuts out (+) or in (-) by this much, to allow for the width of the beam, so parts come out the right size"); ui.end_row();
+                    ui.label("Kerf Offset"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.kerf).range(-2.0..=2.0).speed(0.01).len_unit()).on_hover_text("Move closed cuts out (+) or in (-) by this much, to allow for the width of the beam, so parts come out the right size"); ui.end_row();
                     let mut perf = matches!(l.gaps, Gaps::Perforate { .. });
                     ui.label("Perforation Mode");
                     if ui.checkbox(&mut perf, "").on_hover_text("A dashed cut: burn, skip, burn, skip").changed() { l.gaps = if perf { Gaps::Perforate { cut: 3.0, skip: 1.0 } } else { Gaps::None }; }
                     ui.end_row();
-                    if let Gaps::Perforate { cut, skip } = &mut l.gaps { ui.label("Cut / Skip"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(cut).range(0.1..=100.0).speed(0.1).len_unit()).on_hover_text("Length burned"); ui.add(egui::DragValue::new(skip).range(0.1..=100.0).speed(0.1).len_unit()).on_hover_text("Length skipped"); }); ui.end_row(); }
+                    if let Gaps::Perforate { cut, skip } = &mut l.gaps { ui.label("Cut / Skip"); ui.horizontal(|ui| { crate::ui::feel::num(ui, egui::DragValue::new(cut).range(0.1..=100.0).speed(0.1).len_unit()).on_hover_text("Length burned"); crate::ui::feel::num(ui, egui::DragValue::new(skip).range(0.1..=100.0).speed(0.1).len_unit()).on_hover_text("Length skipped"); }); ui.end_row(); }
                     let mut tabs = matches!(l.gaps, Gaps::Tabs { .. } | Gaps::TabsEvery { .. });
                     ui.label("Tabs / Bridges");
                     if ui.checkbox(&mut tabs, "").on_hover_text("Leave small uncut bridges so parts stay in the sheet until you snap them out").changed() { l.gaps = if tabs { Gaps::Tabs { count: 4, size: 0.5 } } else { Gaps::None }; }
@@ -1593,13 +1593,13 @@ impl App {
                         });
                         ui.end_row();
                         ui.label(""); ui.checkbox(&mut l.tabs_skip_inner, "Skip Inner Shapes").on_hover_text("No tabs on shapes inside another shape (holes, letter centres): only the outside of each part is held"); ui.end_row();
-                        ui.label("Tab Cut Power"); ui.add(egui::DragValue::new(&mut l.tab_power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Burn the tabs part-way, at this share of the layer's power, so parts hold but snap out easily. 0: tabs are left uncut."); ui.end_row();
+                        ui.label("Tab Cut Power"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.tab_power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Burn the tabs part-way, at this share of the layer's power, so parts hold but snap out easily. 0: tabs are left uncut."); ui.end_row();
                     }
-                    if let Gaps::Tabs { count, size } = &mut l.gaps { ui.label("Tabs per shape / Tab size"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(count).range(1..=100)).on_hover_text("Tabs per shape, evenly spaced"); ui.add(egui::DragValue::new(size).range(0.1..=20.0).speed(0.1).len_unit()).on_hover_text("Length of each tab"); }); ui.end_row(); }
-                    if let Gaps::TabsEvery { spacing, size } = &mut l.gaps { ui.label("Spacing / Tab size"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(spacing).range(1.0..=10000.0).speed(0.5).len_unit()).on_hover_text("About this far between tabs (at least one per shape)"); ui.add(egui::DragValue::new(size).range(0.1..=20.0).speed(0.1).len_unit()).on_hover_text("Length of each tab"); }); ui.end_row(); if *spacing < 2.0 * *size { *spacing = 2.0 * *size; } }
+                    if let Gaps::Tabs { count, size } = &mut l.gaps { ui.label("Tabs per shape / Tab size"); ui.horizontal(|ui| { crate::ui::feel::num(ui, egui::DragValue::new(count).range(1..=100)).on_hover_text("Tabs per shape, evenly spaced"); crate::ui::feel::num(ui, egui::DragValue::new(size).range(0.1..=20.0).speed(0.1).len_unit()).on_hover_text("Length of each tab"); }); ui.end_row(); }
+                    if let Gaps::TabsEvery { spacing, size } = &mut l.gaps { ui.label("Spacing / Tab size"); ui.horizontal(|ui| { crate::ui::feel::num(ui, egui::DragValue::new(spacing).range(1.0..=10000.0).speed(0.5).len_unit()).on_hover_text("About this far between tabs (at least one per shape)"); crate::ui::feel::num(ui, egui::DragValue::new(size).range(0.1..=20.0).speed(0.1).len_unit()).on_hover_text("Length of each tab"); }); ui.end_row(); if *spacing < 2.0 * *size { *spacing = 2.0 * *size; } }
                 }
-                ui.add_enabled(use_z, egui::Label::new("Z Offset")); ui.add_enabled(use_z, egui::DragValue::new(&mut l.z_offset).speed(0.1).len_unit()).on_hover_text("Raise (+) or lower (-) the focus for this layer").on_disabled_hover_text("Needs a laser with a motorised Z (Device Settings)"); ui.end_row();
-                ui.add_enabled(use_z, egui::Label::new("Z step per pass")); ui.add_enabled(use_z, egui::DragValue::new(&mut l.z_step).speed(0.1).len_unit()).on_hover_text("Move Z by this much after each pass, to follow a deepening cut").on_disabled_hover_text("Needs a laser with a motorised Z (Device Settings)"); ui.end_row();
+                ui.add_enabled(use_z, egui::Label::new("Z Offset")); crate::ui::feel::num_on(ui, use_z, egui::DragValue::new(&mut l.z_offset).speed(0.1).len_unit()).on_hover_text("Raise (+) or lower (-) the focus for this layer").on_disabled_hover_text("Needs a laser with a motorised Z (Device Settings)"); ui.end_row();
+                ui.add_enabled(use_z, egui::Label::new("Z step per pass")); crate::ui::feel::num_on(ui, use_z, egui::DragValue::new(&mut l.z_step).speed(0.1).len_unit()).on_hover_text("Move Z by this much after each pass, to follow a deepening cut").on_disabled_hover_text("Needs a laser with a motorised Z (Device Settings)"); ui.end_row();
             });
             // Sub-layers: more settings for this colour, burned after it on the same shapes (for example a fill,
             // then the outline cut).
@@ -1616,9 +1616,9 @@ impl App {
                     egui::ComboBox::from_id_salt(("sub-mode", k)).width(80.0).selected_text(mode_name(sl.mode)).show_ui(ui, |ui| for m in [Mode::Line, Mode::Fill, Mode::OffsetFill, Mode::Image] { ui.selectable_value(&mut sl.mode, m, mode_name(m)); });
                     units::speed_edit(ui, &mut sl.speed, 1.0, 60000.0);
                     let mut p = sl.power.percent();
-                    if ui.add(egui::DragValue::new(&mut p).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Max power (never above 100%)").changed() { sl.power = Power::saturating(p); if sl.min_power.percent() > p { sl.min_power = sl.power; } }
-                    ui.add(egui::DragValue::new(&mut sl.passes).range(1..=100).prefix("x")).on_hover_text("Number of passes");
-                    if sl.mode != Mode::Line { ui.add(egui::DragValue::new(&mut sl.interval).range(0.02..=10.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Interval (line spacing)"); }
+                    if crate::ui::feel::num(ui, egui::DragValue::new(&mut p).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Max power (never above 100%)").changed() { sl.power = Power::saturating(p); if sl.min_power.percent() > p { sl.min_power = sl.power; } }
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut sl.passes).range(1..=100).prefix("x")).on_hover_text("Number of passes");
+                    if sl.mode != Mode::Line { crate::ui::feel::num(ui, egui::DragValue::new(&mut sl.interval).range(0.02..=10.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Interval (line spacing)"); }
                     ui.checkbox(&mut sl.air, "Air");
                     if ui.small_button("Remove").clicked() { gone = Some(k); }
                 });
@@ -1719,7 +1719,7 @@ impl App {
             egui::ComboBox::from_id_salt("device").selected_text(if self.device_name.is_empty() { "GRBL".to_string() } else { self.device_name.clone() }).show_ui(ui, |ui| { for d in self.devices.clone() { if ui.selectable_label(self.device_name == d.name, &d.name).clicked() { self.use_device(&d); } } if self.devices.is_empty() { ui.weak("No saved devices. Use Devices to add one."); } });
         });
         if self.laser.is_none() {
-            ui.add(egui::DragValue::new(&mut self.baud).prefix("Speed ").range(9600..=2000000));
+            crate::ui::feel::num(ui, egui::DragValue::new(&mut self.baud).prefix("Speed ").range(9600..=2000000));
             if !REAL_LASER_UNLOCKED { ui.weak("Connecting to a real laser is locked until the real-laser safety checks are done."); }
             if REAL_LASER_UNLOCKED { let r = ui.add(egui::Button::new(RichText::new("Connect to real laser").strong()).min_size(Vec2::new(150.0, 26.0))).on_hover_text("Connect to the laser on the chosen port. With no port chosen, BurnWorks uses the only USB laser it finds."); self.spot(help::Spot::Connect, r.rect.intersect(ui.clip_rect())); if r.clicked() { self.connect_real(); } }
             let r = ui.button("Connect to PRACTICE laser").on_hover_text("A pretend laser inside BurnWorks, for trying everything safely. Nothing is sent to any hardware."); self.spot(help::Spot::Practice, r.rect.intersect(ui.clip_rect())); if r.clicked() { self.laser = Some(Laser::pretend()); }
@@ -1861,9 +1861,9 @@ impl App {
         self.saved_positions(ui, s, ok);
         ui.horizontal(|ui| {
             ui.label("Move to Position  X");
-            ui.add(egui::DragValue::new(&mut self.goto.0).speed(0.5).max_decimals(2));
+            crate::ui::feel::num(ui, egui::DragValue::new(&mut self.goto.0).speed(0.5).max_decimals(2));
             ui.label("Y");
-            ui.add(egui::DragValue::new(&mut self.goto.1).speed(0.5).max_decimals(2));
+            crate::ui::feel::num(ui, egui::DragValue::new(&mut self.goto.1).speed(0.5).max_decimals(2));
             if ui.add_enabled(ok, egui::Button::new("Go")).clicked() { let p = self.goto; self.head_to(p, s); }
             if ui.add_enabled(self.laser.is_some(), egui::Button::new("Get Position")).clicked() { self.goto = (s.work[0], s.work[1]); }
         });
@@ -1900,9 +1900,9 @@ impl App {
         let k = ui.input(|i| if i.modifiers.command { 0.1 } else if i.modifiers.shift { 10.0 } else { 1.0 });
         if let Some(v) = j { if let Some(line) = self.jog_line(v, k) { if let Some(l) = &self.laser { l.send(line); } } }
         egui::Grid::new("jog-set").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
-            ui.label("Distance"); ui.add(egui::DragValue::new(&mut self.jog).range(0.05..=200.0).len_unit());
+            ui.label("Distance"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.jog).range(0.05..=200.0).len_unit());
             ui.label("Speed"); units::speed_edit(ui, &mut self.jog_speed, 10.0, 20000.0); ui.end_row();
-            ui.label("Z-Distance"); ui.add(egui::DragValue::new(&mut self.zjog.0).range(0.01..=50.0).len_unit());
+            ui.label("Z-Distance"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.zjog.0).range(0.01..=50.0).len_unit());
             ui.label("Z-Speed"); units::speed_edit(ui, &mut self.zjog.1, 10.0, 5000.0); ui.end_row();
         });
         ui.horizontal(|ui| {
@@ -1979,7 +1979,7 @@ impl App {
             match a {
                 Offset => {
                     egui::Grid::new("off").num_columns(2).show(ui, |ui| {
-                        ui.label("Distance"); ui.add(egui::DragValue::new(&mut p.off).range(0.01..=200.0).speed(0.05).len_unit()); ui.end_row();
+                        ui.label("Distance"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.off).range(0.01..=200.0).speed(0.05).len_unit()); ui.end_row();
                         ui.label("Direction"); ui.horizontal(|ui| for (i, t) in ["Outward", "Inward", "Both"].iter().enumerate() { ui.radio_value(&mut p.off_way, i, *t); }); ui.end_row();
                         ui.label("Corners"); ui.horizontal(|ui| for (c, t) in [(Corner::Round, "Round"), (Corner::Sharp, "Sharp"), (Corner::Cut, "Cut off")] { ui.radio_value(&mut p.corner, c, t); }); ui.end_row();
                         ui.label(""); ui.checkbox(&mut p.off_delete, "Delete the original shapes"); ui.end_row();
@@ -2012,16 +2012,16 @@ impl App {
                 }
                 CloseWithTolerance | AutoJoin | OptimizeShapes => {
                     ui.label(match a { CloseWithTolerance => "Closes selected lines whose two ends are this close.", AutoJoin => "Joins selected lines whose ends are this close into longer lines (and closes them where they meet).", _ => "Removes points that lie this close to a straight line." });
-                    ui.add(egui::DragValue::new(&mut p.tol).range(0.001..=20.0).speed(0.01).prefix("Tolerance ").len_unit());
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.tol).range(0.001..=20.0).speed(0.01).prefix("Tolerance ").len_unit());
                     if a == OptimizeShapes { ui.add(egui::Slider::new(&mut p.smooth, 0..=5).text("Smooth source shapes")).on_hover_text("Round off corners and jagged edges first (0: off; each step smoother). Good for traced pictures."); }
                     go = ui.button("OK").clicked();
                 }
                 GridArray => {
                     egui::Grid::new("grid").num_columns(2).show(ui, |ui| {
-                        ui.label("Columns"); ui.add(egui::DragValue::new(&mut p.cols).range(1..=100)); ui.end_row();
-                        ui.label("Rows"); ui.add(egui::DragValue::new(&mut p.rows).range(1..=100)); ui.end_row();
-                        ui.label("Gap across"); ui.add(egui::DragValue::new(&mut p.gap.0).range(-1000.0..=1000.0).speed(0.1).len_unit()); ui.end_row();
-                        ui.label("Gap down"); ui.add(egui::DragValue::new(&mut p.gap.1).range(-1000.0..=1000.0).speed(0.1).len_unit()); ui.end_row();
+                        ui.label("Columns"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.cols).range(1..=100)); ui.end_row();
+                        ui.label("Rows"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.rows).range(1..=100)); ui.end_row();
+                        ui.label("Gap across"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.gap.0).range(-1000.0..=1000.0).speed(0.1).len_unit()); ui.end_row();
+                        ui.label("Gap down"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.gap.1).range(-1000.0..=1000.0).speed(0.1).len_unit()); ui.end_row();
                         ui.label("Spacing is"); ui.horizontal(|ui| { ui.radio_value(&mut p.grid_c2c, false, "Padding between edges"); ui.radio_value(&mut p.grid_c2c, true, "Distance from center to center"); }); ui.end_row();
                         ui.label("Columns"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid_o.reverse_x, "Reverse direction").on_hover_text("Copies go to the left instead of the right"); ui.checkbox(&mut p.grid_o.shift_cols, "Shift by half").on_hover_text("Every other column moves down by half a step"); ui.checkbox(&mut p.grid_o.mirror_cols, "Mirror alternate columns").on_hover_text("Every other column is flipped left to right"); }); ui.end_row();
                         ui.label("Rows"); ui.horizontal(|ui| { ui.checkbox(&mut p.grid_o.reverse_y, "Reverse direction").on_hover_text("Copies go up instead of down"); ui.checkbox(&mut p.grid_o.shift_rows, "Shift by half").on_hover_text("Every other row moves right by half a step (like bricks)"); ui.checkbox(&mut p.grid_o.mirror_rows, "Mirror alternate rows").on_hover_text("Every other row is flipped top to bottom"); }); ui.end_row();
@@ -2036,12 +2036,12 @@ impl App {
                 }
                 CircularArray => {
                     egui::Grid::new("circ").num_columns(2).show(ui, |ui| {
-                        ui.label("Number of copies"); ui.add(egui::DragValue::new(&mut p.count).range(2..=360)); ui.end_row();
+                        ui.label("Number of copies"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.count).range(2..=360)); ui.end_row();
                         ui.label("Centre"); ui.horizontal(|ui| { ui.radio_value(&mut p.circ_at, false, "A radius below the selection"); ui.radio_value(&mut p.circ_at, true, "This point"); }); ui.end_row();
-                        if p.circ_at { ui.label("Centre X / Y"); ui.horizontal(|ui| { ui.add(egui::DragValue::new(&mut p.circ_c.0).speed(0.5).len_unit()); ui.add(egui::DragValue::new(&mut p.circ_c.1).speed(0.5).len_unit()); }); ui.end_row(); }
-                        else { ui.label("Radius"); ui.add(egui::DragValue::new(&mut p.radius).range(0.0..=2000.0).speed(0.2).len_unit()); ui.end_row(); }
-                        ui.label("Start angle"); ui.add(egui::DragValue::new(&mut p.start).range(-360.0..=360.0).suffix("°")); ui.end_row();
-                        ui.label("End angle"); ui.add(egui::DragValue::new(&mut p.end).range(-360.0..=360.0).suffix("°")); ui.end_row();
+                        if p.circ_at { ui.label("Centre X / Y"); ui.horizontal(|ui| { crate::ui::feel::num(ui, egui::DragValue::new(&mut p.circ_c.0).speed(0.5).len_unit()); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.circ_c.1).speed(0.5).len_unit()); }); ui.end_row(); }
+                        else { ui.label("Radius"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.radius).range(0.0..=2000.0).speed(0.2).len_unit()); ui.end_row(); }
+                        ui.label("Start angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.start).range(-360.0..=360.0).suffix("°")); ui.end_row();
+                        ui.label("End angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.end).range(-360.0..=360.0).suffix("°")); ui.end_row();
                         ui.label(""); ui.checkbox(&mut p.turn, "Turn each copy to face the centre"); ui.end_row();
                     });
                     ui.weak(if p.circ_at { "The copies go round the point above." } else { "The centre is that far below the selection." });
@@ -2051,27 +2051,27 @@ impl App {
                     ui.label("Select the shapes to copy, then (last) the line to copy them along.");
                     let mut by_space = p.along_space.is_some();
                     ui.horizontal(|ui| { if ui.radio_value(&mut by_space, false, "Number of copies").changed() { p.along_space = None; } if ui.radio_value(&mut by_space, true, "Space between copies").changed() { p.along_space = Some(10.0); } });
-                    match &mut p.along_space { None => { ui.add(egui::DragValue::new(&mut p.along).range(1..=1000).prefix("Copies ")); } Some(s) => { ui.add(egui::DragValue::new(s).range(0.1..=10000.0).speed(0.2).prefix("Space ").len_unit()).on_hover_text("Distance along the line from one copy to the next"); } }
-                    ui.add(egui::DragValue::new(&mut p.along_scale).range(1.0..=1000.0).speed(0.5).prefix("Scale copies ").suffix("%")).on_hover_text("Size of the copies compared with the original");
+                    match &mut p.along_space { None => { crate::ui::feel::num(ui, egui::DragValue::new(&mut p.along).range(1..=1000).prefix("Copies ")); } Some(s) => { crate::ui::feel::num(ui, egui::DragValue::new(s).range(0.1..=10000.0).speed(0.2).prefix("Space ").len_unit()).on_hover_text("Distance along the line from one copy to the next"); } }
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.along_scale).range(1.0..=1000.0).speed(0.5).prefix("Scale copies ").suffix("%")).on_hover_text("Size of the copies compared with the original");
                     ui.checkbox(&mut p.along_turn, "Turn copies to follow the line");
                     go = ui.add_enabled(n >= 2, egui::Button::new("OK")).clicked();
                 }
                 FocusTest => {
                     if use_z {
                         ui.label("Makes a new design: short lines, each burned at a different Z height. The sharpest, thinnest line shows the best focus.");
-                        ui.add(egui::DragValue::new(&mut p.focus_n).range(2..=29).prefix("Lines "));
-                        ui.horizontal(|ui| { ui.label("Z from"); ui.add(egui::DragValue::new(&mut p.focus_z.0).range(-50.0..=50.0).speed(0.1).len_unit()); ui.label("to"); ui.add(egui::DragValue::new(&mut p.focus_z.1).range(-50.0..=50.0).speed(0.1).len_unit()); });
+                        crate::ui::feel::num(ui, egui::DragValue::new(&mut p.focus_n).range(2..=29).prefix("Lines "));
+                        ui.horizontal(|ui| { ui.label("Z from"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.focus_z.0).range(-50.0..=50.0).speed(0.1).len_unit()); ui.label("to"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.focus_z.1).range(-50.0..=50.0).speed(0.1).len_unit()); });
                     } else {
                         ui.label("This laser has no motorised Z, so this makes a ramp test: one 100 mm line with marks every 10 mm.");
                         ui.label("Prop one end of a scrap strip up (for example 10 mm), focus at the middle, and burn the line along it. Where the line is thinnest and darkest is the best focus height; measure the strip's height there.");
                     }
-                    ui.horizontal(|ui| { ui.label("Speed"); units::speed_edit(ui, &mut p.focus_speed, 1.0, 60000.0); ui.add(egui::DragValue::new(&mut p.focus_power).range(0.0..=100.0).prefix("Power ").suffix("%")); });
+                    ui.horizontal(|ui| { ui.label("Speed"); units::speed_edit(ui, &mut p.focus_speed, 1.0, 60000.0); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.focus_power).range(0.0..=100.0).prefix("Power ").suffix("%")); });
                     go = ui.button("Make the test").clicked();
                 }
                 TaperWarp => {
                     ui.label("For tapered objects on the rotary (cups, tumblers). Stretches the design round the object so it does not lean.");
-                    ui.add(egui::DragValue::new(&mut p.taper.0).range(1.0..=1000.0).speed(0.1).prefix("Diameter at the left edge of the design ").len_unit());
-                    ui.add(egui::DragValue::new(&mut p.taper.1).range(1.0..=1000.0).speed(0.1).prefix("Diameter at the right edge ").len_unit());
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.taper.0).range(1.0..=1000.0).speed(0.1).prefix("Diameter at the left edge of the design ").len_unit());
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.taper.1).range(1.0..=1000.0).speed(0.1).prefix("Diameter at the right edge ").len_unit());
                     ui.weak(format!("The rotary is set for an object of {rot_dia:.1} mm (Rotary Setup); parts narrower than that are stretched, wider ones squeezed."));
                     go = ui.add_enabled(n > 0, egui::Button::new("Apply to the selection")).clicked();
                 }
@@ -2080,10 +2080,10 @@ impl App {
                     egui::Grid::new("bc").num_columns(2).show(ui, |ui| {
                         ui.label("Type"); egui::ComboBox::from_id_salt("bct").selected_text(crate::barcode::CODES.iter().find(|c| c.0 == b.code).unwrap().1).show_ui(ui, |ui| for (c, n) in crate::barcode::CODES { ui.selectable_value(&mut b.code, c, n); }); ui.end_row();
                         ui.label("Text"); ui.text_edit_singleline(&mut b.text); ui.end_row();
-                        ui.label(if b.code.is_2d() { "Square size" } else { "Thinnest bar" }); ui.add(egui::DragValue::new(&mut b.module).range(0.05..=50.0).speed(0.01).len_unit()); ui.end_row();
+                        ui.label(if b.code.is_2d() { "Square size" } else { "Thinnest bar" }); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.module).range(0.05..=50.0).speed(0.01).len_unit()); ui.end_row();
                         if b.code == crate::barcode::Code::Qr { ui.label("Error correction"); ui.horizontal(|ui| for (i, n) in ["Low", "Medium", "High-ish", "High"].iter().enumerate() { ui.radio_value(&mut b.ecc, i as u8, *n); }); }
                         else if b.code == crate::barcode::Code::DataMatrix { let names = crate::barcode::dm_size_names(); ui.label("Size"); egui::ComboBox::from_id_salt("bcdm").selected_text(names.get(b.dm_size).cloned().unwrap_or_default()).show_ui(ui, |ui| for (i, n) in names.iter().enumerate() { ui.selectable_value(&mut b.dm_size, i, n); }); }
-                        else { ui.label("Bar height"); ui.add(egui::DragValue::new(&mut b.height).range(0.5..=1000.0).speed(0.1).len_unit()); }
+                        else { ui.label("Bar height"); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.height).range(0.5..=1000.0).speed(0.1).len_unit()); }
                         ui.end_row();
                         ui.label(""); ui.checkbox(&mut b.invert, "Invert (for dark materials: the code is left unburned)"); ui.end_row();
                     });
@@ -2110,41 +2110,41 @@ impl App {
                     });
                     if p.slot_mode < 3 {
                         egui::Grid::new("slots").num_columns(2).show(ui, |ui| {
-                            ui.label("Old size"); ui.add(egui::DragValue::new(&mut p.slot_old).range(0.05..=200.0).speed(0.01).len_unit()).on_hover_text("The size they are now (the thickness the design was made for)"); ui.end_row();
-                            ui.label("New size"); ui.add(egui::DragValue::new(&mut p.slot_w).range(0.05..=200.0).speed(0.01).len_unit()).on_hover_text("The size you want (measure your material)"); ui.end_row();
-                            ui.label("Tolerance"); ui.add(egui::DragValue::new(&mut p.slot_tol).range(0.0..=5.0).speed(0.01).len_unit()).on_hover_text("How far from the old size a slot or tab can be and still be found"); ui.end_row();
+                            ui.label("Old size"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.slot_old).range(0.05..=200.0).speed(0.01).len_unit()).on_hover_text("The size they are now (the thickness the design was made for)"); ui.end_row();
+                            ui.label("New size"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.slot_w).range(0.05..=200.0).speed(0.01).len_unit()).on_hover_text("The size you want (measure your material)"); ui.end_row();
+                            ui.label("Tolerance"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.slot_tol).range(0.0..=5.0).speed(0.01).len_unit()).on_hover_text("How far from the old size a slot or tab can be and still be found"); ui.end_row();
                         });
                     } else {
-                        ui.add(egui::DragValue::new(&mut p.slot_w).range(0.05..=100.0).speed(0.01).prefix("New slot width ").len_unit());
-                        ui.add(egui::DragValue::new(&mut p.slot_max).range(0.05..=200.0).speed(0.05).prefix("Only slots up to ").suffix(" mm wide"));
+                        crate::ui::feel::num(ui, egui::DragValue::new(&mut p.slot_w).range(0.05..=100.0).speed(0.01).prefix("New slot width ").len_unit());
+                        crate::ui::feel::num(ui, egui::DragValue::new(&mut p.slot_max).range(0.05..=200.0).speed(0.05).prefix("Only slots up to ").suffix(" mm wide"));
                     }
                     go = ui.button("OK").clicked();
                 }
                 ConvertToBitmap => {
                     ui.label("Turns the selected shapes into a picture (filled areas and lines in black).");
                     ui.horizontal(|ui| { ui.radio_value(&mut p.bmp_how, 0, "Outlines").on_hover_text("Only the outlines of the shapes"); ui.radio_value(&mut p.bmp_how, 1, "Fill All").on_hover_text("Every closed shape filled in"); ui.radio_value(&mut p.bmp_how, 2, "Use Cut Settings").on_hover_text("Filled where the layer is Fill or Offset Fill, outlined where it is Line"); });
-                    ui.add(egui::DragValue::new(&mut p.bmp).range(0.02..=2.0).speed(0.005).prefix("Pixel size ").len_unit());
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.bmp).range(0.02..=2.0).speed(0.005).prefix("Pixel size ").len_unit());
                     ui.weak(format!("{:.0} pixels per inch", 25.4 / p.bmp));
                     go = ui.button("OK").clicked();
                 }
                 PathToText => {
                     ui.label("Select one piece of text and one line or shape. The letters are placed along the line.");
-                    ui.add(egui::DragValue::new(&mut p.path_off).range(-10000.0..=10000.0).speed(0.2).prefix("Start ").suffix(" mm along the line"));
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.path_off).range(-10000.0..=10000.0).speed(0.2).prefix("Start ").suffix(" mm along the line"));
                     go = ui.button("OK").clicked();
                 }
                 Nesting => {
                     ui.label("Draw a rectangle to nest into, then select it together with the shapes to nest.");
                     ui.horizontal(|ui| { ui.radio_value(&mut p.nest_true, true, "True Nest").on_hover_text("Fits shapes into each other's gaps"); ui.radio_value(&mut p.nest_true, false, "Quick Nest").on_hover_text("Packs shapes by their outside boxes (fast)"); });
                     egui::Grid::new("nestg").num_columns(2).show(ui, |ui| {
-                        ui.label("Padding"); ui.add(egui::DragValue::new(&mut p.nest_gap).range(0.0..=100.0).speed(0.1).len_unit()).on_hover_text("Smallest gap between shapes"); ui.end_row();
-                        ui.label("Edge Buffer"); ui.add(egui::DragValue::new(&mut p.nest_edge).range(0.0..=100.0).speed(0.1).len_unit()).on_hover_text("Smallest gap between shapes and the rectangle's edge"); ui.end_row();
+                        ui.label("Padding"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.nest_gap).range(0.0..=100.0).speed(0.1).len_unit()).on_hover_text("Smallest gap between shapes"); ui.end_row();
+                        ui.label("Edge Buffer"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.nest_edge).range(0.0..=100.0).speed(0.1).len_unit()).on_hover_text("Smallest gap between shapes and the rectangle's edge"); ui.end_row();
                         ui.label(""); ui.add_enabled(p.nest_true, egui::Checkbox::new(&mut p.nest_inner, "Lock Inner Objects")).on_hover_text("Shapes inside another shape (like the holes of letters) move with it").on_disabled_hover_text("True Nest only: Quick Nest packs each shape's outside box on its own"); ui.end_row();
                         let mut lock_rot = !p.nest_turn;
                         ui.label(""); if ui.checkbox(&mut lock_rot, "Lock Objects for Rotation").on_hover_text("Keep every shape the way it is turned now (for wood grain)").changed() { p.nest_turn = !lock_rot; } ui.end_row();
                         ui.label(""); ui.add_enabled(p.nest_true, egui::Checkbox::new(&mut p.nest_pages, "Multipage")).on_hover_text("Make more pages (copies of the rectangle) for shapes that do not fit").on_disabled_hover_text("True Nest only: choose True Nest to fill more pages"); ui.end_row();
                         if p.nest_true {
-                            ui.label("Allowed Orientations"); ui.add_enabled(p.nest_turn, egui::DragValue::new(&mut p.nest_step).range(1.0..=90.0).speed(0.5).prefix("every ").suffix("°")).on_hover_text("1° tries every angle, 90° only quarter turns"); ui.end_row();
-                            ui.label("Optimize"); ui.add(egui::DragValue::new(&mut p.nest_time).range(0.5..=120.0).speed(0.1).suffix(" s")).on_hover_text("How long to look for a tighter packing"); ui.end_row();
+                            ui.label("Allowed Orientations"); crate::ui::feel::num_on(ui, p.nest_turn, egui::DragValue::new(&mut p.nest_step).range(1.0..=90.0).speed(0.5).prefix("every ").suffix("°")).on_hover_text("1° tries every angle, 90° only quarter turns"); ui.end_row();
+                            ui.label("Optimize"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.nest_time).range(0.5..=120.0).speed(0.1).suffix(" s")).on_hover_text("How long to look for a tighter packing"); ui.end_row();
                         }
                     });
                     go = ui.button("Start Nesting").clicked();
@@ -2166,7 +2166,7 @@ impl App {
                 }
                 MirrorLine => {
                     ui.label("Mirrors the selection across a line through its centre.");
-                    ui.add(egui::DragValue::new(&mut p.mirror).range(-180.0..=180.0).prefix("Line angle ").suffix("°"));
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.mirror).range(-180.0..=180.0).prefix("Line angle ").suffix("°"));
                     ui.weak("90° mirrors left-right, 0° mirrors up-down, 45° swaps along a diagonal.");
                     go = ui.button("OK").clicked();
                 }
@@ -2296,9 +2296,9 @@ impl App {
             for f in fonts.iter().filter(|f| find.is_empty() || f.to_lowercase().contains(&find)).take(400) { ui.selectable_value(&mut st.font, f.clone(), f.as_str()); }
         });
         if st.font == crate::single_line::NAME { ui.weak("Single strokes: put this text on a Line layer").on_hover_text("BurnWorks Single Line draws each letter as one stroke along its middle, so it engraves fast and clean. Strokes have no inside, so a Fill layer has nothing to fill: use a Line layer."); }
-        ui.label("Height"); ui.add(egui::DragValue::new(&mut st.height).range(0.1..=2000.0).speed(0.1).len_unit());
-        ui.label("HSpace"); ui.add(egui::DragValue::new(&mut st.hspace).range(-100.0..=100.0).speed(0.05));
-        ui.label("VSpace"); ui.add(egui::DragValue::new(&mut st.vspace).range(-100.0..=100.0).speed(0.05));
+        ui.label("Height"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.height).range(0.1..=2000.0).speed(0.1).len_unit());
+        ui.label("HSpace"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.hspace).range(-100.0..=100.0).speed(0.05));
+        ui.label("VSpace"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.vspace).range(-100.0..=100.0).speed(0.05));
         ui.label("Align X"); egui::ComboBox::from_id_salt("ax").selected_text(["Left", "Middle", "Right"][st.align_x as usize]).width(64.0).show_ui(ui, |ui| for (i, n) in ["Left", "Middle", "Right"].iter().enumerate() { ui.selectable_value(&mut st.align_x, i as u8, *n); });
         ui.label("Align Y"); egui::ComboBox::from_id_salt("ay").selected_text(["Top", "Middle", "Bottom"][st.align_y as usize]).width(64.0).show_ui(ui, |ui| for (i, n) in ["Top", "Middle", "Bottom"].iter().enumerate() { ui.selectable_value(&mut st.align_y, i as u8, *n); });
         egui::ComboBox::from_id_salt("tmode").selected_text("Normal").width(64.0).show_ui(ui, |ui| { let _ = ui.selectable_label(true, "Normal"); ui.weak("To follow a line, use Tools > Apply Path to Text"); });
@@ -2367,7 +2367,7 @@ impl App {
             let mut open = true;
             let mut go = false;
             egui::Window::new("Move Selection").fits(ctx, feel::title_id("Move Selection")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
-                ui.horizontal(|ui| { ui.label("Across"); ui.add(egui::DragValue::new(&mut self.move_by.0).speed(0.2).len_unit()); ui.label("Up"); ui.add(egui::DragValue::new(&mut self.move_by.1).speed(0.2).len_unit()); });
+                ui.horizontal(|ui| { ui.label("Across"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.move_by.0).speed(0.2).len_unit()); ui.label("Up"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.move_by.1).speed(0.2).len_unit()); });
                 go = ui.add_enabled(!self.ed.sel.is_empty(), egui::Button::new("Move")).clicked();
             });
             if go { self.ed.keep(); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, self.move_by.0, self.move_by.1]); }
@@ -2382,11 +2382,11 @@ impl App {
                     ui.horizontal(|ui| { ui.label("Rotary type"); ui.radio_value(&mut self.rotary, 1, "Chuck").on_hover_text("The object is held in jaws and turned"); ui.radio_value(&mut self.rotary, 2, "Roller").on_hover_text("The object sits on rollers that turn it"); });
                     egui::Grid::new("rot").num_columns(2).show(ui, |ui| {
                         ui.label("Rotary axis"); ui.horizontal(|ui| for a in ['Y', 'A'] { ui.radio_value(&mut self.rot_axis, a, a.to_string()); }).response.on_hover_text("The axis the rotary is plugged into (on the Phecda, usually in place of the Y motor). Z is not offered: BurnWorks keeps Z for focus height."); ui.end_row();
-                        ui.label("Travel per rotation"); ui.add(egui::DragValue::new(&mut self.rot_turn).range(0.1..=10000.0).len_unit()).on_hover_text("How far the controller thinks it moved for one full turn of the rotary (its steps per rotation, in mm)"); ui.end_row();
-                        ui.label(if self.rotary == 2 { "Roller diameter" } else { "Object diameter" }); ui.add(egui::DragValue::new(&mut self.rot_dia).range(0.5..=1000.0).max_decimals(3).len_unit()); ui.end_row();
+                        ui.label("Travel per rotation"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.rot_turn).range(0.1..=10000.0).len_unit()).on_hover_text("How far the controller thinks it moved for one full turn of the rotary (its steps per rotation, in mm)"); ui.end_row();
+                        ui.label(if self.rotary == 2 { "Roller diameter" } else { "Object diameter" }); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.rot_dia).range(0.5..=1000.0).max_decimals(3).len_unit()); ui.end_row();
                         let mut circ = std::f64::consts::PI * self.rot_dia;
                         ui.label(if self.rotary == 2 { "Roller circumference" } else { "Circumference" });
-                        if ui.add(egui::DragValue::new(&mut circ).range(1.0..=3200.0).max_decimals(3).len_unit()).on_hover_text("The distance round it: the same as the diameter, measured with a tape").changed() { self.rot_dia = (circ / std::f64::consts::PI).clamp(0.5, 1000.0); }
+                        if crate::ui::feel::num(ui, egui::DragValue::new(&mut circ).range(1.0..=3200.0).max_decimals(3).len_unit()).on_hover_text("The distance round it: the same as the diameter, measured with a tape").changed() { self.rot_dia = (circ / std::f64::consts::PI).clamp(0.5, 1000.0); }
                         ui.end_row();
                         ui.label(""); ui.checkbox(&mut self.rot_mirror, "Mirror Output to Rotary").on_hover_text("Flip the job up-down, for a rotary that turns the other way (no rewiring needed)"); ui.end_row();
                     });
@@ -2414,7 +2414,7 @@ impl App {
                     }
                     ui.label("Origin: front left (0, 0), as GRBL lasers like the Phecda use.").on_hover_text("BurnWorks places jobs the way GRBL counts: X to the right, Y away from you.");
                     ui.checkbox(&mut self.use_z, "Enable Z Axis").on_hover_text("For lasers with a motorised Z: enables Material Height, Z Offset and Z per pass");
-                    if self.use_z { ui.add(egui::DragValue::new(&mut self.material).prefix("Material height ").len_unit().speed(0.1).range(0.0..=200.0)); }
+                    if self.use_z { crate::ui::feel::num(ui, egui::DragValue::new(&mut self.material).prefix("Material height ").len_unit().speed(0.1).range(0.0..=200.0)); }
                     ui.horizontal(|ui| { ui.label("Speed units"); ui.radio_value(&mut prefs.speed_per_sec, false, "mm/min"); ui.radio_value(&mut prefs.speed_per_sec, true, "mm/s"); }).response.on_hover_text("How speeds are shown everywhere (the same choice as Edit > Settings). Jobs are the same either way.");
                     return;
                 }
@@ -2439,7 +2439,7 @@ impl App {
                     ui.selectable_value(&mut self.air_code, 8, "M8").on_hover_text("For lasers whose controller switches the air on with M8 (\"flood\"), the most common. Air is switched on for layers with Air on, and off (M9) after them.");
                 });
                 if self.air_code != 0 { ui.label(RichText::new("Check once with the laser off: tick Air on a layer, Start a job at 0% power and listen for the air. If it stays off, try the other command.").weak()); }
-                ui.horizontal(|ui| { ui.label("Frame with the laser on at"); ui.add(egui::DragValue::new(&mut self.frame_power).range(0.0..=5.0).speed(0.05).suffix("%")); }).response.on_hover_text("0 frames with the laser off (safest). A little power shows a faint visible line where the job will go; it is sent as a checked job. Never more than 5%. Remembered for next time only when it is 0.5% or less.");
+                ui.horizontal(|ui| { ui.label("Frame with the laser on at"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.frame_power).range(0.0..=5.0).speed(0.05).suffix("%")); }).response.on_hover_text("0 frames with the laser off (safest). A little power shows a faint visible line where the job will go; it is sent as a checked job. Never more than 5%. Remembered for next time only when it is 0.5% or less.");
                 match self.machine(s) {
                     Some(m) => { ui.label(format!("From the laser: bed {:.0} × {:.0} mm, top speed {:.0} mm/min, 100% = S{}", m.width, m.height, m.max_speed, m.max_s.get())); }
                     None => { ui.label("Bed size, top speed and the 100% power number are read from the laser once it is connected."); }
@@ -2588,7 +2588,7 @@ impl App {
             if let Some(e) = &b.err { ui.label(RichText::new(e).color(RED)); }
             if matches!(b.what, Do::Gcode | Do::MtGcode | Do::ItGcode) {
                 ui.label("Your laser's number for 100% power (its $30 setting). A wrong number makes the job burn too hot or too weak.");
-                ui.add(egui::DragValue::new(&mut self.s100).range(0.0..=100000.0).prefix("100% = S"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.s100).range(0.0..=100000.0).prefix("100% = S"));
             }
             if b.over { ui.label(RichText::new("That file already exists. Press again to replace it (a backup is kept).").color(RED)); }
             ui.horizontal(|ui| {

@@ -778,7 +778,7 @@ impl NetUi {
                 ui.add(egui::TextEdit::singleline(&mut f.pass).password(true));
                 ui.end_row();
                 ui.label("A picture every");
-                ui.add(egui::DragValue::new(&mut f.every).range(0.1..=60.0).speed(0.1).suffix(" s"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut f.every).range(0.1..=60.0).speed(0.1).suffix(" s"));
                 ui.end_row();
             });
             ui.horizontal(|ui| {

@@ -871,7 +871,7 @@ impl App {
                         if ui.radio(!t.poster && t.a4, "A4 sheet").clicked() { t.poster = false; t.a4 = true; t.marks = tp::sheet_marks(true); }
                         if ui.radio(t.poster, "Poster board (loose marks)").clicked() { t.poster = true; }
                     });
-                    ui.add_enabled_ui(t.poster, |ui| ui.horizontal(|ui| { ui.label("Mark distance, centre to centre:"); ui.add(egui::DragValue::new(&mut t.marks.0).range(20.0..=2000.0).suffix(" mm across")); ui.add(egui::DragValue::new(&mut t.marks.1).range(20.0..=2000.0).suffix(" mm down")); }));
+                    ui.add_enabled_ui(t.poster, |ui| ui.horizontal(|ui| { ui.label("Mark distance, centre to centre:"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.marks.0).range(20.0..=2000.0).suffix(" mm across")); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.marks.1).range(20.0..=2000.0).suffix(" mm down")); }));
                     ui.horizontal(|ui| { if ui.button("Print mark sheet").clicked() { act = Some("sheet"); } if ui.button("Print loose marks").clicked() { act = Some("loose"); } });
                 }
                 Method::Coin => {
@@ -880,13 +880,13 @@ impl App {
                             for (k, (n, d)) in tp::COINS.iter().enumerate() { if ui.selectable_value(&mut t.coin, k, format!("{n}: {d} mm")).clicked() { t.coin_mm = *d; } }
                             ui.selectable_value(&mut t.coin, tp::COINS.len(), "Other size");
                         });
-                        ui.add_enabled(t.coin >= tp::COINS.len(), egui::DragValue::new(&mut t.coin_mm).range(5.0..=60.0).speed(0.01).len_unit());
+                        crate::ui::feel::num_on(ui, t.coin >= tp::COINS.len(), egui::DragValue::new(&mut t.coin_mm).range(5.0..=60.0).speed(0.01).len_unit());
                     });
                     ui.weak("Size only: keep the phone level and straight above the middle.");
                 }
                 Method::Corners => {
                     ui.label(format!("Click the four corners on the photo: top-left, top-right, bottom-right, bottom-left. ({} of 4)", t.clicks.len()));
-                    ui.horizontal(|ui| { ui.label("Real size:"); ui.add(egui::DragValue::new(&mut t.real.0).range(10.0..=3000.0).suffix(" mm wide")); ui.add(egui::DragValue::new(&mut t.real.1).range(10.0..=3000.0).suffix(" mm high")); if ui.button("Clear clicks").clicked() { t.clicks.clear(); } });
+                    ui.horizontal(|ui| { ui.label("Real size:"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.real.0).range(10.0..=3000.0).suffix(" mm wide")); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.real.1).range(10.0..=3000.0).suffix(" mm high")); if ui.button("Clear clicks").clicked() { t.clicks.clear(); } });
                 }
                 Method::Piece => {
                     let shapes = piece_shapes(&t.lib);
@@ -904,7 +904,7 @@ impl App {
                     ui.weak("Lay the insert on a floor of a very different shade, tools on it, whole insert in the photo.");
                 }                Method::TwoPoint => {
                     ui.label(format!("Click two points a known distance apart on the photo. ({} of 2)", t.clicks.len().min(2)));
-                    ui.horizontal(|ui| { ui.label("Distance:"); ui.add(egui::DragValue::new(&mut t.two_mm).range(5.0..=3000.0).len_unit()); if ui.button("Clear clicks").clicked() { t.clicks.clear(); } });
+                    ui.horizontal(|ui| { ui.label("Distance:"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.two_mm).range(5.0..=3000.0).len_unit()); if ui.button("Clear clicks").clicked() { t.clicks.clear(); } });
                 }
             }
             ui.separator();
@@ -1058,7 +1058,7 @@ impl App {
                 ui.label("Tool");
                 egui::ComboBox::from_id_salt("fix-pick").selected_text(format!("{}", t.fix_pick + 1)).width(50.0).show_ui(ui, |ui| for k in 0..t.found.len() { ui.selectable_value(&mut t.fix_pick, k, format!("{} ({:.1} mm)", k + 1, t.found[k].size.0.max(t.found[k].size.1))); });
                 ui.label("true length");
-                ui.add(egui::DragValue::new(&mut t.fix_len).range(0.0..=3000.0).speed(0.1).len_unit());
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut t.fix_len).range(0.0..=3000.0).speed(0.1).len_unit());
                 if ui.add_enabled(t.fix_len > 0.0, egui::Button::new("Correct")).clicked() { act = Some("fix"); }
             });
             ui.separator();
@@ -1073,7 +1073,7 @@ impl App {
             });
             ui.horizontal(|ui| {
                 ui.label("Finger notch");
-                ui.add(egui::DragValue::new(&mut t.notch).range(5.0..=60.0).len_unit());
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut t.notch).range(5.0..=60.0).len_unit());
                 if ui.button("Add notches by clicking…").clicked() { act = Some("notch"); }
             });
             ui.weak("Next: draw or place the tray outline, select it and the tools, then Arrange > Nesting to auto-arrange them in it; move them by hand after.");
@@ -1156,14 +1156,14 @@ impl App {
                 ui.label(format!("It will be split into {} × {} = {} plate(s), each on its own page.", xs.len() - 1, ys.len() - 1, (xs.len() - 1) * (ys.len() - 1)));
                 ui.weak("The orange dashed lines on the design are the cuts. Drag them, or type where they go:");
                 let (nx, ny) = (xs.len(), ys.len());
-                for (k, x) in xs.iter_mut().enumerate().take(nx - 1).skip(1) { ui.add(egui::DragValue::new(x).range(b[0] + 5.0..=b[2] - 5.0).speed(0.5).prefix(format!("Up-down cut {k} at X ")).len_unit()); }
-                for (k, y) in ys.iter_mut().enumerate().take(ny - 1).skip(1) { ui.add(egui::DragValue::new(y).range(b[1] + 5.0..=b[3] - 5.0).speed(0.5).prefix(format!("Across cut {k} at Y ")).len_unit()); }
+                for (k, x) in xs.iter_mut().enumerate().take(nx - 1).skip(1) { crate::ui::feel::num(ui, egui::DragValue::new(x).range(b[0] + 5.0..=b[2] - 5.0).speed(0.5).prefix(format!("Up-down cut {k} at X ")).len_unit()); }
+                for (k, y) in ys.iter_mut().enumerate().take(ny - 1).skip(1) { crate::ui::feel::num(ui, egui::DragValue::new(y).range(b[1] + 5.0..=b[3] - 5.0).speed(0.5).prefix(format!("Across cut {k} at Y ")).len_unit()); }
             }
             let p = &mut self.tray.plates;
             let before = *p;
             ui.horizontal(|ui| { ui.label("Joint"); ui.radio_value(&mut p.joint, Joint::Dovetail, "Dovetail (locks together)"); ui.radio_value(&mut p.joint, Joint::Straight, "Straight"); });
-            ui.add_enabled(p.joint == Joint::Dovetail, egui::DragValue::new(&mut p.tail).range(4.0..=60.0).prefix("Dovetail size ").len_unit());
-            ui.add(egui::DragValue::new(&mut p.margin).range(0.0..=50.0).prefix("Margin from bed edge ").len_unit());
+            crate::ui::feel::num_on(ui, p.joint == Joint::Dovetail, egui::DragValue::new(&mut p.tail).range(4.0..=60.0).prefix("Dovetail size ").len_unit());
+            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.margin).range(0.0..=50.0).prefix("Margin from bed edge ").len_unit());
             ui.separator();
             ui.label(RichText::new("Marks burned on the pieces (layer 28, low power)").strong());
             ui.checkbox(&mut p.numbers, "Plate numbers (\"1/2\", \"2/2\") on each piece");

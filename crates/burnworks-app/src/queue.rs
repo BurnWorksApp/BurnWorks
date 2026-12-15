@@ -533,7 +533,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label("Copies");
                     let mut c = e.copies;
-                    if ui.add(egui::DragValue::new(&mut c).range(1..=MAX_COPIES)).on_hover_text("How many times to burn it. Each copy is started on its own with Start next.").changed() { e.copies = c; changed = true; }
+                    if crate::ui::feel::num(ui, egui::DragValue::new(&mut c).range(1..=MAX_COPIES)).on_hover_text("How many times to burn it. Each copy is started on its own with Start next.").changed() { e.copies = c; changed = true; }
                     ui.label(format!("done {}", e.done));
                     let each = if estimating { "working out the time...".to_string() } else { e.est.map_or("time not known".into(), |t| format!("about {} each, {} left", crate::jobsim::clock(t), crate::jobsim::clock(t * e.left() as f64))) };
                     ui.weak(each);

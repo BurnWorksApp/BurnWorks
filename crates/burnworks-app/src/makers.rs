@@ -812,7 +812,7 @@ impl App {
                 for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
             });
             ui.separator();
-            let mm = |ui: &mut egui::Ui, label: &str, v: &mut f64, lo: f64, hi: f64, tip: &str| { ui.label(label); ui.add(egui::DragValue::new(v).range(lo..=hi).speed(0.1).max_decimals(3).suffix(" mm")).on_hover_text(tip); };
+            let mm = |ui: &mut egui::Ui, label: &str, v: &mut f64, lo: f64, hi: f64, tip: &str| { ui.label(label); crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(0.1).max_decimals(3).suffix(" mm")).on_hover_text(tip); };
             match m.tab {
                 Tab::Box => {
                     ui.label("A box that slots together with finger joints. Cut the pieces, then push them together (a little glue makes it permanent).");
@@ -878,11 +878,11 @@ impl App {
                     egui::Grid::new("jig").num_columns(2).show(ui, |ui| {
                         mm(ui, "Width", &mut m.jig.w, 10.0, 2000.0, ""); ui.end_row();
                         mm(ui, "Height", &mut m.jig.h, 10.0, 2000.0, ""); ui.end_row();
-                        ui.label("Pieces across"); ui.add(egui::DragValue::new(&mut m.jig.cols).range(1..=60)); ui.end_row();
-                        ui.label("Pieces up"); ui.add(egui::DragValue::new(&mut m.jig.rows).range(1..=60)); ui.end_row();
+                        ui.label("Pieces across"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.cols).range(1..=60)); ui.end_row();
+                        ui.label("Pieces up"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.rows).range(1..=60)); ui.end_row();
                         ui.label("Knob size"); ui.add(egui::Slider::new(&mut m.jig.tab, 0.1..=0.3)); ui.end_row();
                         ui.label("Variety"); ui.add(egui::Slider::new(&mut m.jig.jitter, 0.0..=1.0)).on_hover_text("How much the knobs differ from piece to piece."); ui.end_row();
-                        ui.label("Pattern number"); ui.add(egui::DragValue::new(&mut m.jig.seed).range(1..=99999)).on_hover_text("Change this for a different puzzle with the same pieces."); ui.end_row();
+                        ui.label("Pattern number"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.seed).range(1..=99999)).on_hover_text("Change this for a different puzzle with the same pieces."); ui.end_row();
                     });
                     if ui.button("Make puzzle").clicked() { made = Some(jigsaw(&m.jig).map(|l| (vec![(Kind::Multi { paths: l }, self.layer)], true))); }
                 }
@@ -897,7 +897,7 @@ impl App {
                 Tab::Gear => {
                     ui.label("A spur gear with proper involute teeth. Two gears mesh when they have the same module and pressure angle.");
                     egui::Grid::new("gear").num_columns(2).show(ui, |ui| {
-                        ui.label("Teeth"); ui.add(egui::DragValue::new(&mut m.gear.teeth).range(6..=200)).on_hover_text("How many teeth: 6 to 200."); ui.end_row();
+                        ui.label("Teeth"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.gear.teeth).range(6..=200)).on_hover_text("How many teeth: 6 to 200."); ui.end_row();
                         ui.label("Tooth size by"); ui.horizontal(|ui| {
                             ui.radio_value(&mut m.gear_pitch, false, "module").on_hover_text("The pitch diameter divided by the number of teeth.");
                             ui.radio_value(&mut m.gear_pitch, true, "circular pitch").on_hover_text("From one tooth to the next, measured round the pitch circle (π × module).");
@@ -916,7 +916,7 @@ impl App {
                             ui.radio_value(&mut m.gear.lighten, Lighten::Spokes, "spokes").on_hover_text("Cut away between spokes, like a wheel.");
                         }); ui.end_row();
                         if m.gear.lighten != Lighten::None {
-                            ui.label(if m.gear.lighten == Lighten::Holes { "Holes" } else { "Spokes" }); ui.add(egui::DragValue::new(&mut m.gear.count).range(3..=12)).on_hover_text("3 to 12."); ui.end_row();
+                            ui.label(if m.gear.lighten == Lighten::Holes { "Holes" } else { "Spokes" }); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.gear.count).range(3..=12)).on_hover_text("3 to 12."); ui.end_row();
                             mm(ui, "Middle", &mut m.gear.hub, 2.0, 1000.0, "Diameter of the solid middle round the shaft hole."); ui.end_row();
                             mm(ui, if m.gear.lighten == Lighten::Holes { "Space between" } else { "Spoke width" }, &mut m.gear.spoke, 1.0, 200.0, "The solid material left between the holes."); ui.end_row();
                         }

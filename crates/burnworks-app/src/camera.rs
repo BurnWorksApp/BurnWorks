@@ -230,7 +230,7 @@ impl App {
         egui::Window::new("Align camera picture").fits(ctx, super::feel::title_id("Align camera picture")).open(&mut open).collapsible(false).default_size([700.0, 600.0]).show(ctx, |ui| {
             ui.add(egui::Slider::new(&mut self.cam.k1, -0.5..=0.5).text("Lens correction (straighten lines)"));
             ui.label(format!("Click the four marks in this order: bed point 1, 2, 3, 4 ({} of 4 done). Their bed positions (mm):", self.cam.px.len()));
-            ui.horizontal(|ui| for (i, b) in self.cam.bed.iter_mut().enumerate() { ui.label(format!("{}", i + 1)); ui.add(egui::DragValue::new(&mut b.0).speed(0.5)); ui.add(egui::DragValue::new(&mut b.1).speed(0.5)); });
+            ui.horizontal(|ui| for (i, b) in self.cam.bed.iter_mut().enumerate() { ui.label(format!("{}", i + 1)); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.0).speed(0.5)); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.1).speed(0.5)); });
             ui.horizontal(|ui| { if ui.button("Use the bed corners").clicked() { self.cam.bed = [(0.0, 0.0), (bed.0, 0.0), (bed.0, bed.1), (0.0, bed.1)]; } if ui.button("Clear the clicks").clicked() { self.cam.px.clear(); } make = ui.add_enabled(self.cam.px.len() == 4, egui::Button::new("Make the overlay")).clicked(); });
             let avail = ui.available_size();
             let k = (avail.x / w as f32).min(avail.y.max(200.0) / h as f32).max(0.01);

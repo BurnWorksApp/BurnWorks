@@ -79,7 +79,7 @@ impl App {
                         _ => { ui.weak("starting..."); }
                     }
                     ui.end_row();
-                    ui.label("Port"); ui.add(egui::DragValue::new(&mut p.mcp_port).range(1024..=65535)).on_hover_text("Change it only if another program uses this one."); ui.end_row();
+                    ui.label("Port"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.mcp_port).range(1024..=65535)).on_hover_text("Change it only if another program uses this one."); ui.end_row();
                     ui.label("Secret key");
                     ui.horizontal(|ui| {
                         if self.agents.show_key { ui.monospace(&p.mcp_key); } else { ui.monospace("•".repeat(16)); }

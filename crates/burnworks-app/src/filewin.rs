@@ -64,7 +64,7 @@ impl App {
             egui::Modal::new(egui::Id::unique("power-ask")).show(ctx, |ui| {
                 ui.heading(title(a.what));
                 ui.label("Your laser's number for 100% power (its $30 setting). A wrong number makes the job burn too hot or too weak.");
-                ui.add(egui::DragValue::new(&mut self.s100).range(0.0..=100000.0).prefix("100% = S"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.s100).range(0.0..=100000.0).prefix("100% = S"));
                 ui.horizontal(|ui| {
                     if ui.add_enabled(self.s100 > 0.0, egui::Button::new("Choose where to save…")).clicked() { go = true; }
                     if ui.button("Cancel").clicked() { keep = false; }

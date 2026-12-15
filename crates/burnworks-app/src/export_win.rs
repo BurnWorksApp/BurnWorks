@@ -53,7 +53,7 @@ impl App {
             ui.label(RichText::new(if png { "Area" } else { "Page size" }).strong());
             ui.horizontal(|ui| {
                 ui.radio_value(&mut e.on_bed, false, "Fit the design, with a margin of").on_hover_text("Just the design, with a little space round it.");
-                ui.add_enabled(!e.on_bed, egui::DragValue::new(&mut e.margin).range(0.0..=100.0).speed(0.1).max_decimals(2).suffix(" mm"));
+                crate::ui::feel::num_on(ui, !e.on_bed, egui::DragValue::new(&mut e.margin).range(0.0..=100.0).speed(0.1).max_decimals(2).suffix(" mm"));
             });
             ui.radio_value(&mut e.on_bed, true, format!("The whole bed ({} x {} mm)", e.bed.0.round(), e.bed.1.round())).on_hover_text("Shapes stay where they are on the bed, so the file lines up with your laser's bed.");
             if png {
@@ -63,7 +63,7 @@ impl App {
                     egui::ComboBox::from_id_salt("export-dpi").selected_text(format!("{} DPI", e.dpi.round())).show_ui(ui, |ui| {
                         for d in export_png::DPIS { ui.selectable_value(&mut e.dpi, d as f64, format!("{d} DPI{}", match d { 96 => " (screen)", 300 => " (print)", _ => "" })); }
                     }).response.on_hover_text("Dots per inch: more makes a sharper but bigger picture. 300 is good for printing.");
-                    ui.add(egui::DragValue::new(&mut e.dpi).range(10.0..=10000.0).speed(1.0).max_decimals(0).suffix(" DPI")).on_hover_text("Or type your own.");
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut e.dpi).range(10.0..=10000.0).speed(1.0).max_decimals(0).suffix(" DPI")).on_hover_text("Or type your own.");
                 });
                 ui.horizontal(|ui| {
                     ui.label("Background");

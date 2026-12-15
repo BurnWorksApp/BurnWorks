@@ -53,7 +53,7 @@ impl App {
     pub(super) fn galvo_section(&mut self, ui: &mut egui::Ui) {
         egui::CollapsingHeader::new("Galvo laser: fiber, UV, CO2 galvo (experimental)").id_salt("galvo").show(ui, |ui| {
             let g = &mut self.prefs.galvo;
-            let num = |ui: &mut egui::Ui, v: &mut f64, r: std::ops::RangeInclusive<f64>, sp: f64, suf: &str, tip: &str| { ui.add(egui::DragValue::new(v).range(r).speed(sp).suffix(suf)).on_hover_text(tip); };
+            let num = |ui: &mut egui::Ui, v: &mut f64, r: std::ops::RangeInclusive<f64>, sp: f64, suf: &str, tip: &str| { crate::ui::feel::num(ui, egui::DragValue::new(v).range(r).speed(sp).suffix(suf)).on_hover_text(tip); };
             egui::Grid::new("galvo-basic").num_columns(2).show(ui, |ui| {
                 ui.label("Lens field");
                 num(ui, &mut g.field_mm, 0.0..=600.0, 1.0, " mm", "The square your lens covers, from its label or the seller (for example 110 for a 110 x 110 mm lens). 0: not set; nothing can run until it is.");

@@ -14,6 +14,12 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.50.0 (2026-12-15) - beta
+
+Number boxes fixed: a double-click types into the box you clicked
+
+- Double-clicking a number box and typing now always goes into that box. Before, the box got narrower as typing started, the box beside it slid under the mouse, and the second click landed there (a double-click on the bed width typed into the height). Every number box in BurnWorks keeps its size while you type.
+
 ## 0.49.0 (2026-12-15) - beta
 
 Angle and length while drawing lines, an eraser for lines, and a Bed size button.

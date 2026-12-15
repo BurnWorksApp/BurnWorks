@@ -54,7 +54,7 @@ pub fn wheel(ui: &egui::Ui, r: &egui::Response) -> Option<f64> {
 
 /// A number box with arrows. `step` is one arrow click or wheel notch. Returns true when the value changed.
 pub fn spin(ui: &mut egui::Ui, v: &mut f64, step: f64, lo: f64, hi: f64, tip: &str) -> bool {
-    let r = ui.add(egui::DragValue::new(v).range(lo..=hi).speed(step * 0.2).max_decimals(2)).on_hover_text(tip);
+    let r = crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(step * 0.2).max_decimals(2)).on_hover_text(tip);
     let mut ch = r.changed();
     if let Some(d) = wheel(ui, &r) { *v = (*v + d * step).clamp(lo, hi); ch = true; }
     if let Some((d, _)) = arrows(ui, tip) { *v = (*v + d * step).clamp(lo, hi); ch = true; }
@@ -70,10 +70,10 @@ pub fn speed_spin(ui: &mut egui::Ui, v: &mut f64) -> bool {
     let tip = if units::per_sec() { "Speed in mm/s. Drag, type, or use the arrows." } else { "Speed in mm/min. Drag, type, or use the arrows." };
     let (mut ch, r) = if units::per_sec() {
         let mut s = *v / 60.0;
-        let r = ui.add(egui::DragValue::new(&mut s).range(lo / 60.0..=hi / 60.0).speed(0.2).max_decimals(1)).on_hover_text(tip);
+        let r = crate::ui::feel::num(ui, egui::DragValue::new(&mut s).range(lo / 60.0..=hi / 60.0).speed(0.2).max_decimals(1)).on_hover_text(tip);
         if r.changed() { *v = (s * 60.0).clamp(lo, hi); }
         (r.changed(), r)
-    } else { let r = ui.add(egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0)).on_hover_text(tip); (r.changed(), r) };
+    } else { let r = crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0)).on_hover_text(tip); (r.changed(), r) };
     if let Some(d) = wheel(ui, &r) { *v = (*v + d * speed_step()).clamp(lo, hi); ch = true; }
     if let Some((d, _)) = arrows(ui, "Faster or slower") { *v = (*v + d * speed_step()).clamp(lo, hi); ch = true; }
     ch
@@ -280,6 +280,20 @@ pub fn beside_line(a: Pos2, b: Pos2, size: Vec2, gap: f32) -> Vec2 {
     let reach = n.x.abs() * size.x / 2.0 + n.y.abs() * size.y / 2.0;
     (a + (b - a) / 2.0 + n * (gap + reach)).to_vec2()
 }
+/// A number box that keeps its width while you type in it. A box that starts typing shows just the number and gets
+/// narrower, so boxes to its right slid left under the mouse and the second click of a double-click landed on the
+/// next box (the hand check: a double-click on the bed width typed into the height). Use instead of ui.add(DragValue).
+pub(crate) fn num(ui: &mut egui::Ui, dv: egui::DragValue<'_>) -> egui::Response {
+    // The typing box is made as wide as the box was, so both clicks of a double-click land inside it and nothing to
+    // its right moves.
+    let key = ui.next_auto_id().with("number box width");
+    let was: Option<f32> = ui.data(|d| d.get_temp(key));
+    let dv = match was { Some(w) => dv.min_size(Vec2::new(w, ui.spacing().interact_size.y)), None => dv };
+    let r = ui.add(dv);
+    if !r.has_focus() { ui.data_mut(|d| d.insert_temp(key, r.rect.width())); }
+    r
+}/// `num`, greyed out when `on` is false.
+pub(crate) fn num_on(ui: &mut egui::Ui, on: bool, dv: egui::DragValue<'_>) -> egui::Response { if on { num(ui, dv) } else { ui.add_enabled(false, dv) } }
 /// The best n, best first, with their scores.
 pub fn top<T>(it: impl Iterator<Item = (u32, T)>, n: usize) -> Vec<(u32, T)> {
     let mut v: Vec<(u32, T)> = it.collect();

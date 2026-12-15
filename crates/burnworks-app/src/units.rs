@@ -19,11 +19,11 @@ fn trim(v: f64) -> String { let s = format!("{v:.1}"); s.strip_suffix(".0").map(
 pub fn speed_edit(ui: &mut egui::Ui, v: &mut f64, lo: f64, hi: f64) -> egui::Response {
     if per_sec() {
         let mut s = *v / 60.0;
-        let r = ui.add(egui::DragValue::new(&mut s).range(lo / 60.0..=hi / 60.0).speed(0.2).max_decimals(1).suffix(" mm/s"));
+        let r = crate::ui::feel::num(ui, egui::DragValue::new(&mut s).range(lo / 60.0..=hi / 60.0).speed(0.2).max_decimals(1).suffix(" mm/s"));
         if r.changed() { *v = (s * 60.0).clamp(lo, hi); }
         r
     } else {
-        ui.add(egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0).suffix(" mm/min"))
+        crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(10.0).max_decimals(0).suffix(" mm/min"))
     }
 }
 

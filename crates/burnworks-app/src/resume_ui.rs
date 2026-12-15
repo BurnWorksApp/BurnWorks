@@ -186,12 +186,12 @@ impl App {
             if r.points.len() < 2 { ui.label("Too little was burned before the stop to find spots: Home the laser instead."); }
             ui.horizontal(|ui| {
                 ui.label("Spots");
-                if ui.add(egui::DragValue::new(&mut self.al.count).range(2..=8)).on_hover_text("How many burned spots to check: 2 at least, 3 or more show how well they agree").changed() { repick = true; }
+                if crate::ui::feel::num(ui, egui::DragValue::new(&mut self.al.count).range(2..=8)).on_hover_text("How many burned spots to check: 2 at least, 3 or more show how well they agree").changed() { repick = true; }
                 if ui.button("Pick spots again").on_hover_text("BurnWorks picks spots the laser already burned, as far apart as it can").clicked() { repick = true; }
             });
             ui.horizontal(|ui| {
                 ui.label("Dot power");
-                if ui.add(egui::DragValue::new(&mut self.al.power).range(0.1..=100.0).speed(0.1).max_decimals(1).suffix("%")).on_hover_text(format!("{POWER_DEFAULT}% is usually just visible. Never above 100%.")).changed() && self.al.power <= POWER_WARN { self.al.high_ok = false; }
+                if crate::ui::feel::num(ui, egui::DragValue::new(&mut self.al.power).range(0.1..=100.0).speed(0.1).max_decimals(1).suffix("%")).on_hover_text(format!("{POWER_DEFAULT}% is usually just visible. Never above 100%.")).changed() && self.al.power <= POWER_WARN { self.al.high_ok = false; }
             });
             if self.al.power > POWER_WARN { ui.colored_label(red, format!("Above {POWER_WARN}% the dot may mark the material.")); ui.checkbox(&mut self.al.high_ok, "Use this power anyway"); }
             let blocked = self.dot_blocked(s);
@@ -201,8 +201,8 @@ impl App {
                     ui.label(format!("Spot {}", i + 1));
                     ui.horizontal(|ui| {
                         // The owner may pick their own spot (one they know was burned).
-                        let a = ui.add(egui::DragValue::new(&mut sp.at.0).speed(0.1).max_decimals(2).prefix("X ")).on_hover_text("Where the spot should be. Change it to use a spot of your own (one that was burned).");
-                        let b = ui.add(egui::DragValue::new(&mut sp.at.1).speed(0.1).max_decimals(2).prefix("Y "));
+                        let a = crate::ui::feel::num(ui, egui::DragValue::new(&mut sp.at.0).speed(0.1).max_decimals(2).prefix("X ")).on_hover_text("Where the spot should be. Change it to use a spot of your own (one that was burned).");
+                        let b = crate::ui::feel::num(ui, egui::DragValue::new(&mut sp.at.1).speed(0.1).max_decimals(2).prefix("Y "));
                         if a.changed() || b.changed() { sp.found = None; }
                     });
                     if ui.add_enabled(blocked.is_none(), egui::Button::new(if lit == Some(i) { "Dot on" } else { "Show dot" })).on_hover_text("Turns the dot on where this spot should be (off by itself after 30 seconds)").on_disabled_hover_text(blocked.clone().unwrap_or_default()).clicked() { show = Some((i, sp.at)); }

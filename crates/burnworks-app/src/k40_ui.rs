@@ -12,9 +12,9 @@ impl App {
         egui::CollapsingHeader::new("K40 with M2 Nano board (experimental)").id_salt("k40").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Bed");
-                ui.add(egui::DragValue::new(&mut self.prefs.k40_bed[0]).range(10.0..=2000.0).speed(1.0).suffix(" mm")).on_hover_text("Width (left to right). A stock K40 is 300 mm.");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.prefs.k40_bed[0]).range(10.0..=2000.0).speed(1.0).suffix(" mm")).on_hover_text("Width (left to right). A stock K40 is 300 mm.");
                 ui.label("×");
-                ui.add(egui::DragValue::new(&mut self.prefs.k40_bed[1]).range(10.0..=2000.0).speed(1.0).suffix(" mm")).on_hover_text("Depth (back to front). A stock K40 is 200 mm.");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.prefs.k40_bed[1]).range(10.0..=2000.0).speed(1.0).suffix(" mm")).on_hover_text("Depth (back to front). A stock K40 is 200 mm.");
             });
             ui.weak("A K40 does not report its bed size or where its head is: type the bed size here, and press Home after connecting.");
             ui.weak("Power is set with the knob or panel on the machine; BurnWorks only switches the beam on and off and sets the speed.");

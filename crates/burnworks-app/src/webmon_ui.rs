@@ -183,7 +183,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.label("Port");
                 let mut port = w.prefs.port;
-                let r = ui.add(egui::DragValue::new(&mut port).range(1024..=65535)).on_hover_text("The number after the address. 8080 suits most homes; change it if another program already uses it.");
+                let r = crate::ui::feel::num(ui, egui::DragValue::new(&mut port).range(1024..=65535)).on_hover_text("The number after the address. 8080 suits most homes; change it if another program already uses it.");
                 if port != w.prefs.port { w.prefs.port = port; }
                 if r.lost_focus() || r.drag_stopped() { w.save(); if w.is_on() { w.stop(); w.start(); } }
             });

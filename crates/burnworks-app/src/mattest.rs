@@ -243,7 +243,7 @@ impl App {
                     let ui = &mut cols[k];
                     ui.strong(head);
                     egui::Grid::new(("mt-ax", k)).num_columns(2).show(ui, |ui| {
-                        ui.label("Count"); ui.add(egui::DragValue::new(&mut ax.count).range(1..=20)).on_hover_text("How many squares this way (1 to 20)"); ui.end_row();
+                        ui.label("Count"); crate::ui::feel::num(ui, egui::DragValue::new(&mut ax.count).range(1..=20)).on_hover_text("How many squares this way (1 to 20)"); ui.end_row();
                         ui.label("Setting");
                         egui::ComboBox::from_id_salt(("mt-p", k)).selected_text(ax.param.name()).show_ui(ui, |ui| for p in Param::ALL { if ui.selectable_label(ax.param == p, p.name()).clicked() && ax.param != p { ax.param = p; let (lo, hi) = p.range(); ax.min = f64::max(match p { Param::Speed => 600.0, Param::Power => 10.0, Param::Interval => 0.05, Param::Passes => 1.0 }, lo); ax.max = f64::min(match p { Param::Speed => 6000.0, Param::Power => 100.0, Param::Interval => 0.3, Param::Passes => 5.0 }, hi); } })
                             .response.on_hover_text("Which setting changes from square to square this way");
@@ -251,12 +251,12 @@ impl App {
                         let (lo, hi) = ax.param.range();
                         let sp = match ax.param { Param::Speed => 10.0, Param::Interval => 0.005, _ => 0.5 };
                         let dec = if ax.param == Param::Interval { 3 } else { 0 };
-                        ui.label("Min"); if ax.param == Param::Speed { super::units::speed_edit(ui, &mut ax.min, lo, hi) } else { ui.add(egui::DragValue::new(&mut ax.min).range(lo..=hi).speed(sp).max_decimals(dec).suffix(ax.param.unit())) }.on_hover_text("Value of the first square"); ui.end_row();
-                        ui.label("Max"); if ax.param == Param::Speed { super::units::speed_edit(ui, &mut ax.max, lo, hi) } else { ui.add(egui::DragValue::new(&mut ax.max).range(lo..=hi).speed(sp).max_decimals(dec).suffix(ax.param.unit())) }.on_hover_text("Value of the last square"); ui.end_row();
-                        ui.label(if k == 0 { "Height" } else { "Width" }); ui.add(egui::DragValue::new(&mut ax.size).range(1.0..=50.0).speed(0.1).len_unit()).on_hover_text("Size of each square this way"); ui.end_row();
+                        ui.label("Min"); if ax.param == Param::Speed { super::units::speed_edit(ui, &mut ax.min, lo, hi) } else { crate::ui::feel::num(ui, egui::DragValue::new(&mut ax.min).range(lo..=hi).speed(sp).max_decimals(dec).suffix(ax.param.unit())) }.on_hover_text("Value of the first square"); ui.end_row();
+                        ui.label("Max"); if ax.param == Param::Speed { super::units::speed_edit(ui, &mut ax.max, lo, hi) } else { crate::ui::feel::num(ui, egui::DragValue::new(&mut ax.max).range(lo..=hi).speed(sp).max_decimals(dec).suffix(ax.param.unit())) }.on_hover_text("Value of the last square"); ui.end_row();
+                        ui.label(if k == 0 { "Height" } else { "Width" }); crate::ui::feel::num(ui, egui::DragValue::new(&mut ax.size).range(1.0..=50.0).speed(0.1).len_unit()).on_hover_text("Size of each square this way"); ui.end_row();
                         let c = if k == 0 { &mut t.center.1 } else { &mut t.center.0 };
                         ui.add_enabled(use_center, egui::Label::new(if k == 0 { "Y Center" } else { "X Center" }));
-                        ui.add_enabled(use_center, egui::DragValue::new(c).range(-2000.0..=2000.0).speed(0.5).len_unit()).on_hover_text("Where the middle of the test goes on the bed").on_disabled_hover_text("Set Start From to Absolute Coords (Laser panel) to place the test by its middle. With the other start points it goes where the laser is or at your origin.");
+                        crate::ui::feel::num_on(ui, use_center, egui::DragValue::new(c).range(-2000.0..=2000.0).speed(0.5).len_unit()).on_hover_text("Where the middle of the test goes on the bed").on_disabled_hover_text("Set Start From to Absolute Coords (Laser panel) to place the test by its middle. With the other start points it goes where the laser is or at your origin.");
                         ui.end_row();
                     });
                 }
@@ -298,10 +298,10 @@ impl App {
                     if k == 2 { ui.label("Line (the border is always cut)"); } else { ui.horizontal(|ui| { ui.radio_value(&mut c.fill, false, "Line").on_hover_text("Burns the outlines: use for cutting and scoring"); ui.radio_value(&mut c.fill, true, "Fill").on_hover_text("Fills the area line by line: use for engraving"); }); }
                     ui.end_row();
                     ui.label("Speed"); super::units::speed_edit(ui, &mut c.speed, 1.0, 60000.0).on_hover_text("How fast the head moves while burning"); ui.end_row();
-                    ui.label("Max Power"); ui.add(egui::DragValue::new(&mut c.power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Power at full speed (never above 100%)"); ui.end_row();
-                    ui.label("Min Power"); ui.add(egui::DragValue::new(&mut c.min_power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Lowest power when the head slows down for corners"); ui.end_row();
-                    ui.label("Passes"); ui.add(egui::DragValue::new(&mut c.passes).range(1..=50)).on_hover_text("How many times to burn it"); ui.end_row();
-                    ui.add_enabled(c.fill, egui::Label::new("Interval")); ui.add_enabled(c.fill, egui::DragValue::new(&mut c.interval).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between fill lines").on_disabled_hover_text("Used by Fill only"); ui.end_row();
+                    ui.label("Max Power"); crate::ui::feel::num(ui, egui::DragValue::new(&mut c.power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Power at full speed (never above 100%)"); ui.end_row();
+                    ui.label("Min Power"); crate::ui::feel::num(ui, egui::DragValue::new(&mut c.min_power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Lowest power when the head slows down for corners"); ui.end_row();
+                    ui.label("Passes"); crate::ui::feel::num(ui, egui::DragValue::new(&mut c.passes).range(1..=50)).on_hover_text("How many times to burn it"); ui.end_row();
+                    ui.add_enabled(c.fill, egui::Label::new("Interval")); crate::ui::feel::num_on(ui, c.fill, egui::DragValue::new(&mut c.interval).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Distance between fill lines").on_disabled_hover_text("Used by Fill only"); ui.end_row();
                     ui.label(""); ui.checkbox(&mut c.air, "Air Assist").on_hover_text("Use air assist (your air pump is switched by hand: the Start window will ask you to switch it on)"); ui.end_row();
                 });
                 if k == 0 { ui.weak("The setting chosen for the rows and the columns replaces the one here, square by square."); }

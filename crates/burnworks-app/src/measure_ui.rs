@@ -67,7 +67,7 @@ impl App {
         let k = self.ed.doc.objs[i].opts.measures.len() - 1;
         if let Some((a, b)) = self.measure_ends(i, k) { ui.label(format!("Last measure: {}", units::len_text((a.0 - b.0).hypot(a.1 - b.1)))); }
         ui.label("Real length");
-        ui.add(egui::DragValue::new(&mut self.measure_real).range(0.01..=10000.0).speed(0.1).len_unit()).on_hover_text("What the last measure on the selected picture should read");
+        crate::ui::feel::num(ui, egui::DragValue::new(&mut self.measure_real).range(0.01..=10000.0).speed(0.1).len_unit()).on_hover_text("What the last measure on the selected picture should read");
         if ui.button("Scale picture to match").on_hover_text("Resizes the selected picture (and anything else selected) so its last measure is the real length. Ctrl+Z undoes it.").clicked() {
             if let Err(e) = self.scale_to_measure(i, self.measure_real) { self.message = Some(e); }
         }

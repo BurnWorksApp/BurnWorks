@@ -84,12 +84,12 @@ impl App {
             ui.label("A row of filled squares, each with a different interval (line spacing). Pick the most even fill.");
             ui.horizontal(|ui| {
                 egui::Grid::new("it-g").num_columns(2).show(ui, |ui| {
-                    ui.label("Steps"); ui.add(egui::DragValue::new(&mut t.steps).range(1..=20)).on_hover_text("How many squares"); ui.end_row();
-                    ui.label("Min Interval"); ui.add(egui::DragValue::new(&mut t.min).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Line spacing of the first square"); ui.end_row();
-                    ui.label("Max Interval"); ui.add(egui::DragValue::new(&mut t.max).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Line spacing of the last square"); ui.end_row();
+                    ui.label("Steps"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.steps).range(1..=20)).on_hover_text("How many squares"); ui.end_row();
+                    ui.label("Min Interval"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.min).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Line spacing of the first square"); ui.end_row();
+                    ui.label("Max Interval"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.max).range(0.02..=2.0).speed(0.005).max_decimals(3).len_unit()).on_hover_text("Line spacing of the last square"); ui.end_row();
                     ui.label("Speed"); super::units::speed_edit(ui, &mut t.speed, 1.0, 60000.0).on_hover_text("Speed for every square"); ui.end_row();
-                    ui.label("Power"); ui.add(egui::DragValue::new(&mut t.power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Power for every square (never above 100%)"); ui.end_row();
-                    ui.label("Size"); ui.add(egui::DragValue::new(&mut t.size).range(2.0..=50.0).speed(0.2).len_unit()).on_hover_text("Width and height of each square"); ui.end_row();
+                    ui.label("Power"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.power).range(0.0..=100.0).speed(0.5).suffix("%")).on_hover_text("Power for every square (never above 100%)"); ui.end_row();
+                    ui.label("Size"); crate::ui::feel::num(ui, egui::DragValue::new(&mut t.size).range(2.0..=50.0).speed(0.2).len_unit()).on_hover_text("Width and height of each square"); ui.end_row();
                     ui.label("Fill type");
                     ui.horizontal(|ui| {
                         ui.radio_value(&mut t.dithered, false, "Simple Fill").on_hover_text("Each square is filled with straight lines");
@@ -98,7 +98,7 @@ impl App {
                     ui.end_row();
                     ui.label(""); ui.checkbox(&mut t.labels, "Label each square").on_hover_text("Burn the interval under each square, at low power"); ui.end_row();
                     ui.add_enabled(use_center, egui::Label::new("Center X / Y"));
-                    ui.horizontal(|ui| { ui.add_enabled(use_center, egui::DragValue::new(&mut t.center.0).speed(0.5).len_unit()); ui.add_enabled(use_center, egui::DragValue::new(&mut t.center.1).speed(0.5).len_unit()); })
+                    ui.horizontal(|ui| { crate::ui::feel::num_on(ui, use_center, egui::DragValue::new(&mut t.center.0).speed(0.5).len_unit()); crate::ui::feel::num_on(ui, use_center, egui::DragValue::new(&mut t.center.1).speed(0.5).len_unit()); })
                         .response.on_disabled_hover_text("Set Start From to Absolute Coords (Laser panel) to place the test by its middle");
                     ui.end_row();
                 });

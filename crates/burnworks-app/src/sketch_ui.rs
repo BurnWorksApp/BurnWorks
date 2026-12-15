@@ -465,7 +465,7 @@ impl App {
                 let can_un = self.sk.pts.len() == 1 && s.ents_at(self.sk.pts[0]).len() >= 2;
                 if ui.add_enabled(can_un, egui::Button::new("Un-snap (U)")).on_hover_text("Give each piece that joins here its own point again, so they can be pulled apart.").on_disabled_hover_text("Pick one point where two or more pieces join.").clicked() { self.sk_unsnap(i); }
                 ui.label("ends closer than");
-                ui.add(egui::DragValue::new(&mut self.sk.join_tol).range(0.001..=10.0).speed(0.01).suffix(" mm"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.join_tol).range(0.001..=10.0).speed(0.01).suffix(" mm"));
                 let tol = self.sk.join_tol;
                 if ui.button("Join them").on_hover_text("Join every pair of piece ends that are closer than this (for imported drawings whose lines nearly meet).").clicked() {
                     let mut made = 0;
@@ -506,7 +506,7 @@ impl App {
             ui.strong("Corners");
             ui.horizontal_wrapped(|ui| {
                 ui.label("Size");
-                ui.add(egui::DragValue::new(&mut self.sk.corner).range(0.01..=1000.0).speed(0.1).suffix(" mm")).on_hover_text("Round Corner: the radius of the arc. Cut Corner: how much each line is shortened.");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.corner).range(0.01..=1000.0).speed(0.1).suffix(" mm")).on_hover_text("Round Corner: the radius of the arc. Cut Corner: how much each line is shortened.");
                 let ok = self.sk_corners().is_some();
                 if ui.add_enabled(ok, egui::Button::new("Round corner")).on_hover_text("Round the picked corner point(s) with an arc (it gets a Radius dimension you can change).").on_disabled_hover_text("Pick one or more corner points where exactly two straight lines meet.").clicked() { self.sk_corner(true); }
                 if ui.add_enabled(ok, egui::Button::new("Cut corner")).on_hover_text("Cut the picked corner point(s) off at an angle.").on_disabled_hover_text("Pick one or more corner points where exactly two straight lines meet.").clicked() { self.sk_corner(false); }
@@ -523,17 +523,17 @@ impl App {
             });
             ui.horizontal_wrapped(|ui| {
                 let ents = self.sk.ents.clone();
-                ui.add(egui::DragValue::new(&mut self.sk.grid.0).range(1..=200)); ui.label("across ×");
-                ui.add(egui::DragValue::new(&mut self.sk.grid.1).range(1..=200)); ui.label("up, every");
-                ui.add(egui::DragValue::new(&mut self.sk.grid.2).speed(0.5).suffix(" mm")); ui.label("and");
-                ui.add(egui::DragValue::new(&mut self.sk.grid.3).speed(0.5).suffix(" mm"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.grid.0).range(1..=200)); ui.label("across ×");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.grid.1).range(1..=200)); ui.label("up, every");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.grid.2).speed(0.5).suffix(" mm")); ui.label("and");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.grid.3).speed(0.5).suffix(" mm"));
                 let (nx, ny, dx, dy) = self.sk.grid;
                 if ui.add_enabled(!ents.is_empty() && nx * ny > 1, egui::Button::new("Make grid")).on_hover_text("Copy the picked pieces in a grid (the original counts as one). Copies are separate; they do not follow the original.").on_disabled_hover_text("Pick pieces, and ask for more than one.").clicked() { self.sk_change(i, |s| s.pattern_grid(&ents, nx, ny, dx, dy).map(|_| ())); }
             });
             ui.horizontal_wrapped(|ui| {
                 let ents: Vec<usize> = self.sk.ents.clone();
-                ui.add(egui::DragValue::new(&mut self.sk.ring.0).range(2..=360)); ui.label("in all, over");
-                ui.add(egui::DragValue::new(&mut self.sk.ring.1).range(-360.0..=360.0).suffix("°"));
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.ring.0).range(2..=360)); ui.label("in all, over");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut self.sk.ring.1).range(-360.0..=360.0).suffix("°"));
                 let centre = (self.sk.pts.len() == 1).then(|| s.pts.get(self.sk.pts[0]).copied()).flatten();
                 let (n, deg) = self.sk.ring;
                 if ui.add_enabled(!ents.is_empty() && centre.is_some(), egui::Button::new("Make ring")).on_hover_text("Copy the picked pieces round the picked point (the original counts as one).").on_disabled_hover_text("Pick the pieces, and one point (Shift-click) to turn them round.").clicked() {
