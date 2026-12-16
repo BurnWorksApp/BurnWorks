@@ -1292,20 +1292,28 @@ impl Editor {
         let rings: Rings = self.sel.iter().filter(|&&i| i != pics[0]).flat_map(|&i| self.rings(i)).collect();
         (!rings.is_empty()).then_some((pics[0], rings))
     }
-    /// Picture pixels outside the shapes turn white, so they are never burned. With `crop`, the picture is also
+    /// Picture pixels outside the shapes turn blank, so they are never burned: white, or black on a negative layer.
+    /// When the picture's own adjustments would darken even that, they are worked into its pixels first. With `crop`, the picture is also
     /// trimmed to the part inside the shapes. Returns false when nothing of the picture is inside.
     pub fn mask_picture(&mut self, i: usize, rings: &Rings, crop: bool) -> bool {
-        let Some(Obj { kind: Kind::Image { w, h, px, adj, rgb }, at, layer, group, locked, mut opts }) = self.doc.objs.get(i).cloned() else { return false };
+        let Some(Obj { kind: Kind::Image { w, h, px, mut adj, rgb }, at, layer, group, locked, mut opts }) = self.doc.objs.get(i).cloned() else { return false };
         if locked { return false; }
         let rb = rings.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
         let inside = |q: Pt| q.0 >= rb[0] && q.0 <= rb[2] && q.1 >= rb[1] && q.1 <= rb[3] && rings.iter().filter(|r| geom::inside(r, q)).count() % 2 == 1;
         let mut out = (*px).clone();
+        let negative = self.doc.layers.get(layer).is_some_and(|l| l.pic.negative);
+        let burns = |l: u8| if negative { l } else { 255 - l };
+        let table = adj.table();
+        let mut blank = if negative { 0 } else { 255 };
+        if burns(table[blank as usize]) > 0 {
+            match (0..=255u8).find(|&v| burns(table[v as usize]) == 0) { Some(v) => blank = v, None => { adj.apply(&mut out, w, h, 1.0); adj = Adjust::default(); } }
+        }
         // The colour copy, if any, is masked and trimmed the same way.
         let mut col: Option<Vec<u8>> = rgb.as_ref().filter(|c| c.len() == w * h * 3).map(|c| (**c).clone());
         let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
         for y in 0..h { for x in 0..w {
             let q = ap(&at, (x as f64 + 0.5 - w as f64 / 2.0, h as f64 / 2.0 - y as f64 - 0.5));
-            if inside(q) { x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x); y1 = y1.max(y); } else { out[y * w + x] = 255; if let Some(c) = col.as_mut() { c[(y * w + x) * 3..(y * w + x) * 3 + 3].fill(255); } }
+            if inside(q) { x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x); y1 = y1.max(y); } else { out[y * w + x] = blank; if let Some(c) = col.as_mut() { c[(y * w + x) * 3..(y * w + x) * 3 + 3].fill(255); } }
         } }
         if x0 == usize::MAX { return false; }
         self.keep();

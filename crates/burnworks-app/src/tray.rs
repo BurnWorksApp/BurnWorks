@@ -2,14 +2,14 @@
 //! - Art Library panel: your saved shapes in categories, dragged onto the design, shared as a file.
 //! - Outline Objects from Photo: phone photo of tools -> true-size outlines with clearance (see toolphoto.rs).
 //! - Finger notches: one click adds a round lift-out notch to a pocket.
-//! - Split onto plates: a design bigger than the bed is cut into pieces, one per page ("plate"), with joints.
+//! - Split onto plates is in split_plates.rs.
 //! - Tutorials for each way of getting true size, skippable and viewable again from Help > Tutorials.
 
 use super::*;
 use crate::toolphoto as tp;
-use burnworks_job::shapeops;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use super::split_plates::{Plan, PlateSettings};
 
 // ---------- Art Library ----------
 
@@ -153,164 +153,6 @@ pub fn move_to(items: &mut Vec<ArtItem>, from: usize, before: Option<usize>) -> 
 #[derive(Clone, Copy, Debug)]
 pub struct ArtDrag(pub usize);
 
-// ---------- plates ----------
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Joint { Straight, Dovetail }
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PlateSettings {
-    pub joint: Joint,
-    /// Dovetail width at its widest, mm.
-    pub tail: f64,
-    /// Space kept clear at the bed edges, mm.
-    pub margin: f64,
-    /// Burn the plate number on each piece (on its own layer, at low power).
-    pub numbers: bool,
-    /// Burn short alignment ticks across each cut, half on each piece, so the pieces line up when joined.
-    pub ticks: bool,
-}
-impl Default for PlateSettings { fn default() -> Self { PlateSettings { joint: Joint::Dovetail, tail: 14.0, margin: 5.0, numbers: false, ticks: false } } }
-
-/// One plate: its pieces, and where they were in the whole design (to put them back together on screen).
-pub struct Plate { pub name: String, pub objs: Vec<Obj>, pub shift: Pt }
-
-/// How many pieces across and up are needed, and where the cuts go.
-pub fn cut_lines(b: [f64; 4], bed: (f64, f64), s: &PlateSettings) -> Result<(Vec<f64>, Vec<f64>), String> {
-    let room = |n: f64| n - 2.0 * s.margin - if s.joint == Joint::Dovetail { s.tail * 0.7 } else { 0.0 };
-    let (rx, ry) = (room(bed.0), room(bed.1));
-    if rx < 20.0 || ry < 20.0 { return Err("The bed is too small for that margin and joint size.\n\nHow to fix it: use a smaller margin or joint size.".into()); }
-    let (w, h) = (b[2] - b[0], b[3] - b[1]);
-    let (nx, ny) = ((w / rx).ceil().max(1.0) as usize, (h / ry).ceil().max(1.0) as usize);
-    if nx * ny > 64 { return Err(format!("That would need {} plates. Make the design smaller, or check its size.", nx * ny)); }
-    let xs = (0..=nx).map(|i| b[0] + w * i as f64 / nx as f64).collect();
-    let ys = (0..=ny).map(|j| b[1] + h * j as f64 / ny as f64).collect();
-    Ok((xs, ys))
-}
-
-fn even_odd(rings: &[Vec<Pt>], p: Pt) -> bool { rings.iter().filter(|r| burnworks_job::geom::inside(r, p)).count() % 2 == 1 }
-
-/// The cut along one line, from `a` to `b` (running along y for an up-down cut at x = c, or along x for an
-/// across cut at y = c), with dovetails where there is solid material for them. Tails stick out on the + side.
-fn cut_path(c: f64, up_down: bool, a: f64, b: f64, rings: &[Vec<Pt>], s: &PlateSettings) -> Vec<Pt> {
-    let at = |along: f64, off: f64| if up_down { (c + off, along) } else { (along, c + off) };
-    let mut out = vec![at(a, 0.0)];
-    if s.joint == Joint::Dovetail && (b - a).abs() > 1e-9 {
-        let (head, neck, depth) = (s.tail, s.tail * 0.6, s.tail * 0.6);
-        // Solid stretches along the line, keeping clear of the ends.
-        let solid = |t: f64| (0..=4).all(|k| even_odd(rings, at(t, depth * k as f64 / 4.0)) && even_odd(rings, at(t, -depth * k as f64 / 4.0 * 0.5)));
-        let (lo, hi) = (a.min(b) + head, a.max(b) - head);
-        let mut runs: Vec<(f64, f64)> = vec![];
-        let mut t = lo;
-        let mut start: Option<f64> = None;
-        while t <= hi {
-            let ok = solid(t);
-            match (ok, start) { (true, None) => start = Some(t), (false, Some(s0)) => { runs.push((s0, t)); start = None; } _ => {} }
-            t += 0.5;
-        }
-        if let Some(s0) = start { runs.push((s0, hi)); }
-        let mut centres: Vec<f64> = vec![];
-        for (r0, r1) in runs {
-            let len = r1 - r0;
-            if len < head * 1.6 { continue; }
-            if len > 150.0 { centres.extend([r0 + len / 3.0, r0 + 2.0 * len / 3.0]); } else { centres.push((r0 + r1) / 2.0); }
-        }
-        centres.sort_by(f64::total_cmp);
-        let dir = if b >= a { 1.0 } else { -1.0 };
-        if dir < 0.0 { centres.reverse(); }
-        for m in centres {
-            out.extend([at(m - dir * neck / 2.0, 0.0), at(m - dir * head / 2.0, depth), at(m + dir * head / 2.0, depth), at(m + dir * neck / 2.0, 0.0)]);
-        }
-    }
-    out.push(at(b, 0.0));
-    out
-}
-
-/// Splits shapes (whole design coordinates) into plates that each fit the bed.
-pub fn split(objs: &[Obj], bed: (f64, f64), s: &PlateSettings) -> Result<Vec<Plate>, String> { split_at(objs, bed, s, None) }
-
-/// The same, with cut positions you chose (each list runs from one edge of the design to the other).
-pub fn split_at(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>) -> Result<Vec<Plate>, String> {
-    if objs.iter().any(|o| matches!(o.kind, Kind::Image { .. })) { return Err("Pictures cannot be split onto plates. Move pictures to their own page (or convert them with Trace Image), then split the shapes.".into()); }
-    let b = bounds_of(objs.iter().flat_map(|o| o.outlines().into_iter().flat_map(|p| p.pts)));
-    if b[0] > b[2] { return Err("There is nothing to split.\n\nHow to fix it: put the design on the page first.".into()); }
-    let (xs, ys) = match cuts {
-        Some((mut xs, mut ys)) => {
-            xs.sort_by(f64::total_cmp); ys.sort_by(f64::total_cmp);
-            if xs.len() < 2 || ys.len() < 2 || xs.windows(2).any(|w| w[1] - w[0] < 5.0) || ys.windows(2).any(|w| w[1] - w[0] < 5.0) { return Err("Two cut lines are closer than 5 mm. Move them apart, or press \"Even out the cuts\".".into()); }
-            (xs, ys)
-        }
-        None => cut_lines(b, bed, s)?,
-    };
-    let (nx, ny) = (xs.len() - 1, ys.len() - 1);
-    if nx * ny == 1 { return Err("The design already fits on the bed; there is nothing to split.\n\nHow to fix it: burn it as it is with Start.".into()); }
-    let all_rings: Vec<Vec<Pt>> = objs.iter().flat_map(|o| o.outlines().into_iter().filter(|p| p.closed && p.pts.len() > 2).map(|p| p.pts)).collect();
-    // Alignment ticks: short lines across each cut, on solid material, so each piece gets a matching half.
-    let mut with_ticks: Vec<Obj> = objs.to_vec();
-    if s.ticks {
-        let tick = |a: Pt, b: Pt| Obj { kind: Kind::Path { pts: vec![a, b], closed: false }, at: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], layer: PLATE_LABELS, group: None, locked: false, opts: Default::default() };
-        for &x in &xs[1..xs.len() - 1] { for f in [0.25, 0.75] { let y = b[1] + (b[3] - b[1]) * f; if even_odd(&all_rings, (x, y)) { with_ticks.push(tick((x - 3.0, y), (x + 3.0, y))); } } }
-        for &y in &ys[1..ys.len() - 1] { for f in [0.25, 0.75] { let x = b[0] + (b[2] - b[0]) * f; if even_odd(&all_rings, (x, y)) { with_ticks.push(tick((x, y - 3.0), (x, y + 3.0))); } } }
-    }
-    let objs = &with_ticks[..];
-    let pad = 1.0;
-    let (gx, gy): (Vec<f64>, Vec<f64>) = (xs.iter().enumerate().map(|(i, &x)| if i == 0 { x - pad } else if i == nx { x + pad } else { x }).collect(), ys.iter().enumerate().map(|(j, &y)| if j == 0 { y - pad } else if j == ny { y + pad } else { y }).collect());
-    let outer = |i: usize, n: usize| i == 0 || i == n;
-    let mut plates = vec![];
-    for j in 0..ny {
-        for i in 0..nx {
-            // The piece's boundary: bottom (left to right), right (up), top (right to left), left (down).
-            let mut cell: Vec<Pt> = vec![];
-            let mut add = |v: Vec<Pt>| { for p in v { if cell.last().is_none_or(|q| (q.0 - p.0).hypot(q.1 - p.1) > 1e-9) { cell.push(p); } } };
-            let st = |k: usize, n: usize| if outer(k, n) { PlateSettings { joint: Joint::Straight, ..*s } } else { *s };
-            add(cut_path(gy[j], false, gx[i], gx[i + 1], &all_rings, &st(j, ny)));
-            add(cut_path(gx[i + 1], true, gy[j], gy[j + 1], &all_rings, &st(i + 1, nx)));
-            add(cut_path(gy[j + 1], false, gx[i + 1], gx[i], &all_rings, &st(j + 1, ny)));
-            add(cut_path(gx[i], true, gy[j + 1], gy[j], &all_rings, &st(i, nx)));
-            if cell.len() > 1 && (cell[0].0 - cell.last().unwrap().0).hypot(cell[0].1 - cell.last().unwrap().1) < 1e-9 { cell.pop(); }
-            let mut pieces: Vec<Obj> = vec![];
-            for o in objs {
-                let lines = o.outlines();
-                let rings: Vec<Vec<Pt>> = lines.iter().filter(|p| p.closed && p.pts.len() > 2).map(|p| p.pts.clone()).collect();
-                let mut paths: Vec<(Vec<Pt>, bool)> = if rings.is_empty() { vec![] } else { shapeops::intersect(&rings, &vec![cell.clone()]).into_iter().map(|r| (r, true)).collect() };
-                for p in lines.iter().filter(|p| !p.closed) { paths.extend(clip_open(&p.pts, &cell).into_iter().map(|r| (r, false))); }
-                // Each piece keeps its shape's own settings (Power Scale, Cut Order Priority), so it burns the same.
-                if !paths.is_empty() { pieces.push(Obj { kind: Kind::Multi { paths }, at: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], layer: o.layer, group: o.group, locked: false, opts: o.opts.clone() }); }
-            }
-            if pieces.is_empty() { continue; }
-            // Put the piece on the bed, its lower-left corner at the margin.
-            let pb = bounds_of(pieces.iter().flat_map(|o| o.outlines().into_iter().flat_map(|p| p.pts)));
-            let shift = (s.margin - pb[0], s.margin - pb[1]);
-            if pb[2] + shift.0 > bed.0 + 1e-6 || pb[3] + shift.1 > bed.1 + 1e-6 { return Err(format!("The piece in column {}, row {} would be {:.0} × {:.0} mm, bigger than the {:.0} × {:.0} mm bed (with the margin).\n\nHow to fix it: move the cut lines so no piece is too big, press \"Even out the cuts\", or make the margin or dovetails smaller.", i + 1, j + 1, pb[2] - pb[0], pb[3] - pb[1], bed.0, bed.1)); }
-            for o in pieces.iter_mut() { o.at[4] += shift.0; o.at[5] += shift.1; }
-            plates.push(Plate { name: String::new(), objs: pieces, shift: (-shift.0, -shift.1) });
-            let k = plates.len() - 1;
-            plates[k].name = format!("Plate {} (column {}, row {})", k + 1, i + 1, j + 1);
-        }
-    }
-    let n = plates.len();
-    for (k, p) in plates.iter_mut().enumerate() {
-        p.name = p.name.replacen(&format!("Plate {}", k + 1), &format!("Plate {} of {n}", k + 1), 1);
-        if s.numbers {
-            let pb = bounds_of(p.objs.iter().flat_map(|o| o.outlines().into_iter().flat_map(|q| q.pts)));
-            p.objs.push(Obj { kind: Kind::Text { style: crate::text::TextStyle { text: format!("{}/{n}", k + 1), height: 4.0, ..Default::default() } }, at: [1.0, 0.0, 0.0, 1.0, (pb[0] + pb[2]) / 2.0, pb[1] + 6.0], layer: PLATE_LABELS, group: None, locked: false, opts: Default::default() });
-        }
-    }
-    Ok(plates)
-}
-/// The layer plate numbers go on.
-pub const PLATE_LABELS: usize = 28;
-
-/// The parts of an open line inside a closed boundary.
-fn clip_open(pts: &[Pt], cell: &[Pt]) -> Vec<Vec<Pt>> {
-    let dense = shapeops::densify(pts, false, 0.25);
-    let mut out: Vec<Vec<Pt>> = vec![];
-    let mut cur: Vec<Pt> = vec![];
-    for p in dense { if burnworks_job::geom::inside(cell, p) { cur.push(p); } else if cur.len() > 1 { out.push(std::mem::take(&mut cur)); } else { cur.clear(); } }
-    if cur.len() > 1 { out.push(cur); }
-    out.into_iter().map(|v| shapeops::tidy(&v, false, 0.02)).filter(|v| v.len() > 1).collect()
-}
-
 // ---------- tutorials ----------
 
 /// Each tutorial: its name, then steps of (heading, text, picture number).
@@ -351,8 +193,9 @@ pub const TUTORIALS: [Tutorial; 8] = [
     ] },
     Tutorial { id: "plates", title: "Split onto plates", steps: &[
         ("What it does", "When a design is bigger than your laser's bed, BurnWorks cuts it into pieces that each fit, and puts each piece on its own page, called a plate (like a 3D printer slicer).", 10),
-        ("1. Split", "Select nothing (the whole page is split), then Arrange > Split onto Plates. Choose the joint: Dovetail (pieces lock together, best for foam) or Straight. With Straight joints, tick \"Alignment ticks across each cut\" so the pieces line up. Press Split.", 10),
-        ("2. Cut each plate", "Each plate is a page: \"Plate 1 of 2\", \"Plate 2 of 2\". Cut plate 1, then switch to plate 2 in the page tabs and cut it. You can save the project and finish another day; plates that were cut show a tick.", 10),
+        ("1. Split", "Select nothing (the whole page is split), then Arrange > Split onto Plates. Choose the joint: Dovetail (pieces lock together, best for foam) or Straight. Drag the orange lines to move the cuts, then press Split.\n\nFor a photo, keep \"Cut round each piece\" ticked, so each piece is cut out after it is burned.", 10),
+        ("2. Line the pieces up", "Tick \"Alignment pin holes\" to get matching holes on both sides of every cut. The last page then has joining strips with the same holes: lay the pieces face down, put a strip across the cut, push pins through both, and glue.\n\nUse dowels, nails or toothpicks, and set the hole size to match. Ticks are the lighter choice: short marks across the cut that line up.", 10),
+        ("3. Cut each plate", "Each plate is a page: \"Plate 1 of 2\", \"Plate 2 of 2\". Cut plate 1, then switch to plate 2 in the page tabs and cut it. You can save the project and finish another day; plates that were cut show a tick.", 10),
     ] },
     Tutorial { id: "piece", title: "E. Your cut insert (a shape from the library)", steps: &[
         ("Why this way", "A drawer insert you cut from a library shape is a big, exact ruler. BurnWorks finds its edges, straightens the photo from them like the printed marks, and puts each tool's outline where it lies on the insert.", 7),
@@ -518,6 +361,8 @@ pub struct Tray {
     pub cuts: Option<(Vec<f64>, Vec<f64>)>,
     pub cuts_for: [f64; 4],
     pub cut_drag: Option<(bool, usize)>,
+    /// The joints and pin holes shown with them, and what they were worked out for (design box, shapes, cuts, settings).
+    pub plate_plan: Option<(([f64; 4], usize, Option<(Vec<f64>, Vec<f64>)>, PlateSettings), Plan)>,
     /// Live outlines: the settings the shown outlines were found with, the finding running now (its settings and
     /// where it leaves its result), and the straightened photo shared with it (which photo and size it is).
     pub traced: Option<tp::Settings>,
@@ -530,7 +375,7 @@ impl Default for Tray {
         Tray { lib, cat: String::new(), find: String::new(), sel: None, new_cat: String::new(), add_name: String::new(), add_cat: "Wrenches".into(), cats_open: false, thumbs: vec![], view: if cfg!(test) { ArtView::default() } else { Some(panels::load_json::<ArtView>("art-view.json")).filter(|v| (ICON_MIN..=ICON_MAX).contains(&v.icon)).unwrap_or_default() },
             win: false, photo: None, photo_name: String::new(), photo_rgb: None, empty: None, empty_name: String::new(), empty_clicks: vec![], on_empty: false, method: Method::Marks, a4: false, poster: false, marks: tp::sheet_marks(false), coin: 0, coin_mm: 24.26, clicks: vec![], real: (300.0, 200.0), two_mm: 300.0,
             set: tp::Settings::default(), sheet: None, coin_at: None, piece: None, piece_used: None, piece_outline: true, found: vec![], names: vec![], edge_left: 0, note: String::new(), tex: None, layer: 0, fix_pick: 0, fix_len: 0.0, notch: 20.0,
-            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::default(), cuts: None, cuts_for: [0.0; 4], cut_drag: None, traced: None, live: None, live_sheet: None }
+            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::load(), cuts: None, cuts_for: [0.0; 4], cut_drag: None, plate_plan: None, traced: None, live: None, live_sheet: None }
     }
 }
 /// A photo made at most 2400 pixels across (ample for 1 mm), any kind of pixel.
@@ -1136,86 +981,4 @@ impl App {
         } else { self.tray.tut = Some((k, go)); }
     }
 
-    /// Arrange > Split onto Plates.
-    pub(super) fn plate_window(&mut self, ctx: &egui::Context, s: &Snap) {
-        if !self.tray.plate_win { return; }
-        let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
-        let b = self.ed.doc.objs.iter().flat_map(|o| o.outlines().into_iter().flat_map(|p| p.pts)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, q| [b[0].min(q.0), b[1].min(q.1), b[2].max(q.0), b[3].max(q.1)]);
-        let mut open = true;
-        let mut go = false;
-        let mut tut = false;
-        // New cut lines when opened, or when the design changed size.
-        let mut even = self.tray.cuts.is_none() || self.tray.cuts_for != b;
-        let mut msg = None;
-        if even { match cut_lines(b, bed, &self.tray.plates) { Ok(c) if b[0] <= b[2] => self.tray.cuts = Some(c), Ok(_) => self.tray.cuts = None, Err(e) => { self.tray.cuts = None; msg = Some(e); } } self.tray.cuts_for = b; even = false; }
-        egui::Window::new("Split onto Plates").fits(ctx, super::feel::title_id("Split onto Plates")).open(&mut open).default_width(420.0).show(ctx, |ui| {
-            ui.label(format!("Bed: {:.0} × {:.0} mm.", bed.0, bed.1));
-            if b[0] <= b[2] { ui.label(format!("This page's design: {:.0} × {:.0} mm.", b[2] - b[0], b[3] - b[1])); }
-            if b[0] > b[2] { ui.label("There is nothing on this page to split."); }
-            if let Some((xs, ys)) = &mut self.tray.cuts {
-                ui.label(format!("It will be split into {} × {} = {} plate(s), each on its own page.", xs.len() - 1, ys.len() - 1, (xs.len() - 1) * (ys.len() - 1)));
-                ui.weak("The orange dashed lines on the design are the cuts. Drag them, or type where they go:");
-                let (nx, ny) = (xs.len(), ys.len());
-                for (k, x) in xs.iter_mut().enumerate().take(nx - 1).skip(1) { crate::ui::feel::num(ui, egui::DragValue::new(x).range(b[0] + 5.0..=b[2] - 5.0).speed(0.5).prefix(format!("Up-down cut {k} at X ")).len_unit()); }
-                for (k, y) in ys.iter_mut().enumerate().take(ny - 1).skip(1) { crate::ui::feel::num(ui, egui::DragValue::new(y).range(b[1] + 5.0..=b[3] - 5.0).speed(0.5).prefix(format!("Across cut {k} at Y ")).len_unit()); }
-            }
-            let p = &mut self.tray.plates;
-            let before = *p;
-            ui.horizontal(|ui| { ui.label("Joint"); ui.radio_value(&mut p.joint, Joint::Dovetail, "Dovetail (locks together)"); ui.radio_value(&mut p.joint, Joint::Straight, "Straight"); });
-            crate::ui::feel::num_on(ui, p.joint == Joint::Dovetail, egui::DragValue::new(&mut p.tail).range(4.0..=60.0).prefix("Dovetail size ").len_unit());
-            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.margin).range(0.0..=50.0).prefix("Margin from bed edge ").len_unit());
-            ui.separator();
-            ui.label(RichText::new("Marks burned on the pieces (layer 28, low power)").strong());
-            ui.checkbox(&mut p.numbers, "Plate numbers (\"1/2\", \"2/2\") on each piece");
-            egui::Frame::group(ui.style()).show(ui, |ui| {
-                ui.checkbox(&mut p.ticks, RichText::new("Alignment ticks across each cut").strong());
-                ui.label("Short lines across every cut, half on each piece. Line up the two halves of each tick when you join the pieces.");
-                if p.joint == Joint::Straight && !p.ticks { ui.label(RichText::new("Recommended with Straight joints: straight edges can slide, and the ticks show where the pieces meet.").color(Color32::from_rgb(255, 190, 60))); }
-                if p.joint == Joint::Dovetail { ui.weak("Usually not needed with dovetails: they only fit together one way."); }
-            });
-            if (p.joint, p.tail, p.margin) != (before.joint, before.tail, before.margin) { even = true; }
-            ui.horizontal(|ui| { if ui.button(RichText::new("Split").strong()).clicked() { go = true; } if ui.button("Even out the cuts").clicked() { even = true; } if ui.button("Tutorial").clicked() { tut = true; } });
-            ui.weak("Undo (Ctrl+Z) puts the design back in one piece.");
-            if let Some(e) = &msg { ui.label(RichText::new(e).color(RED)); }
-        });
-        if even { if let Ok(c) = cut_lines(b, bed, &self.tray.plates) { self.tray.cuts = Some(c); } }
-        if tut { self.tray.tut = Some((6, 0)); }
-        if go {
-            match split_at(&self.ed.doc.objs.clone(), bed, &self.tray.plates, self.tray.cuts.clone()) {
-                Ok(pl) => {
-                    let n = pl.len();
-                    if self.tray.plates.numbers || self.tray.plates.ticks { let l = &mut self.ed.doc.layers[PLATE_LABELS]; l.name = "Plate marks".into(); l.mode = Mode::Line; l.speed = 3000.0; l.power = Power::saturating(10.0); }
-                    self.ed.replace_page_with(pl.into_iter().map(|p| (p.name, p.objs)).collect());
-                    self.tray.plate_win = false;
-                    self.tray.cuts = None;
-                    self.message = Some(format!("Split into {n} plates. Each is a page: cut Plate 1, then pick the next plate in the page tabs above the design. A plate gets a tick in its name after it has been cut."));
-                }
-                Err(e) => self.message = Some(e),
-            }
-        }
-        if !open { self.tray.plate_win = false; self.tray.cuts = None; }
-    }
-
-    /// Draws the planned cut lines on the design, and lets you drag them. Returns true while one is being dragged.
-    pub(super) fn plate_cuts_on_canvas(&mut self, pa: &egui::Painter, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt, near: f64) -> bool {
-        if !self.tray.plate_win { return false; }
-        let Some((xs, ys)) = self.tray.cuts.clone() else { return false };
-        let b = self.tray.cuts_for;
-        let st = Stroke::new(2.0, Color32::from_rgb(255, 150, 40));
-        for (k, &x) in xs.iter().enumerate() { if k > 0 && k + 1 < xs.len() { pa.add(egui::Shape::dashed_line(&[to((x, b[1] - 5.0)), to((x, b[3] + 5.0))], st, 8.0, 5.0)); } }
-        for (k, &y) in ys.iter().enumerate() { if k > 0 && k + 1 < ys.len() { pa.add(egui::Shape::dashed_line(&[to((b[0] - 5.0, y)), to((b[2] + 5.0, y))], st, 8.0, 5.0)); } }
-        if resp.drag_started_by(egui::PointerButton::Primary) {
-            if let Some(m) = resp.interact_pointer_pos().map(from) {
-                let hit_x = (1..xs.len().saturating_sub(1)).find(|&k| (m.0 - xs[k]).abs() < near * 1.5);
-                let hit_y = (1..ys.len().saturating_sub(1)).find(|&k| (m.1 - ys[k]).abs() < near * 1.5);
-                self.tray.cut_drag = hit_x.map(|k| (true, k)).or(hit_y.map(|k| (false, k)));
-            }
-        }
-        let Some((up, k)) = self.tray.cut_drag else { return false };
-        if let (Some(m), Some((xs, ys))) = (resp.interact_pointer_pos().map(from), self.tray.cuts.as_mut()) {
-            if up { let lo = xs[k - 1] + 5.0; let hi = xs[k + 1] - 5.0; xs[k] = m.0.clamp(lo, hi.max(lo)); } else { let lo = ys[k - 1] + 5.0; let hi = ys[k + 1] - 5.0; ys[k] = m.1.clamp(lo, hi.max(lo)); }
-        }
-        if resp.drag_stopped() { self.tray.cut_drag = None; }
-        true
-    }
 }

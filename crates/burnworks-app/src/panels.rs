@@ -416,11 +416,15 @@ impl App {
     }
 
     /// The page tabs above the canvas: click to switch, + to add, ... for options, - to remove.
+    /// Drawn into a row that wraps, so every page can be reached however many there are.
     pub(super) fn page_tabs(&mut self, ui: &mut egui::Ui) {
         if !self.prefs.page_tabs { return; }
-        ui.horizontal(|ui| {
+        {
             let names = self.ed.page_names();
-            for (k, n) in names.iter().enumerate() { if ui.selectable_label(k == self.ed.doc.page, n).clicked() { self.ed.go_page(k); } }
+            for (k, n) in names.iter().enumerate() {
+                let r = ui.add(egui::Button::selectable(k == self.ed.doc.page, split_plates::tab_name(n)).wrap_mode(egui::TextWrapMode::Extend));
+                if r.on_hover_text(n).clicked() { self.ed.go_page(k); }
+            }
             if ui.small_button("+").on_hover_text("Add a page").clicked() { self.ed.add_page(false); }
             let r = ui.small_button("...").on_hover_text("Page options");
             egui::Popup::menu(&r).show(|ui| {
@@ -429,7 +433,7 @@ impl App {
                 if ui.button("Duplicate this page").clicked() { self.ed.add_page(true); }
             });
             if ui.add_enabled(names.len() > 1, egui::Button::new("-").small()).on_hover_text("Remove this page (Undo brings it back)").clicked() { self.ed.remove_page(); }
-        });
+        }
     }
 
     /// Pages panel: the same pages as a list.

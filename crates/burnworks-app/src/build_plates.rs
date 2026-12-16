@@ -91,7 +91,7 @@ impl App {
         (self.node_sel, self.measure, self.measure_pick, self.bend, self.turn_pivot, self.bool_cache) = (None, None, None, None, None, None);
         (self.preview, self.preview_rx, self.tool_win, self.checkup, self.rpress, self.frame_again) = (None, None, None, None, None, None);
         self.trace_ui = Default::default(); self.cut = Default::default(); self.picsel = Default::default(); self.sk = Default::default(); self.export = Default::default();
-        self.tray.cut_drag = None; self.tray.cuts = None;
+        self.tray.cut_drag = None; self.tray.cuts = None; self.tray.plate_plan = None;
     }
 
     pub(super) fn go_plate(&mut self, k: usize) {
@@ -184,7 +184,7 @@ impl App {
         let Some((id, page, name)) = &job.from else { return };
         let ed = if *id == self.plates.id { Some(&mut self.ed) } else { self.plates.others.iter_mut().find(|p| p.id == *id).map(|p| &mut p.ed) };
         let Some(ed) = ed else { return };
-        if !name.starts_with("Plate ") || name.ends_with(" ✓ cut") { return; }
+        if !(name.starts_with("Plate ") || name.starts_with(split_plates::STRIPS)) || name.ends_with(" ✓ cut") { return; }
         let k = if ed.doc.pages.get(*page).is_some_and(|p| p.name == *name) { Some(*page) } else { ed.doc.pages.iter().position(|p| p.name == *name) };
         if let Some(k) = k { ed.doc.pages[k].name.push_str(" ✓ cut"); ed.changed = true; }
     }

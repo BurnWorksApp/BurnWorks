@@ -50,7 +50,7 @@ impl Issue {
             Issue::Specks { n } => format!("{n} speck(s) smaller than {SPECK} mm. They are usually stray dots left in the drawing; each one is still a laser stop.\n\nFix: delete them."),
             Issue::Dense { pts, fewer } => format!("The lines have {pts} points, but {fewer} draw the same shape to within 0.01 mm. Extra points make the job slower and the controller work harder.\n\nFix: remove the extra points."),
             Issue::OpenFill { n } => format!("{n} open shape(s) are on a Fill layer. Only closed shapes can be filled, so these will not burn.\n\nHow to fix it: close them (fixes above, or Edit > Close Path), or move them to a Line layer."),
-            Issue::TooBig { w, h, bw, bh } => format!("The drawing is {} × {} mm, bigger than the bed ({} × {} mm). This usually means the file's units were read wrongly.\n\nFix: fit it on the bed, or use a size button below.", sketch::num(w.round()), sketch::num(h.round()), sketch::num(*bw), sketch::num(*bh)),
+            Issue::TooBig { w, h, bw, bh } => format!("The drawing is {} × {} mm, bigger than the bed ({} × {} mm). If that is not the size you expected, the file's units were probably read wrongly.\n\nFix: fit it on the bed, use a size button below, or keep the size and split it onto several plates.", sketch::num(w.round()), sketch::num(h.round()), sketch::num(*bw), sketch::num(*bh)),
             Issue::TooSmall { w, h } => format!("The drawing is only {} × {} mm. This usually means it was drawn in inches but read as millimetres.\n\nFix: make it 25.4 times bigger, or use a size button below.", sketch::num(*w), sketch::num(*h)),
             Issue::Note(n) => n.clone(),
             Issue::Fonts { missing } => format!("The file has text in font(s) this PC does not have: {}. A different font was used instead, so the text may look wrong.\n\nHow to fix it: in the drawing program, convert the text to paths (outlines) before saving, or install the font and import again.", missing.join(", ")),
@@ -325,6 +325,7 @@ impl App {
         let mut todo: Option<Issue> = None;
         let mut resize: Option<f64> = None;
         let mut again = false;
+        let mut split = false;
         egui::Window::new("Import Check-up").fits(ctx, super::feel::title_id("Import Check-up")).open(&mut open).default_width(470.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-235.0, 110.0)).show(ctx, |ui| {
             ui.label(RichText::new(&name).strong());
             if let Some(b) = bounds(&self.ed, from) { ui.label(format!("Size: {} × {} mm.", sketch::num(((b[2] - b[0]) * 100.0).round() / 100.0), sketch::num(((b[3] - b[1]) * 100.0).round() / 100.0))); }
@@ -335,7 +336,10 @@ impl App {
                     ui.group(|ui| {
                         ui.set_width(ui.available_width());
                         ui.label(is.text());
-                        if let Some(f) = is.fix() { if ui.button(f).clicked() { todo = Some(is.clone()); } }
+                        ui.horizontal_wrapped(|ui| {
+                            if let Some(f) = is.fix() { if ui.button(f).clicked() { todo = Some(is.clone()); } }
+                            if matches!(is, Issue::TooBig { .. }) && ui.button("Split onto Plates...").on_hover_text("Keep this size and cut it into pieces that each fit the bed, with joints and alignment pins.").clicked() { split = true; }
+                        });
                     });
                 }
             });
@@ -355,6 +359,7 @@ impl App {
         let mut note = None;
         if let Some(is) = todo { note = Some(apply(&mut self.ed, from, &is)); again = true; }
         if let Some(k) = resize { scale(&mut self.ed, from, k, None); note = Some(format!("Resized by {}.", sketch::num((k * 10000.0).round() / 10000.0))); again = true; }
+        if split { self.checkup = None; self.open_split(); return; }
         if !open { self.checkup = None; return; }
         if again {
             let bed = self.bed_size();

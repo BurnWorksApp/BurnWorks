@@ -436,7 +436,7 @@ impl App {
             OutlinePhoto => { self.tray.win = true; if !self.tray.seen.iter().any(|s| s == "marks") { self.tray.tut = Some((0, 0)); } }
             FingerNotch => { self.pick(Tool::Notch, None); if !self.tray.seen.iter().any(|s| s == "notch") { self.tray.tut = Some((5, 0)); } }
             Tutorials => self.tray.tut_list = true,
-            SplitPlates => { self.tray.plate_win = true; if !self.tray.seen.iter().any(|s| s == "plates") { self.tray.tut = Some((6, 0)); } }
+            SplitPlates => self.open_split(),
             MaskImage | CropImage => match self.ed.picture_and_shapes() {
                 Some((i, rings)) => { if self.ed.doc.objs[i].locked { self.message = Some("The picture is locked, so it cannot be changed.\nHow to fix it: Arrange > Unlock Selected Shapes, then try again.".into()); } else if !self.ed.mask_picture(i, &rings, a == CropImage) { self.message = Some("The shape does not cover any of the picture.\nHow to fix it: move the shape over the part of the picture to keep, then try again.".into()); } }
                 None => self.message = Some("Select one picture and the closed shape(s) to keep.".into()),

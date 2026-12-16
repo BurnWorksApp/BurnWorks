@@ -171,7 +171,7 @@ const SIDE_WIDTH_FILE: &str = "side-width.json";
 /// The side panels start this wide until you change it.
 pub const SIDE_WIDTH: f32 = 380.0;
 /// Files that Help > Reset to Default removes (settings.json is written afresh instead).
-pub const RESET_FILES: [&str; 8] = ["layout.json", "toolbars.json", "side-left.json", SIDE_WIDTH_FILE, "aichat.json", crate::window_place::FILE, OPEN_FILE, panels::LAYER_LAST_FILE];
+pub const RESET_FILES: [&str; 9] = [split_plates::FILE, "layout.json", "toolbars.json", "side-left.json", SIDE_WIDTH_FILE, "aichat.json", crate::window_place::FILE, OPEN_FILE, panels::LAYER_LAST_FILE];
 
 /// Which side panels are open, which toolbars are on, and whether the side is hidden (open.json).
 pub const OPEN_FILE: &str = "open.json";

@@ -14,6 +14,19 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.57.0 (2026-12-16) - beta
+
+Big designs and photos, split onto plates
+
+- Split onto Plates (Arrange menu) now splits photos too: each piece is burned, then cut out, and fits the next one. Before, only shapes could be split.
+- Alignment pin holes: matching holes on both sides of every cut. A page of joining strips with the same holes comes with them: put a strip behind the cut, push pins through both, and glue.
+- Use your own sheet size when your material is smaller than the bed.
+- The window shows the whole design with the real joints and pin holes on it. Drag the orange lines to move the cuts. Your choices are remembered.
+- Importing a drawing bigger than the bed offers to split it, next to Fit on the bed.
+- Fixed: page tabs ran off the right side when a project had many pages. They now wrap onto more rows.
+- Fixed: cropping or masking a picture on a negative layer, or one made darker, left its outside to be burned.
+- Fixed: lines split across two plates had a gap of up to half a millimetre at the cut.
+
 ## 0.56.0 (2026-12-15) - beta
 
 Your projects come back

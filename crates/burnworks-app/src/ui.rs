@@ -54,6 +54,8 @@ mod trace_ui;
 mod run_gcode;
 #[path = "tray.rs"]
 pub mod tray;
+#[path = "split_plates.rs"]
+pub mod split_plates;
 #[cfg(windows)]
 #[path = "filewin.rs"]
 mod filewin;
@@ -2831,7 +2833,8 @@ impl App {
 
     fn canvas(&mut self, ui: &mut egui::Ui, s: &Snap) {
         // Build plates, then the pages of the one on screen, on one row while they fit.
-        ui.horizontal_wrapped(|ui| { self.plate_tabs(ui, s); if self.prefs.page_tabs { ui.separator(); self.page_tabs(ui); } });
+        // At most about three rows of tabs (the rest scrolls), so they never push the design off the screen.
+        egui::ScrollArea::vertical().id_salt("plate and page tabs").max_height(84.0).min_scrolled_height(0.0).auto_shrink([false, true]).show(ui, |ui| ui.horizontal_wrapped(|ui| { self.plate_tabs(ui, s); if self.prefs.page_tabs { ui.separator(); self.page_tabs(ui); } }));
         let (r, resp) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.view = r.size();
         let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());
@@ -2862,7 +2865,7 @@ impl App {
         }
         if resp.dragged_by(egui::PointerButton::Middle) || resp.dragged_by(egui::PointerButton::Secondary) || (self.pan && resp.dragged_by(egui::PointerButton::Primary)) { let d = resp.drag_delta(); self.center.0 -= (d.x / self.zoom) as f64; self.center.1 += (d.y / self.zoom) as f64; }
         let near = (8.0 / self.zoom) as f64;
-        let cutting = self.plate_cuts_on_canvas(&pa, &resp, &to, &from, near);
+        let cutting = self.plate_cuts_drag(&resp, &from, near);
         if !self.pan && !cutting { self.tool_input(ui, &resp, &to, &from); }
         // Right click: the quick menu for what is selected (the selection does not change).
         // The right-click menu opens with any tool, also when the mouse moved a little (or the button was held a
@@ -2938,6 +2941,7 @@ impl App {
         self.trace_canvas_draw(&pa, &to);
         self.picture_measures_draw(&pa, &to);
         self.cut_draw(&pa, &to);
+        self.plate_cuts_on_canvas(&pa, &to);
         self.sketch_draw(&pa, &to);
         self.debug_draw(&pa, &to);
         if let Some((n, _, h, _, _)) = &self.bend {
