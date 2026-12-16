@@ -58,6 +58,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
 - Bundles: a design with its materials and macros in one file
 - Build plate tabs: several projects open at once, so you can set up the next one while another burns
+- The saved projects you had open come back in their tabs the next time BurnWorks starts (Settings > Projects turns this off)
 - Auto-saved copies, one for every build plate
 
 ## Layers and cut settings

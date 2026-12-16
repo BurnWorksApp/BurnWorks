@@ -29,12 +29,10 @@ fn main() -> eframe::Result {
         let mut app = burnworks_app::ui::App::default();
         // "--practice" starts with the pretend laser connected. It can never open a real port.
         if std::env::args().any(|a| a == "--practice") { app.laser = Some(burnworks_app::laser::Laser::pretend()); }
-        // Files given on the command line (or double-clicked) are opened or imported.
-        for a in std::env::args().skip(1).filter(|a| !a.starts_with("--")) {
-            let p = std::path::PathBuf::from(&a);
-            let what = if a.to_ascii_lowercase().ends_with(".bcraft") { burnworks_app::ui::Do::Open } else { burnworks_app::ui::Do::Import };
-            if let Err(e) = app.do_file(what, &p, None, &Default::default()) { app.message = Some(e); }
-        }
+        // The projects from last time, then files given on the command line (or double-clicked).
+        app.reopen_plates();
+        let given: Vec<std::path::PathBuf> = std::env::args().skip(1).filter(|a| !a.starts_with("--")).map(Into::into).collect();
+        app.open_given(&given);
         if let Some(e) = moved.clone() { app.message = Some(e); }
         app.at_start();
         Ok(Box::new(app))

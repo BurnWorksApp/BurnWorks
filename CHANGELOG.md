@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.56.0 (2026-12-15) - beta
+
+Your projects come back
+
+- The saved projects you had open come back when BurnWorks starts, each in its own build plate tab, with the one you were working on in front. Settings > Projects turns this off.
+- A project you double-click opens in a tab of its own and no longer takes the place of another. If it is already open, its tab is shown.
+- If a project was moved or its drive is not connected, BurnWorks says which one and opens the rest.
+
 ## 0.55.0 (2026-12-15) - beta
 
 Auto overscan
