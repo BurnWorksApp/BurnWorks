@@ -15,7 +15,7 @@ impl Param {
     pub fn unit(self) -> &'static str { match self { Param::Speed => if super::units::per_sec() { " mm/s" } else { " mm/min" }, Param::Power => "%", Param::Interval => " mm", Param::Passes => "" } }
     /// Allowed range of a value for this setting.
     pub fn range(self) -> (f64, f64) { match self { Param::Speed => (1.0, 60000.0), Param::Power => (0.0, 100.0), Param::Interval => (0.02, 2.0), Param::Passes => (1.0, 50.0) } }
-    fn text(self, v: f64) -> String { match self { Param::Speed => super::units::speed_num(v), Param::Passes => format!("{v:.0}"), Param::Power => format!("{v:.0}"), Param::Interval => format!("{v:.2}") } }
+    pub fn text(self, v: f64) -> String { match self { Param::Speed => super::units::speed_num(v), Param::Passes => format!("{v:.0}"), Param::Power => format!("{v:.0}"), Param::Interval => format!("{v:.2}") } }
 }
 
 /// The settings one part of the test burns with (the squares, the labels or the border).
@@ -90,6 +90,13 @@ impl MatTest {
         None
     }
 
+    /// The settings of the square in row `i` (from the top) and column `j`.
+    pub fn cell(&self, i: usize, j: usize) -> Cut {
+        let mut cut = self.mat.clone();
+        for (p, v) in [(self.rows.param, self.rows.at(i)), (self.cols.param, self.cols.at(j))] { match p { Param::Speed => cut.speed = v, Param::Power => cut.power = v, Param::Interval => { cut.interval = v; cut.fill = true; } Param::Passes => cut.passes = v.round() as u32 } }
+        cut
+    }
+
     /// Output size (width, height) in mm, including labels and border.
     pub fn size(&self) -> Option<(f64, f64)> { self.build().ok().map(|b| (b.bounds[2] - b.bounds[0], b.bounds[3] - b.bounds[1])) }
 
@@ -106,8 +113,7 @@ impl MatTest {
         let mut summary = vec![];
         // Squares: row 0 at the top.
         for i in 0..r.count { for j in 0..c.count {
-            let mut cut = self.mat.clone();
-            for (p, v) in [(r.param, r.at(i)), (c.param, c.at(j))] { match p { Param::Speed => cut.speed = v, Param::Power => cut.power = v, Param::Interval => { cut.interval = v; cut.fill = true; } Param::Passes => cut.passes = v.round() as u32 } }
+            let cut = self.cell(i, j);
             let x = lab_w + j as f64 * (c.size + gx);
             let y = grid_h - (i as f64 + 1.0) * r.size - i as f64 * gy;
             layers.push(cut.layer(format!("{} {}{} / {} {}{}", r.param.name(), r.param.text(r.at(i)), r.param.unit(), c.param.name(), c.param.text(c.at(j)), c.param.unit())));
@@ -179,7 +185,7 @@ impl App {
         match t.build() { Ok(b) => Some(b), Err(e) => { self.message = Some(format!("The material test cannot be made: {e}\n\nHow to fix it: change the numbers in the Material Test window.")); None } }
     }
     /// Starts making the test job: for the Start window (`start`) or for the Preview window.
-    pub(super) fn mt_make(&mut self, s: &Snap, start: bool) { if let Some(b) = self.mt_built() { self.test_make(b, s, start); } }
+    pub(super) fn mt_make(&mut self, s: &Snap, start: bool) { if let Some(b) = self.mt_built() { if start { self.an.made = Some((b.summary.clone(), self.mt.t.clone().unwrap_or_default())); } self.test_make(b, s, start); } }
     /// Makes a test job (Material or Interval Test) for the Start window or the Preview window.
     pub(super) fn test_make(&mut self, b: Built, s: &Snap, start: bool) {
         let m = if start { match self.machine(s) { Some(m) => m, None => return } } else { self.machine(s).unwrap_or_else(Machine::phecda_10w) };
@@ -237,6 +243,14 @@ impl App {
                 if ui.button("Import").on_hover_text("Add presets from a file").clicked() { self.mt.save_name = Some("import".into()); }
                 ui.label("Title");
                 ui.add(egui::TextEdit::singleline(&mut t.title).desired_width(180.0)).on_hover_text("Burned above the test (with labels on), so you can tell your tests apart");
+            });
+            ui.horizontal(|ui| {
+                let mut m = std::mem::take(&mut self.an.saved.material);
+                ui.label("Material"); self.material_box(ui, "mt-mat", &mut m);
+                self.an.saved.material = m;
+                ui.label("Thickness"); crate::ui::feel::num(ui, egui::DragValue::new(&mut self.an.saved.thickness).range(0.0..=500.0).speed(0.1).max_decimals(2).len_unit()).on_hover_text("How thick the material is. Kept with the results.");
+                if ui.button("Starting points").on_hover_text("See what to start with for this material and thickness").clicked() { self.an.saved.find = self.an.saved.material.trim().to_string(); self.an.saved.find_thick = self.an.saved.thickness; self.show_analyzer(Some(1)); }
+                if ui.button("My results").on_hover_text("Say what each square of a burned test did, and keep the best settings. A finished test opens there by itself.").clicked() { self.show_analyzer(Some(0)); }
             });
             ui.separator();
             ui.columns(3, |cols| {

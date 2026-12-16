@@ -1,0 +1,315 @@
+material	thickness_mm	use	power_pct	speed_mm_min	passes	interval_mm	source	note
+Basswood	2	cut	90	600	1		A	
+Basswood	3	cut	90	450	1		A	
+Basswood	4	cut	90	350	1		A	
+Basswood	5	cut	90	300	1		A	
+Basswood	0	engrave	60	6000	1		A	
+Basswood	0	photo	80	8000	1	0.1	A	
+Basswood	2	cut	100	350	1		B	
+Basswood	4	cut	100	200	1		B	
+Basswood	5	cut	100	150	1		B	
+Basswood	8	cut	100	230	3		B	
+Basswood	2	engrave	40	3000	1		B	
+Basswood	5	cut	80	170	1		C	
+Basswood	5	cut	80	700	5		C	
+Basswood	5	cut	80	1000	8		C	
+Basswood	0	photo	25	3000	1	0.1	C	
+Basswood plywood	3	cut	90	450	1		A	
+Basswood plywood	3	engrave	60	8000	1		A	
+Oak plywood	3	cut	90	250	1		A	
+Oak plywood	5	cut	90	250	1		A	
+Oak plywood	10	cut	90	250	1		A	Hard to believe at this thickness; the maker lists it, test first
+Oak plywood	0	engrave	90	8000	1		A	
+Rosewood plywood	3	cut	90	300	1		A	
+Rosewood plywood	3	engrave	30	4000	1		A	
+Peach wood plywood	3	cut	90	400	1		A	
+Peach wood plywood	3	engrave	25	8000	1		A	
+Peach wood	0	engrave	25	3000	1	0.1	C	
+Walnut	3	cut	90	200	1		A	
+Walnut	5	cut	90	150	2		A	
+Walnut	0	engrave	55	6000	1		A	
+Redwood	3	cut	90	100	1		A	
+Redwood	5	cut	90	100	2		A	
+Redwood	10	cut	90	100	2		A	Hard to believe at this thickness; the maker lists it, test first
+Redwood	0	engrave	70	4000	1		A	
+MDF	3	cut	100	500	2		A	
+MDF	5	cut	100	500	2		A	
+MDF	10	cut	100	500	2		A	Hard to believe at this thickness; the maker lists it, test first
+MDF	0	engrave	30	6000	1		A	
+MDF	0	photo	20	3000	1	0.08	C	
+Bamboo	2	cut	80	400	1		C	
+Bamboo	3	cut	95	200	1		A	
+Bamboo	5	cut	100	230	3		B	
+Bamboo	3	engrave	95	8000	1		A	
+Bamboo	5	engrave	40	3000	1		B	
+Bamboo	0	engrave	30	3000	1	0.1	C	
+Bamboo	3	photo	40	8000	1		A	
+Cedar	10	cut	80	150	2		C	
+Cedar	0	engrave	30	3000	1	0.1	C	
+Pine	5	cut	80	100	1		C	
+Pine	7	cut	80	300	8		C	
+Pine	15	engrave	70	8000	1		A	
+Pine	0	photo	25	3000	1	0.1	C	
+Paulownia	7	cut	80	150	1		C	
+Paulownia	8	cut	80	700	8		C	
+Paulownia	0	photo	50	3000	1	0.1	C	
+Beech	0	engrave	40	3000	1	0.1	C	
+Mahogany	0	engrave	35	3000	1	0.1	C	
+Cork	10	cut	80	1800	10		C	
+Kraft paper	0.2	cut	90	3000	1		A	
+Kraft paper	0.2	cut	100	3500	1		B	
+Kraft paper	0.2	cut	80	3500	1		C	
+Kraft paper	0.2	engrave	45	8000	1		A	
+Kraft paper	0.2	engrave	25	3000	1		B	
+Kraft paper	0	photo	20	3000	1	0.1	C	
+Office paper (A4)	0.1	cut	20	1000	1		A	
+Office paper (A4)	0.1	engrave	10	2000	1		A	
+Office paper (A4)	0	engrave	20	1500	1	0.1	C	
+Coloured paper	0.1	cut	90	2000	1		A	
+Coloured paper	0.1	engrave	30	10000	1		A	
+Card	0.2	cut	90	3000	1		A	
+Card	0.2	engrave	25	8000	1		A	
+Red card	0.2	cut	100	3500	1		B	
+Red card	0.2	engrave	25	3000	1		B	
+Cardboard box	0	engrave	50	3000	1	0.1	C	
+Glitter paper	0.1	cut	90	1000	1		A	
+Glitter paper	0.1	engrave	12	8000	1		A	
+Scratch paper	0.1	cut	90	2000	1		A	
+Scratch paper	0.1	engrave	18	10000	1		A	
+Scratch paper	0.2	cut	90	2000	1		A	
+Scratch paper	0.2	engrave	24	10000	1		A	
+Laser photo paper	0.25	cut	90	2000	1		A	
+Laser photo paper	0.25	engrave	10	4000	1	0.1	A	
+Laser photo paper	0.25	photo	15	10000	1	0.05	A	
+Felt	0.8	cut	95	2000	1		A	
+Felt	0.8	cut	100	3500	1		B	
+Felt	3	cut	50	1000	1		A	
+Felt	0.8	engrave	15	8000	1		A	
+Felt	3	engrave	15	8000	1		A	
+Felt	0.8	engrave	15	3000	1		B	
+Black acrylic	3	cut	90	250	2		A	Frosted or mirror-backed
+Black acrylic	4	cut	80	100	1		C	
+Black acrylic	4.5	cut	100	120	2		B	
+Black acrylic	10	cut	80	100	5		C	
+Black acrylic	3	engrave	30	8000	1		A	Frosted
+Black acrylic	4.5	engrave	50	3000	1		B	
+Acrylic (dark)	0	engrave	25	3000	1	0.1	C	
+Translucent acrylic	0	photo	20	3000	1	0.1	C	
+Red transparent acrylic	3	cut	90	120	3		A	
+Red transparent acrylic	3	engrave	55	5000	1		A	
+Yellow transparent acrylic	3	cut	90	120	2		A	
+Yellow transparent acrylic	3	engrave	40	9000	1		A	
+Green transparent acrylic	3	cut	90	120	2		A	
+Green transparent acrylic	3	engrave	40	9000	1		A	
+Orange frosted acrylic	3	cut	90	100	3		A	
+Orange frosted acrylic	3	engrave	90	8000	1		A	
+Green frosted acrylic	3	cut	90	100	3		A	
+Green frosted acrylic	3	engrave	90	6000	1		A	
+Purple frosted acrylic	3	cut	90	130	3		A	
+Purple frosted acrylic	3	engrave	45	1000	1		A	
+Purple acrylic	3	cut	90	250	4		A	
+Purple acrylic	3	engrave	35	1000	1		A	
+Red mirror acrylic	3	cut	90	250	3		A	
+Red mirror acrylic	3	engrave	40	10000	1		A	
+Orange mirror acrylic	3	cut	90	250	4		A	
+Orange mirror acrylic	3	engrave	80	10000	1		A	
+Green mirror acrylic	3	cut	90	100	3		A	
+Green mirror acrylic	3	engrave	80	8000	1		A	
+Purple mirror acrylic	3	cut	90	250	4		A	
+Purple mirror acrylic	3	engrave	95	4000	1		A	
+Leather	0.65	cut	90	1500	1		A	Brown
+Leather	0.65	cut	100	1500	1		B	Brown
+Leather	2	cut	80	100	1		C	
+Leather	0.65	engrave	30	10000	1		A	Brown
+Leather	0.65	engrave	20	3000	1		B	Brown
+Leather	0	engrave	15	3000	1	0.1	C	
+Denim	0.5	cut	100	1400	1		A	
+Denim	0.5	engrave	35	10000	1		A	
+Denim	0	engrave	20	2000	1	0.1	C	
+Foam (EVA)	5	cut	100	260	1		A	
+Foam board (high density)	0	engrave	30	3000	1	0.1	C	
+Two-colour plastic sheet	1.3	cut	95	600	1		A	Black sheet. ABS: strong fumes, needs good extraction
+Two-colour plastic sheet	1.3	cut	95	200	1		A	White sheet. ABS: strong fumes, needs good extraction
+Two-colour plastic sheet	1.3	engrave	40	10000	1		A	
+Two-colour plastic sheet	0	engrave	20	3000	1	0.1	C	
+Rubber	0	engrave	50	2000	1	0.1	C	
+Stainless steel (brushed)	2	engrave	70	5000	1		A	
+Stainless steel	2	engrave	100	500	1		B	
+Stainless steel (brushed)	0	engrave	80	300	1	0.08	C	
+Stainless steel (mirror)	0	engrave	80	100	1	0.1	C	
+Titanium	1	engrave	35	2000	1		A	
+Anodized aluminium	3	engrave	90	10000	1		A	
+Anodized aluminium	3	engrave	100	200	1		B	
+Anodized aluminium	0	engrave	80	500	1	0.1	C	
+Anodized aluminium	3	photo	20	10000	1		A	
+Aluminium business card (black)	0.2	engrave	45	10000	1		A	
+Aluminium business card (colours)	0.2	engrave	90	10000	1		A	
+Circuit board	1.6	engrave	40	6000	1		A	
+Circuit board	0	engrave	70	2000	1	0.1	C	
+Stone coaster	9	engrave	35	5000	1		A	
+Rock	0	engrave	80	1000	1	0.1	C	
+Pebble	0	photo	60	1000	1	0.1	C	
+Ceramic tile (painted black)	6	engrave	95	3800	1		B	Paint it black first
+Ceramic	0	engrave	70	400	1	0.1	C	Blacken it first
+Ceramic tile	0	engrave	80	300	1	0.1	C	
+Glass	0	engrave	70	1000	1	0.1	C	Blacken it first
+Mirror (back)	0	engrave	20	3000	1	0.1	C	Blacken it first
+Resin	0	engrave	40	2000	1	0.1	C	
+Bone	0	engrave	50	1000	1	0.1	C	
+Nylon cloth	0	engrave	8	2000	1		E	
+Release paper (silicone paper)	0	engrave	25	15000	1		E	
+Kraft paper	0	engrave	40	12000	1		E	
+Anodized aluminium	0	engrave	40	6000	1		E	
+Soft magnetic sheet	0	engrave	50	15000	1		E	
+Orange translucent acrylic	0	engrave	55	5400	1		E	
+Office paper (A4)	0	engrave	60	9000	1		E	
+Cork	0	engrave	70	15000	1		E	
+MDF	0	engrave	80	12000	1		E	
+Coated metal	0	engrave	80	12000	1		E	
+Epoxy board	0	engrave	80	1800	1		E	
+Bamboo	0	engrave	80	9000	1		E	Slice
+Balsa	0	engrave	85	12000	1		E	
+Ash (Manchurian)	0	engrave	90	3000	1		E	
+Basswood	0	engrave	95	12000	1		E	
+Stainless steel	0	engrave	100	2000	1		E	
+Poplar	3	engrave	80	6000	1		E	
+Bamboo	5	engrave	65	6000	1		E	Board
+Kraft paper	0.18	cut	50	1800	1		E	
+Office paper (A4)	0.1	cut	50	1200	1		E	
+Basswood	3	cut	55	180	1		E	
+Poplar	3	cut	80	300	1		E	
+Balsa	3	cut	80	600	1		E	
+MDF	3	cut	60	180	3		E	
+Foam board	4.5	cut	75	600	1		E	
+Basswood	4	cut	80	180	1		E	
+Foam board (PS, KT board)	5.4	cut	100	180	1		E	Polystyrene: melts and smokes, watch it closely
+Foam (EVA)	5	cut	50	480	1		E	
+Basswood	5	cut	80	120	1		E	
+Bamboo	5	cut	100	300	5		E	
+Basswood	6	cut	80	120	2		E	
+MDF	0	photo	100	20000	1	0.07	O	
+Plywood	0	photo	100	15000	1	0.1	O	
+Pine	0	photo	100	20000	1	0.07	O	
+Paulownia	0	photo	70	20000	1	0.1	O	
+Cardboard box	0	photo	70	20000	1	0.1	O	
+Coloured paper	0	photo	15	3000	1	0.05	O	
+MDF	3	cut	100	250	2		O	
+MDF	5	cut	100	250	3		O	
+Plywood	1.6	cut	100	500	1		O	
+Plywood	2.8	cut	100	300	1		O	
+Plywood	5	cut	100	300	1		O	
+Plywood	8	cut	100	100	1		O	
+Plywood	10	cut	100	100	8		O	
+Pine	3	cut	100	300	1		O	
+Pine	5	cut	100	250	1		O	
+Pine	8	cut	100	100	1		O	
+Pine	10	cut	100	100	2		O	
+Pine	12	cut	100	100	3		O	
+Pine	15	cut	100	100	5		O	
+Pine	19	cut	100	100	8		O	
+Kraft paper	0	photo	60	20000	1	0.05	O	250 g
+Leather	0	photo	60	20000	1	0.1	O	
+Black acrylic	0	photo	100	20000	1	0.1	O	
+Pebble	0	photo	25	1000	1	0.05	O	
+Ceramic	0	photo	25	3000	1	0.1	O	
+Coated metal	0	photo	25	3000	1	0.1	O	
+Plated metal	0	photo	100	200	1	0.05	O	
+Stainless steel	0	photo	100	2000	1	0.05	O	
+Glass	0	photo	100	5000	1	0.07	O	Blacken it first
+Knitted cloth	0	photo	100	20000	1	0.1	O	
+Cotton	0	photo	100	20000	1	0.1	O	
+ABS plastic	0	photo	50	10000	1	0.1	O	Strong fumes, needs good extraction
+Bamboo	0	photo	100	15000	1	0.1	O	
+Silicone	0	photo	100	2000	1	0.1	O	
+Rubber	0	photo	100	10000	1	0.1	O	
+Ceramic tile	0	photo	100	8000	1	0.1	O	
+Paulownia	3	cut	100	800	1		O	
+Paulownia	5	cut	100	300	1		O	
+Paulownia	8	cut	100	200	1		O	
+Paulownia	10	cut	100	200	4		O	
+Paulownia	12	cut	100	200	5		O	
+Paulownia	15	cut	100	200	6		O	
+Grey board	3	cut	100	300	1		O	
+Grey board	6	cut	100	200	5		O	
+White board (card)	2	cut	100	200	1		O	
+White board (card)	3	cut	100	300	3		O	
+Black acrylic	5	cut	100	100	3		O	
+Black acrylic	8	cut	100	70	6		O	
+Leather	2	cut	100	300	1		O	
+Office paper (A4)	0	cut	100	4500	1		O	
+Knitted cloth	0	cut	100	1000	1		O	
+Cotton	0.3	cut	100	1000	1		O	
+PE plastic	0.3	cut	100	1000	1		O	
+Bamboo	8	cut	100	200	10		O	
+Silicone	3	cut	100	200	8		O	
+Corrugated cardboard	3	cut	100	700	1		O	
+Corrugated cardboard	6	cut	100	250	1		O	
+Plywood	3	engrave	40	4000	1		T	Maker gives 30-50%, 3000-5000
+Plywood	3	cut	95	600	3		T	Maker gives 90-100%, 2-3 passes
+Acrylic (dark)	3	engrave	50	3000	1		T	Maker gives 40-60%
+Acrylic (dark)	3	cut	100	400	4		T	Maker gives 3-4 passes
+Leather	2.5	engrave	22	5000	1		T	Maker gives 15-30%, 4000-6000, 2-3 mm
+Leather	2.5	cut	90	600	2		T	Maker gives 80-100%, 2-3 mm
+Cardboard	0	engrave	8	7500	1		T	Maker gives 5-10%, 6000-9000
+Cardboard	0	cut	20	4000	1		T	Maker gives 15-25%, thin card
+Anodized aluminium	0	engrave	12	4500	1		T	Maker gives 10-15%, 4000-5000
+Slate	0	engrave	40	3000	1	0.1	G	Site gives 30-50%, 2000-4000
+Maple	0	engrave	68	2500	1	0.1	G	Site gives 60-75%
+Cherry	0	engrave	62	2750	1	0.1	G	Site gives 55-70%, 2500-3000
+Birch plywood	0	engrave	60	2750	1	0.1	G	Site gives 50-70%, 2500-3000
+Birch plywood	3	cut	100	300	3		G	Site gives 250-350, 2-3 passes
+Powder-coated metal	0	engrave	70	2500	1	0.1	G	Site gives 60-80%, 2000-3000
+Basswood plywood	3	cut	100	180	2		X	D1 Pro
+Basswood plywood	6	cut	100	120	4		X	D1 Pro
+Walnut plywood	3	engrave	80	6000	1		X	D1 Pro
+Walnut plywood	3	line	50	1800	1		X	D1 Pro
+Walnut plywood	3	cut	100	180	1		X	D1 Pro
+Ash plywood (Manchurian)	3	cut	100	180	3		X	D1 Pro
+Cherry plywood	3	cut	100	240	2		X	D1 Pro
+Pine plywood	3	cut	100	240	2		X	D1 Pro
+Mahogany plywood	3	cut	100	240	3		X	D1 Pro
+Birch plywood	3	engrave	80	6000	1		X	D1 Pro
+Birch plywood	3	line	50	1800	1		X	D1 Pro
+Birch plywood	3	cut	100	180	1		X	D1 Pro
+White oak plywood	3	cut	100	180	2		X	D1 Pro
+Coated metal (business card)	0.2	engrave	80	3000	1		X	D1 Pro
+Coated metal (business card)	0.2	line	100	4200	1		X	D1 Pro
+Stainless steel	1	engrave	70	3600	1		X	D1 Pro, necklace
+Stainless steel	1	line	100	600	1		X	D1 Pro, necklace
+Stainless steel	1.8	engrave	100	1200	1		X	D1 Pro, tag
+Stainless steel	1.8	line	100	2400	1		X	D1 Pro, tag
+Acrylic (dark red)	3	cut	100	180	4		X	D1 Pro
+Acrylic (dark red)	3	engrave	80	3000	1		X	D1 Pro
+Acrylic (dark red)	3	line	40	2400	1		X	D1 Pro
+Acrylic (red, see-through)	3	cut	100	180	4		X	D1 Pro
+Acrylic (red, see-through)	3	engrave	60	3000	1		X	D1 Pro
+Acrylic (red, see-through)	3	line	40	3000	1		X	D1 Pro
+Basswood plywood	3	engrave	70	10500	1		X	M1
+Black walnut	3	cut	100	240	1		X	M1
+Black walnut	3	engrave	70	10500	1		X	M1
+Pine plywood	3	line	70	4200	1		X	M1
+Coated metal (business card)	0.2	line	90	1200	1		X	M1
+Coated metal (business card)	0.2	engrave	90	15000	1		X	M1
+Stainless steel	1	line	100	300	1		X	M1, necklace
+Stainless steel	1	engrave	100	1500	1		X	M1, necklace
+Stainless steel	1.7	line	100	1200	1		X	M1, tag
+Stainless steel	1.7	engrave	70	1800	1		X	M1, tag
+Acrylic (brown)	3	cut	100	240	3		X	M1
+Acrylic (brown)	3	line	50	2400	1		X	M1
+Acrylic (brown)	3	engrave	35	7800	1		X	M1
+Acrylic (dark red)	3	cut	100	240	3		X	M1
+Acrylic (dark red)	3	line	50	2400	1		X	M1
+Acrylic (dark red)	3	engrave	30	6000	1		X	M1
+Acrylic (orange)	3	cut	100	180	3		X	M1
+Acrylic (orange)	3	line	50	2400	1		X	M1
+Acrylic (orange)	3	engrave	50	7800	1		X	M1
+Acrylic (green)	3	cut	100	180	3		X	M1
+Acrylic (green)	3	line	50	2400	1		X	M1
+Acrylic (green)	3	engrave	40	4500	1		X	M1
+Acrylic (yellow)	3	cut	100	240	3		X	M1
+Acrylic (yellow)	3	line	50	2400	1		X	M1
+Acrylic (yellow)	3	engrave	50	7800	1		X	M1
+Marking paper (black)	0.2	cut	40	900	1		X	M1
+Marking paper (black)	0.2	line	20	9600	1		X	M1
+Marking paper (black)	0.2	engrave	20	12000	1		X	M1
+Rubber stamp	2.3	line	70	3000	1		X	M1

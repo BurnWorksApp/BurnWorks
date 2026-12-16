@@ -94,6 +94,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Set Home Here**: when the head is already in the home corner but shows somewhere else on screen, one button makes that spot 0, 0 without moving anything (it asks first, and can be undone)
 - Optimisation: inner shapes first, shorter travel
 - Material test, interval test and focus test grids, and a Material Library of settings that worked
+- Material Analyzer: a finished material test opens as a grid. Say what each square did (cut out or not, edge, burn depth, kerf) and BurnWorks finds the best settings, saves them as your own and works out other thicknesses
+- Over 300 starting settings for about 100 materials on a 10 W diode laser, from the makers' own tables, each with its source: cutting, engraving, lines and photos
 - Time estimates worked out from your laser's own top speed, acceleration and corner settings, and corrected by how long your finished jobs really took
 - Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups
 - Camera overlay and Print and Cut with two printed marks

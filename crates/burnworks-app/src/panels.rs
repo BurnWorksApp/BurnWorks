@@ -356,6 +356,7 @@ impl App {
             ui.horizontal(|ui| { ui.weak(format!("Layer {cur:02} is linked to {}", k.replace('|', " / "))); if ui.small_button("Unlink").on_hover_text("Keep the settings, but stop following the library entry").clicked() { self.ed.doc.lib_links.retain(|(l, _)| *l != cur); } });
         }
         ui.horizontal(|ui| {
+            if ui.button("Find settings...").on_hover_text("Starting settings for over 100 materials, and your own test results").clicked() { if !self.lib_form.0.trim().is_empty() { self.an.saved.find = self.lib_form.0.trim().into(); self.an.saved.find_thick = self.lib_form.1; } self.show_analyzer(Some(1)); }
             if ui.button("Save library as...").clicked() { self.browse(Do::LibSave, None); }
             if ui.button("Load library...").clicked() { self.browse(Do::LibOpen, None); }
         });

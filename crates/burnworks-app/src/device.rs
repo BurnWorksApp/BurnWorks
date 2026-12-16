@@ -270,11 +270,12 @@ impl App {
         let done = s.burns_done > self.burns_seen && !s.stopped && s.connected;
         self.burns_seen = s.burns_done;
         // A stopped job never plays its tune, now or after a later job.
-        if s.stopped || !s.connected { self.tune_armed = false; self.tune_wait = None; }
+        if s.stopped || !s.connected { self.tune_armed = false; self.tune_wait = None; self.an.burning = None; }
         if done {
             let job = self.plates.job.take().unwrap_or_else(|| self.job_here());
             self.tick_plate(&job);
             if self.prefs.job_log { self.log_job(&job); }
+            self.analyzer_finished();
             let to = match self.finish { 1 => Some((0.0, 0.0)), 2 => Some(self.origin), 3 => Some(self.finish_at), _ => None };
             let moved = to.filter(|&p| self.head_to(p, s));
             // The tune waits for the move to the finish position: GRBL refuses G-code while it jogs (error 9).

@@ -14,6 +14,17 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.60.0 (2026-12-16) - beta
+
+Material Analyzer: find the right speed and power
+
+- Laser Tools > Material Analyzer: when a Material Test or Interval Test finishes, it opens as a grid of squares. Say what each one did: cut out or not, how the edge or the engraving looks, how deep it burned, how wide the kerf is.
+- BurnWorks says whether it was a cut or an engrave test, finds the best square, and saves it as your recommended settings in the Material Library.
+- Same material, other thickness? Find settings works out what to try from your own results.
+- Over 300 starting settings for about 100 materials on a 10 W diode laser, for cutting, engraving, lines and writing, and photos. They come from the makers' own tables, and each one shows its source.
+- Test around it: one click sets up a Material Test around any setting.
+- The Material Test window now asks for the material and thickness, and the results of a test can be copied into a spreadsheet.
+
 ## 0.59.0 (2026-12-16) - beta
 
 Put joining pins where you want them

@@ -116,7 +116,7 @@ impl App {
         self.it.t = Some(t);
         if preview { if let Some(b) = self.it_built() { self.test_make(b, s, false); } }
         if frame { if let Some(b) = self.it_built() { self.frame_box(b.bounds, s, true); } }
-        if start { if let Some(b) = self.it_built() { self.test_make(b, s, true); } }
+        if start { if let Some(b) = self.it_built() { self.an.made = self.it.t.as_ref().map(|t| (b.summary.clone(), super::analyzer_ui::from_interval(t))); self.test_make(b, s, true); } }
         if save { self.browse(Do::ItGcode, None); }
         if !open { self.it.open = false; }
     }

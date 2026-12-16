@@ -34,7 +34,7 @@ pub enum Act {
     JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand,
     PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,
     // Laser Tools
-    PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest,
+    PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, MaterialAnalyzer,
     CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
     // Web Tools
     Cuttle, MyLaserTools, UserTools,
@@ -102,7 +102,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         SameWidth => ("Make Same Width", "", 0), SameHeight => ("Make Same Height", "", 0), MoveSelection => ("Move Selection...", "", 0),
         PcWizard => ("Start Wizard", "Alt+0", 0), PcFirst => ("Set First Target Position", "Alt+1", 0), PcSecond => ("Set Second Target Position", "Alt+2", 0), PcAlign => ("Align Output to Targets", "Alt+3", 0),
         PcAlignNoScale => ("Align Output to Targets (no scaling)", "Alt+4", 0), PcReset => ("Reset Print and Cut", "", 0), ManageCameras => ("Manage Cameras", "", 0),
-        RotarySetup => ("Rotary Setup", "Ctrl+Shift+R", 0), FocusTest => ("Focus Test...", "", 0), IntervalTest => ("Interval Test...", "", 0), MaterialTest => ("Material Test...", "", 0),
+        RotarySetup => ("Rotary Setup", "Ctrl+Shift+R", 0), FocusTest => ("Focus Test...", "", 0), IntervalTest => ("Interval Test...", "", 0), MaterialTest => ("Material Test...", "", 0), MaterialAnalyzer => ("Material Analyzer...", "", 0),
         CenterFinder => ("Center Finder", "", 0), TaperWarp => ("Taper Warp...", "", 0), ManageDevices => ("Manage Devices", "Alt+Shift+D", 0), DeviceSettings => ("Device Settings", "", 0), MachineSettings => ("Machine Settings", "", 0),
         Cuttle => ("Cuttle", "", 0), MyLaserTools => ("My Laser Tools", "", 0), UserTools => ("Manage User Tools...", "", 0),
         ResetLayout => ("Reset to Default Layout", "", 0), Preview => ("Preview", "Alt+P", 0), ZoomPage => ("Zoom to Page", "Ctrl+0", 0), ZoomIn => ("Zoom In", "Ctrl+=", 0),
@@ -425,6 +425,7 @@ impl App {
             OptimizeSettings | ShowNotes | FocusTest | TaperWarp => self.tool_win = Some(a),
             IntervalTest => self.it.open = true,
             MaterialTest => self.mt.open = true,
+            MaterialAnalyzer => self.show_analyzer(None),
             Barcode | UndoHistory | ResizeSlots | ConvertToBitmap | PathToText | Nesting => self.tool_win = Some(a),
             TangentCircle => match self.ed.three_circles() {
                 Some(c) => { self.tangents = shapeops::tangent_circles(c); self.pick(Tool::Tangent, None); if self.tangents.is_empty() { self.message = Some("Those three circles have no circle that touches all three.".into()); self.tool = Tool::Select; } }
@@ -547,7 +548,7 @@ pub const ALL_ACTS: &[Act] = {
       DistHSpaced, DistHCentered, DistVSpaced, DistVCentered, MoveHTogether, MoveVTogether, Nesting, SvgNest, DockLeft, DockRight, DockUp, DockDown,
       MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom, LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight,
       JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand, PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,
-      PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
+      PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, MaterialAnalyzer, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
       Cuttle, MyLaserTools, UserTools, ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
       About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
       Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, SetHomeHere, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue]

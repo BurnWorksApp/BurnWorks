@@ -204,6 +204,7 @@ pub const SYNONYMS: &[&[&str]] = &[
     &["copy", "duplicate", "clone", "paste"],
     &["undo", "go back", "revert", "redo"],
     &["joining pin", "dowel", "slot", "bow tie", "butterfly", "key", "alignment pin", "puzzle", "dovetail", "split", "too big"],
+    &["material analyzer", "material test", "test results", "recommended settings", "find settings", "speed and power", "kerf", "burn depth", "reference", "chart", "plywood", "basswood", "mdf", "acrylic", "leather", "bamboo"],
     &["array", "repeat", "grid array", "pattern", "step and repeat"],
     &["text", "font", "letters", "words", "lettering"],
     &["bed", "work area", "workspace", "table", "machine size", "bed size"],

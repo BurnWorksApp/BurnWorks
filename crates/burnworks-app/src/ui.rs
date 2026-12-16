@@ -67,6 +67,10 @@ mod readybar;
 pub mod help;
 #[path = "mattest.rs"]
 pub mod mattest;
+#[path = "analyzer.rs"]
+pub mod analyzer;
+#[path = "analyzer_ui.rs"]
+pub mod analyzer_ui;
 #[path = "power.rs"]
 pub mod power;
 #[path = "units.rs"]
@@ -404,6 +408,8 @@ pub struct App {
     pub mt: mattest::State,
     pub mt_user: Vec<(String, mattest::MatTest)>,
     pub it: interval::State,
+    /// Laser Tools > Material Analyzer.
+    pub an: analyzer_ui::State,
     /// Continue after STOP, with Align.
     pub al: resume_ui::Align,
     pub ready_info: Option<Vec<String>>,
@@ -489,7 +495,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
         a.restore_open_state();
@@ -643,6 +649,7 @@ impl App {
         self.recover_window(&ctx);
         self.mat_test_window(&ctx, &snap);
         self.interval_window(&ctx, &snap);
+        self.analyzer_window(&ctx);
         self.align_window(&ctx, &snap);
         self.help_window(&ctx, &snap);
         self.run_gcode_window(&ctx, &snap);
@@ -910,7 +917,7 @@ impl App {
                 ui.menu_button("Print and Cut", |ui| { self.items(ui, &[PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale], s); ui.separator(); self.items(ui, &[PcReset], s); });
                 ui.separator(); self.items(ui, &[ManageCameras], s);
                 ui.separator(); self.items(ui, &[RotarySetup], s);
-                ui.separator(); self.items(ui, &[FocusTest, IntervalTest, MaterialTest, MakerComb, CenterFinder, TaperWarp], s);
+                ui.separator(); self.items(ui, &[FocusTest, IntervalTest, MaterialTest, MaterialAnalyzer, MakerComb, CenterFinder, TaperWarp], s);
                 ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s); self.items(ui, &[JobQueue, SetHomeHere], s);
                 if ui.button("Watch from Phone...").on_hover_text("Follow a job from a phone on your home network, with a STOP button. The phone cannot start or move the laser.").clicked() { self.web.win = true; }
                 ui.separator();
@@ -1891,6 +1898,7 @@ impl App {
             let burn: Vec<Pt> = crate::jobsim::moves(&j.gcode(), 1000.0).into_iter().filter(|m| m.burn).flat_map(|m| [m.a, m.b]).collect();
             if !burn.is_empty() { self.last_frame = Some(burn.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])); }
             self.note_job();
+            self.analyzer_started();
             self.queue_went(s);
             self.web_job_starting(&j, s);
             if let Some(l) = &self.laser { l.cmd(Cmd::StartWith(j, self.gc_start.clone(), self.gc_end.clone())); }
@@ -2716,7 +2724,7 @@ impl App {
             Do::ListAdd => { if !self.file_list.contains(&p.to_path_buf()) { self.file_list.push(p.into()); panels::save_json("filelist.json", &self.file_list); } Ok(()) }
             Do::BundleSave => {
                 let project: serde_json::Value = serde_json::from_slice(&files::save_project(&self.ed.doc)?).map_err(|e| e.to_string())?;
-                let b = serde_json::json!({ "format": "BurnWorks bundle", "version": 1, "project": project, "materials": self.library, "macros": self.macros });
+                let b = serde_json::json!({ "format": "BurnWorks bundle", "version": 1, "project": project, "materials": self.library, "material_tests": self.an.saved.tests, "macros": self.macros });
                 files::write(p, &serde_json::to_vec_pretty(&b).map_err(|e| e.to_string())?)
             }
             Do::BundleOpen => {
@@ -2729,10 +2737,11 @@ impl App {
                 if self.ed.changed { return Err("Save or discard your design first (File > New), then import the bundle.".into()); }
                 self.ed = Editor::default(); self.ed.doc = doc; self.ed.forget_history(); self.file = None;
                 let (nl, nm) = (lib.len(), mac.len());
+                let nt = self.an.merge(analyzer_ui::read_tests(&v["material_tests"]));
                 for e in lib { if !self.library.contains(&e) { self.library.push(e); } }
                 for m in mac { if !self.macros.contains(&m) { self.macros.push(m); } }
                 panels::save_json("materials.json", &self.library); panels::save_json("macros.json", &self.macros);
-                self.message = Some(format!("Opened the bundle's design and added {nl} material(s) and {nm} macro(s) you did not have."));
+                self.message = Some(format!("Opened the bundle's design and added {nl} material(s), {nt} material test(s) and {nm} macro(s) you did not have."));
                 Ok(())
             }
             Do::PrefsSave => files::write(p, &self.prefs_bundle()),

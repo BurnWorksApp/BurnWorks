@@ -43,7 +43,7 @@ impl App {
     pub(super) fn prefs_bundle(&self) -> Vec<u8> {
         // The AI agents switch and secret key stay on this PC: a shared file must not carry the key.
         let settings = panels::Prefs { mcp_on: false, mcp_key: String::new(), ai: crate::ai_chat::AiPrefs { key: String::new(), ..self.prefs.ai.clone() }, ..self.prefs.clone() };
-        serde_json::to_vec_pretty(&serde_json::json!({ "format": "BurnWorks preferences", "settings": settings, "devices": self.devices, "positions": self.positions, "macros": self.macros, "materials": self.library })).unwrap_or_default()
+        serde_json::to_vec_pretty(&serde_json::json!({ "format": "BurnWorks preferences", "settings": settings, "devices": self.devices, "positions": self.positions, "macros": self.macros, "materials": self.library, "material_tests": self.an.saved.tests })).unwrap_or_default()
     }
     pub(super) fn load_prefs_bundle(&mut self, data: &[u8]) -> Result<(), String> {
         let v: serde_json::Value = serde_json::from_slice(data).map_err(|e| format!("That is not a preferences file ({e})."))?;
@@ -60,6 +60,8 @@ impl App {
         self.positions = serde_json::from_value(v["positions"].clone()).unwrap_or_default();
         self.macros = serde_json::from_value(v["macros"].clone()).unwrap_or_default();
         self.library = lib;
+        // A file from before the Material Analyzer has no tests: yours stay.
+        if v["material_tests"].is_array() { self.an.replace(analyzer_ui::read_tests(&v["material_tests"])); }
         for (n, val) in [("settings.json", serde_json::to_value(&self.prefs)), ("devices.json", serde_json::to_value(&self.devices)), ("positions.json", serde_json::to_value(&self.positions)), ("macros.json", serde_json::to_value(&self.macros)), ("materials.json", serde_json::to_value(&self.library))] { if let Ok(v) = val { panels::save_json(n, &v); } }
         Ok(())
     }

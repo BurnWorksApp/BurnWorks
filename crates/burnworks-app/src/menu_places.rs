@@ -211,6 +211,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (FocusTest, "Laser Tools"),
     (IntervalTest, "Laser Tools"),
     (MaterialTest, "Laser Tools"),
+    (MaterialAnalyzer, "Laser Tools"),
     (CenterFinder, "Laser Tools"),
     (TaperWarp, "Laser Tools"),
     (ManageDevices, "Laser Tools"),
