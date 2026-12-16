@@ -105,7 +105,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Outline objects from a photo**: photograph your tools and get true-size outlines with clearance; the outlines update as you move the sliders
 - Size from printed marks, a coin, four corners, two points, or the insert you already cut
 - Finger notches
-- Split onto Plates: a design or photo bigger than the bed (or your sheets) is cut into pieces that each fit, with dovetail or straight joints, alignment pin holes, matching joining strips, ticks and plate numbers
+- Split onto Plates: a design or photo bigger than the bed (or your sheets) is cut into pieces that each fit, with puzzle, dovetail or straight joints. Flat pins cut from scrap (bow-tie or straight) drop into slots across the cut to line the pieces up side by side; or use dowel holes with joining strips, ticks and plate numbers
 - An Art Library for your saved shapes
 
 ## AI agents (optional)

@@ -184,7 +184,7 @@ impl App {
         let Some((id, page, name)) = &job.from else { return };
         let ed = if *id == self.plates.id { Some(&mut self.ed) } else { self.plates.others.iter_mut().find(|p| p.id == *id).map(|p| &mut p.ed) };
         let Some(ed) = ed else { return };
-        if !(name.starts_with("Plate ") || name.starts_with(split_plates::STRIPS)) || name.ends_with(" ✓ cut") { return; }
+        if !(name.starts_with("Plate ") || name.starts_with(split_plates::STRIPS) || name.starts_with(split_plates::KEYS)) || name.ends_with(" ✓ cut") { return; }
         let k = if ed.doc.pages.get(*page).is_some_and(|p| p.name == *name) { Some(*page) } else { ed.doc.pages.iter().position(|p| p.name == *name) };
         if let Some(k) = k { ed.doc.pages[k].name.push_str(" ✓ cut"); ed.changed = true; }
     }

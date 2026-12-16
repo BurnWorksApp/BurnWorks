@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.58.0 (2026-12-16) - beta
+
+Puzzle joints and flat pins
+
+- Split onto Plates has a Puzzle joint: rounded tabs all along the cut, like a jigsaw. The pieces lock together and there is much more edge to glue.
+- Flat pins: slots are cut across each joint, half in each piece. Lay the pieces side by side, drop in pins cut from scrap, and glue. Choose Bow-tie pins, which also stop the pieces pulling apart, or Straight pins. The pins get their own page, and you choose their length and width.
+- The window shows every tab and slot on the design before you split, and says how to set Kerf Offset for a tight fit.
+- The holes and joining strips from 0.57.0 are still there, under Pins > Holes.
+
 ## 0.57.0 (2026-12-16) - beta
 
 Big designs and photos, split onto plates

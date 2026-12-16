@@ -7,7 +7,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Joint { Straight, Dovetail }
+pub enum Joint { Straight, Dovetail, Puzzle }
+/// What lines the pieces up, besides the joint: pins cut from scrap that lie flat in slots across the cut (bow-tie
+/// shaped ones also stop the pieces from pulling apart), or holes right through with a strip behind.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align { None, BowTie, Pin, Holes }
 
 pub const FILE: &str = "split-plates.json";
 
@@ -15,7 +19,7 @@ pub const FILE: &str = "split-plates.json";
 #[serde(default)]
 pub struct PlateSettings {
     pub joint: Joint,
-    /// Dovetail width at its widest, mm.
+    /// Dovetail or puzzle tab width at its widest, mm.
     pub tail: f64,
     /// Space kept clear at the bed edges, mm.
     pub margin: f64,
@@ -23,8 +27,10 @@ pub struct PlateSettings {
     pub numbers: bool,
     /// Burn short alignment ticks across each cut, half on each piece, so the pieces line up when joined.
     pub ticks: bool,
-    /// Cut a pair of holes across each cut, one on each piece, for alignment pins of this diameter (mm).
-    pub pins: bool,
+    pub align: Align,
+    /// The flat pins: their length across the cut and their width, mm.
+    pub key: (f64, f64),
+    /// Holes: a pair across each cut, one on each piece, of this diameter (mm).
     pub pin: f64,
     /// From the cut to the middle of each pin hole, mm.
     pub pin_in: f64,
@@ -40,19 +46,26 @@ pub struct PlateSettings {
     #[serde(skip)]
     pub cut: usize,
 }
-impl Default for PlateSettings { fn default() -> Self { PlateSettings { joint: Joint::Dovetail, tail: 14.0, margin: 5.0, numbers: false, ticks: false, pins: false, pin: 3.0, pin_in: 12.0, strips: true, own_sheet: false, sheet: (300.0, 300.0), edge: false, cut: 0 } } }
+impl Default for PlateSettings { fn default() -> Self { PlateSettings { joint: Joint::Dovetail, tail: 14.0, margin: 5.0, numbers: false, ticks: false, align: Align::None, key: (30.0, 12.0), pin: 3.0, pin_in: 12.0, strips: true, own_sheet: false, sheet: (300.0, 300.0), edge: false, cut: 0 } } }
 impl PlateSettings {
     fn valid(&self) -> bool {
         let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && v >= lo && v <= hi;
-        ok(self.tail, 4.0, 60.0) && ok(self.margin, 0.0, 50.0) && ok(self.pin, 0.5, 20.0) && ok(self.pin_in, 2.0, 60.0) && ok(self.sheet.0, 30.0, 5000.0) && ok(self.sheet.1, 30.0, 5000.0)
+        ok(self.tail, 4.0, 60.0) && ok(self.margin, 0.0, 50.0) && ok(self.key.0, 8.0, 120.0) && ok(self.key.1, 3.0, 60.0) && ok(self.pin, 0.5, 20.0) && ok(self.pin_in, 2.0, 60.0) && ok(self.sheet.0, 30.0, 5000.0) && ok(self.sheet.1, 30.0, 5000.0)
     }
     /// As you last left them.
     pub fn load() -> PlateSettings { Some(panels::load_json::<PlateSettings>(FILE)).filter(|s| s.valid()).unwrap_or_default() }
     /// What each piece has to fit: the bed, or your sheets when they are smaller.
     pub fn room(&self, bed: (f64, f64)) -> (f64, f64) { if self.own_sheet { (bed.0.min(self.sheet.0), bed.1.min(self.sheet.1)) } else { bed } }
-    /// How far dovetails reach over the cut line.
-    fn depth(&self) -> f64 { if self.joint == Joint::Dovetail { self.tail * 0.6 } else { 0.0 } }
+    /// How far tabs reach over the cut line: on its - side, and on its + side.
+    fn depth(&self) -> (f64, f64) { match self.joint { Joint::Straight => (0.0, 0.0), Joint::Dovetail => (0.0, self.tail * 0.6), Joint::Puzzle => (self.tail, self.tail) } }
+    fn keys(&self) -> bool { matches!(self.align, Align::BowTie | Align::Pin) }
     fn strip(&self) -> (f64, f64) { (2.0 * self.pin_in + self.pin + 16.0, (self.pin + 16.0).max(20.0)) }
+    /// A flat pin's outline about its middle. `up_down`: for an up-down cut, so it lies left to right.
+    fn key_shape(&self, c: Pt, up_down: bool) -> Vec<Pt> {
+        let (l, w) = (self.key.0 / 2.0, self.key.1 / 2.0);
+        let v = if self.align == Align::BowTie { vec![(-l, -w), (0.0, -w * 0.5), (l, -w), (l, w), (0.0, w * 0.5), (-l, w)] } else { vec![(-l, -w), (l, -w), (l, w), (-l, w)] };
+        v.into_iter().map(|p| if up_down { (c.0 + p.0, c.1 + p.1) } else { (c.0 - p.1, c.1 + p.0) }).collect()
+    }
 }
 
 /// One plate: its pieces, and where they were in the whole design (to put them back together on screen).
@@ -71,7 +84,7 @@ fn is_picture(o: &Obj) -> bool { matches!(o.kind, Kind::Image { .. }) }
 /// How many pieces across and up are needed, and where the cuts go.
 pub fn cut_lines(b: [f64; 4], bed: (f64, f64), s: &PlateSettings) -> Result<(Vec<f64>, Vec<f64>), String> {
     let bed = s.room(bed);
-    let room = |n: f64| n - 2.0 * s.margin - if s.joint == Joint::Dovetail { s.tail * 0.7 } else { 0.0 };
+    let room = |n: f64| n - 2.0 * s.margin - match s.joint { Joint::Straight => 0.0, Joint::Dovetail => s.tail * 0.7, Joint::Puzzle => s.tail * 2.05 };
     let (rx, ry) = (room(bed.0), room(bed.1));
     if rx < 20.0 || ry < 20.0 { return Err("The bed (or sheet) is too small for that margin and joint size.\n\nHow to fix it: use a smaller margin or joint size.".into()); }
     let (w, h) = (b[2] - b[0], b[3] - b[1]);
@@ -117,14 +130,17 @@ fn seg_dist(p: Pt, a: Pt, b: Pt) -> f64 {
 }
 
 /// The cut along one line, from `a` to `b` (running along y for an up-down cut at x = c, or along x for an
-/// across cut at y = c), with dovetails where there is solid material for them. Tails stick out on the + side.
+/// across cut at y = c), with dovetails or puzzle tabs where there is solid material for them. Dovetails stick out
+/// on the + side; puzzle tabs take turns, all along the cut, so there is as much edge to glue as possible.
 fn cut_path(c: f64, up_down: bool, a: f64, b: f64, solid: &Solid, s: &PlateSettings) -> Vec<Pt> {
     let at = |along: f64, off: f64| if up_down { (c + off, along) } else { (along, c + off) };
     let mut out = vec![at(a, 0.0)];
-    if s.joint == Joint::Dovetail {
-        let (head, neck, depth) = (s.tail, s.tail * 0.6, s.depth());
-        // Solid stretches along the line, keeping clear of the ends.
-        let ok = |t: f64| (0..=4).all(|k| solid.has(at(t, depth * k as f64 / 4.0)) && solid.has(at(t, -depth * k as f64 / 4.0 * 0.5)));
+    if s.joint != Joint::Straight {
+        let puzzle = s.joint == Joint::Puzzle;
+        let (head, neck, depth) = (s.tail, s.tail * 0.6, s.depth().1);
+        // Solid stretches along the line, keeping clear of the ends (and so of the tabs of the cuts that cross it).
+        let back = if puzzle { 1.0 } else { 0.5 };
+        let ok = |t: f64| (0..=4).all(|k| solid.has(at(t, depth * k as f64 / 4.0)) && solid.has(at(t, -depth * k as f64 / 4.0 * back)));
         let (lo, hi) = (a + head, b - head);
         let mut runs: Vec<(f64, f64)> = vec![];
         let mut t = lo;
@@ -138,10 +154,24 @@ fn cut_path(c: f64, up_down: bool, a: f64, b: f64, solid: &Solid, s: &PlateSetti
         for (r0, r1) in runs {
             let len = r1 - r0;
             if len < head * 1.6 { continue; }
-            if len > 150.0 { centres.extend([r0 + len / 3.0, r0 + 2.0 * len / 3.0]); } else { centres.push((r0 + r1) / 2.0); }
+            if puzzle { let n = ((len / (head * 1.9)) as usize).max(1); centres.extend((0..n).map(|k| r0 + len * (k as f64 + 0.5) / n as f64)); }
+            else if len > 150.0 { centres.extend([r0 + len / 3.0, r0 + 2.0 * len / 3.0]); } else { centres.push((r0 + r1) / 2.0); }
         }
         centres.sort_by(f64::total_cmp);
-        for m in centres { out.extend([at(m - neck / 2.0, 0.0), at(m - head / 2.0, depth), at(m + head / 2.0, depth), at(m + neck / 2.0, 0.0)]); }
+        if puzzle {
+            // A round knob on a short neck: the neck's corners, and the circle between them.
+            let (r, n) = (s.tail / 2.0, neck / 2.0);
+            let (stem, mid) = (s.tail * 0.1, s.tail * 0.1 + (r * r - n * n).sqrt());
+            let from = (-(mid - stem)).atan2(-n);
+            let turn = std::f64::consts::TAU - 2.0 * (from.abs() - std::f64::consts::FRAC_PI_2).abs();
+            for (k, m) in centres.into_iter().enumerate() {
+                let side = if k % 2 == 0 { 1.0 } else { -1.0 };
+                out.push(at(m - n, 0.0));
+                let steps = 36;
+                out.extend((0..=steps).map(|q| { let a = from - turn * q as f64 / steps as f64; at(m + r * a.cos(), side * (mid + r * a.sin())) }));
+                out.push(at(m + n, 0.0));
+            }
+        } else { for m in centres { out.extend([at(m - neck / 2.0, 0.0), at(m - head / 2.0, depth), at(m + head / 2.0, depth), at(m + neck / 2.0, 0.0)]); } }
     }
     out.push(at(b, 0.0));
     out
@@ -157,6 +187,8 @@ pub struct Plan {
     pub v: Vec<Vec<Vec<Pt>>>,
     pub h: Vec<Vec<Vec<Pt>>>,
     pub pins: Vec<(Pt, Pt)>,
+    /// The flat pins: where each lies (its middle is on the cut) and its outline.
+    pub keys: Vec<(Pt, Vec<Pt>)>,
 }
 impl Plan {
     /// The cuts inside the design (not its outer edges).
@@ -194,8 +226,9 @@ pub fn plan(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<
     let side = |k: usize, n: usize| if k == 0 || k == n { &plain } else { s };
     let v: Vec<Vec<Vec<Pt>>> = (0..=nx).map(|i| (0..ny).map(|j| cut_path(gx[i], true, gy[j], gy[j + 1], &solid, side(i, nx))).collect()).collect();
     let h: Vec<Vec<Vec<Pt>>> = (0..=ny).map(|j| (0..nx).map(|i| cut_path(gy[j], false, gx[i], gx[i + 1], &solid, side(j, ny))).collect()).collect();
-    let mut p = Plan { xs, ys, v, h, pins: vec![] };
-    if s.pins { p.pins = pins(&p, &gx, &gy, &solid, s); }
+    let mut p = Plan { xs, ys, v, h, pins: vec![], keys: vec![] };
+    if s.align == Align::Holes { p.pins = pins(&p, &gx, &gy, &solid, s); }
+    if s.keys() { p.keys = keys(&p, &gx, &gy, &solid, s); }
     Ok(p)
 }
 
@@ -222,6 +255,29 @@ fn pins(p: &Plan, gx: &[f64], gy: &[f64], solid: &Solid, s: &PlateSettings) -> V
             let steps = (len * reach) as i64;
             let found = (0..=steps).flat_map(|k| [k, -k]).map(|k| pair(a + len * f + k as f64)).find(|q| free(q.0) && free(q.1));
             out.extend(found);
+        }
+    };
+    for x in &gx[1..gx.len() - 1] { for w in gy.windows(2) { along(*x, true, w[0], w[1]); } }
+    for y in &gy[1..gy.len() - 1] { for w in gx.windows(2) { along(*y, false, w[0], w[1]); } }
+    out
+}
+
+/// Flat pins about every 120 mm along each stretch of cut, each with its whole slot in material and clear of the
+/// tabs and of the cuts that cross it.
+fn keys(p: &Plan, gx: &[f64], gy: &[f64], solid: &Solid, s: &PlateSettings) -> Vec<(Pt, Vec<Pt>)> {
+    let r = (s.key.0 / 2.0).hypot(s.key.1 / 2.0) + WALL;
+    let seams: Vec<(Pt, Pt)> = p.seams().flat_map(|l| l.windows(2).map(|w| (w[0], w[1]))).collect();
+    let mut out = vec![];
+    let mut along = |c: f64, up_down: bool, a: f64, b: f64| {
+        let off = |q: Pt| ((if up_down { q.0 } else { q.1 }) - c).abs() < 1e-9;
+        let free = |q: Pt| solid.clear(q, r) && seams.iter().all(|&(a, b)| (off(a) && off(b)) || seg_dist(q, a, b) >= r);
+        let len = b - a;
+        let n = ((len / 120.0).round() as usize).max(1);
+        for k in 0..n {
+            let mid = a + len * (k as f64 + 0.5) / n as f64;
+            let steps = (len / n as f64 * 0.4) as i64;
+            let found = (0..=steps).flat_map(|k| [k, -k]).map(|k| { let t = mid + k as f64; if up_down { (c, t) } else { (t, c) } }).find(|q| free(*q));
+            out.extend(found.map(|q| (q, s.key_shape(q, up_down))));
         }
     };
     for x in &gx[1..gx.len() - 1] { for w in gy.windows(2) { along(*x, true, w[0], w[1]); } }
@@ -256,8 +312,13 @@ pub fn split_at(objs: &[Obj], layers: &[Layer], bed: (f64, f64), s: &PlateSettin
         for i in 0..nx {
             let cell = p.cell(i, j);
             let cb = bounds_of(cell.iter().copied());
-            // Nothing that stays inside this box is touched by a cut (the joints of the plates before reach in).
-            let inner = [cb[0] + if i > 0 { s.depth() } else { 0.0 }, cb[1] + if j > 0 { s.depth() } else { 0.0 }, if i + 1 < nx { p.xs[i + 1] } else { cb[2] }, if j + 1 < ny { p.ys[j + 1] } else { cb[3] }];
+            // Nothing that stays inside this box is touched by a cut (the neighbours' tabs and the slots reach in).
+            let slot = if s.keys() { s.key.0 / 2.0 } else { 0.0 };
+            let (back, front) = (s.depth().0.max(slot), s.depth().1.max(slot));
+            let inner = [if i > 0 { p.xs[i] + front } else { cb[0] }, if j > 0 { p.ys[j] + front } else { cb[1] }, if i + 1 < nx { p.xs[i + 1] - back } else { cb[2] }, if j + 1 < ny { p.ys[j + 1] - back } else { cb[3] }];
+            // The slots for flat pins are part of the piece's edge.
+            let slots: Vec<Vec<Pt>> = p.keys.iter().filter(|k| { let b = bounds_of(k.1.iter().copied()); b[0] < cb[2] && b[2] > cb[0] && b[1] < cb[3] && b[3] > cb[1] }).map(|k| k.1.clone()).collect();
+            let cell = if slots.is_empty() { cell } else { shapeops::subtract(&vec![cell], &slots).into_iter().max_by(|a, b| shapeops::area(&vec![a.clone()]).total_cmp(&shapeops::area(&vec![b.clone()]))).unwrap_or_default() };
             let mut pieces: Vec<Obj> = vec![];
             for (o, ob) in all.iter().zip(&boxes) {
                 if ob[0] > cb[2] || ob[1] > cb[3] || ob[2] < cb[0] || ob[3] < cb[1] { continue; }
@@ -299,7 +360,8 @@ pub fn split_at(objs: &[Obj], layers: &[Layer], bed: (f64, f64), s: &PlateSettin
             p.objs.push(Obj { kind: Kind::Text { style: crate::text::TextStyle { text: format!("{}/{n}", k + 1), height: 4.0, ..Default::default() } }, at: [1.0, 0.0, 0.0, 1.0, (pb[0] + pb[2]) / 2.0, pb[1] + 6.0], layer: PLATE_LABELS, group: None, locked: false, opts: Default::default() });
         }
     }
-    if s.pins && s.strips { plates.extend(strips(p.pins.len(), bed, s)?); }
+    if s.align == Align::Holes && s.strips { plates.extend(loose(STRIPS, p.pins.len(), bed, s)?); }
+    if s.keys() { plates.extend(loose(KEYS, p.keys.len(), bed, s)?); }
     Ok(plates)
 }
 /// The layer plate numbers go on.
@@ -308,27 +370,30 @@ pub const PLATE_LABELS: usize = 28;
 pub fn tab_name(n: &str) -> String { match (n.find(" (column "), n.find(')')) { (Some(a), Some(b)) if a < b && n.starts_with("Plate ") => format!("{}{}", &n[..a], &n[b + 1..]), _ => n.into() } }
 /// How the pages of joining strips are named.
 pub const STRIPS: &str = "Joining strips";
+/// And the pages of flat pins.
+pub const KEYS: &str = "Joining pins";
 
 fn hole(at: Pt, s: &PlateSettings, priority: i32) -> Obj { Obj { kind: Kind::Ellipse { rx: s.pin / 2.0, ry: s.pin / 2.0 }, at: [1.0, 0.0, 0.0, 1.0, at.0, at.1], layer: s.cut, group: None, locked: false, opts: crate::doc::ShapeOpts { priority, ..Default::default() } } }
 
-/// `n` joining strips, each with two holes as far apart as a pair of pin holes, laid out in rows.
-fn strips(n: usize, bed: (f64, f64), s: &PlateSettings) -> Result<Vec<Plate>, String> {
-    let (w, h) = s.strip();
+/// `n` flat pins, or `n` joining strips (each with two holes as far apart as a pair of pin holes), laid out in rows.
+fn loose(what: &str, n: usize, bed: (f64, f64), s: &PlateSettings) -> Result<Vec<Plate>, String> {
+    let (w, h) = if what == KEYS { s.key } else { s.strip() };
     const GAP: f64 = 3.0;
     let fit = |room: f64, size: f64| ((room - 2.0 * s.margin + GAP + 1e-9) / (size + GAP)).floor().max(0.0) as usize;
     let (cols, rows) = (fit(bed.0, w), fit(bed.1, h));
-    if cols * rows == 0 { return Err("The joining strips are longer than the bed.\n\nHow to fix it: make \"From the cut\" smaller, or untick Joining strips.".into()); }
+    if cols * rows == 0 { return Err("The joining pieces are longer than the bed.\n\nHow to fix it: make the pins shorter, or the holes closer to the cut.".into()); }
     let pages = n.div_ceil(cols * rows);
     Ok((0..pages).map(|k| {
         let here = (n - k * cols * rows).min(cols * rows);
         let mut objs = vec![];
         for m in 0..here {
             let c = (s.margin + w / 2.0 + (m % cols) as f64 * (w + GAP), s.margin + h / 2.0 + (m / cols) as f64 * (h + GAP));
+            if what == KEYS { objs.push(Obj { kind: Kind::Path { pts: s.key_shape(c, true), closed: true }, at: NO_MOVE, layer: s.cut, group: None, locked: false, opts: Default::default() }); continue; }
             let group = Some(m as u32 + 1);
             for x in [-s.pin_in, s.pin_in] { objs.push(Obj { group, ..hole((c.0 + x, c.1), s, -1) }); }
             objs.push(Obj { kind: Kind::Rect { w, h, r: 2.0 }, at: [1.0, 0.0, 0.0, 1.0, c.0, c.1], layer: s.cut, group, locked: false, opts: Default::default() });
         }
-        Plate { name: if pages > 1 { format!("{STRIPS} {} of {pages}", k + 1) } else { STRIPS.into() }, objs, shift: (0.0, 0.0) }
+        Plate { name: if pages > 1 { format!("{what} {} of {pages}", k + 1) } else { what.into() }, objs, shift: (0.0, 0.0) }
     }).collect())
 }
 
@@ -438,7 +503,7 @@ impl App {
         let last_pic = self.ed.doc.objs.iter().filter(|o| is_picture(o)).map(|o| o.layer).max();
         let warn = Color32::from_rgb(255, 190, 60);
         let before = self.tray.plates;
-        let pairs = self.tray.plate_plan.as_ref().map(|p| p.1.pins.len());
+        let pairs = self.tray.plate_plan.as_ref().map(|p| p.1.pins.len() + p.1.keys.len());
         egui::Window::new("Split onto Plates").fits(ctx, super::feel::title_id("Split onto Plates")).open(&mut open).default_width(420.0).default_pos(ctx.content_rect().right_top() + Vec2::new(-450.0, 60.0)).show(ctx, |ui| {
             let p = &mut self.tray.plates;
             ui.label(format!("Bed: {:.0} × {:.0} mm.", bed.0, bed.1));
@@ -459,34 +524,50 @@ impl App {
                 for (k, y) in ys.iter_mut().enumerate().take(ny - 1).skip(1) { crate::ui::feel::num(ui, egui::DragValue::new(y).range(b[1] + 5.0..=b[3] - 5.0).speed(0.5).prefix(format!("Across cut {k} at Y ")).len_unit()); }
             }
             ui.separator();
-            ui.horizontal(|ui| { ui.label("Joint"); ui.radio_value(&mut p.joint, Joint::Dovetail, "Dovetail (locks together)"); ui.radio_value(&mut p.joint, Joint::Straight, "Straight"); });
-            crate::ui::feel::num_on(ui, p.joint == Joint::Dovetail, egui::DragValue::new(&mut p.tail).range(4.0..=60.0).prefix("Dovetail size ").len_unit());
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Joint");
+                ui.radio_value(&mut p.joint, Joint::Puzzle, "Puzzle").on_hover_text("Rounded tabs all along the cut, like a jigsaw puzzle. They lock together and give the most edge to glue.");
+                ui.radio_value(&mut p.joint, Joint::Dovetail, "Dovetail").on_hover_text("One or two wedge-shaped tabs that lock together. Best for foam.");
+                ui.radio_value(&mut p.joint, Joint::Straight, "Straight").on_hover_text("A plain cut. Add pins below to line the pieces up.");
+            });
+            crate::ui::feel::num_on(ui, p.joint != Joint::Straight, egui::DragValue::new(&mut p.tail).range(4.0..=60.0).prefix("Tab size ").len_unit());
             crate::ui::feel::num(ui, egui::DragValue::new(&mut p.margin).range(0.0..=50.0).prefix("Margin from the edge ").len_unit());
             ui.checkbox(&mut p.edge, "Cut round each piece").on_hover_text("For a photo or an engraving with no outline of its own: each piece is cut out, joints included. Leave it off when the design already has its own outline, or that outline is cut twice.");
             if !p.edge && last_pic.is_some() && needs_edge(&self.ed.doc.objs) { ui.label(RichText::new("The picture has no outline round it, so its pieces will be burned but not cut out.").color(warn)); }
             ui.separator();
             ui.label(RichText::new("Line the pieces up").strong());
-            ui.checkbox(&mut p.pins, "Alignment pin holes").on_hover_text("Holes on both sides of every cut, always the same distance apart. Put pins or dowels through them to hold the pieces in line while the glue dries.");
-            if p.pins {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Pins");
+                ui.radio_value(&mut p.align, Align::None, "None");
+                ui.radio_value(&mut p.align, Align::BowTie, "Bow-tie").on_hover_text("Slots across the cut, half in each piece. Lay the pieces side by side and drop a bow-tie shaped pin, cut from scrap, into each slot. It lines them up and stops them pulling apart.");
+                ui.radio_value(&mut p.align, Align::Pin, "Straight pin").on_hover_text("The same with a plain bar: it lines the pieces up, and the glue holds them.");
+                ui.radio_value(&mut p.align, Align::Holes, "Holes").on_hover_text("Holes right through both sides of the cut, for dowels, with strips that go behind the pieces.");
+            });
+            if p.align != Align::None {
                 ui.indent("pins", |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        crate::ui::feel::num(ui, egui::DragValue::new(&mut p.pin).range(0.5..=20.0).speed(0.05).prefix("Hole size ").len_unit()).on_hover_text("Your pin's diameter. The laser burns away a little more, so cut one test hole first and make this smaller if the pin is loose.");
-                        crate::ui::feel::num(ui, egui::DragValue::new(&mut p.pin_in).range(2.0..=60.0).speed(0.1).prefix("From the cut ").len_unit()).on_hover_text("From the cut to the middle of each hole.");
+                        if p.align == Align::Holes {
+                            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.pin).range(0.5..=20.0).speed(0.05).prefix("Hole size ").len_unit()).on_hover_text("Your dowel's diameter. The laser burns away a little more, so cut one test hole first and make this smaller if the dowel is loose.");
+                            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.pin_in).range(2.0..=60.0).speed(0.1).prefix("From the cut ").len_unit()).on_hover_text("From the cut to the middle of each hole.");
+                        } else {
+                            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.key.0).range(8.0..=120.0).speed(0.2).prefix("Pin length ").len_unit()).on_hover_text("Across the cut: half of it lies in each piece.");
+                            crate::ui::feel::num(ui, egui::DragValue::new(&mut p.key.1).range(3.0..=60.0).speed(0.1).prefix("Width ").len_unit());
+                        }
                     });
-                    ui.checkbox(&mut p.strips, "Joining strips").on_hover_text("Adds a page of small strips with the same two holes. Pin one behind each pair of holes, across the cut, and glue it.");
-                    ui.weak("The holes go right through, so they show on the front.");
-                    match pairs { Some(0) => { ui.label(RichText::new("No room for pin holes next to the cuts. Use a smaller hole, bring it closer to the cut, or move the cut lines.").color(warn)); } Some(n) => { ui.weak(format!("{n} pair(s) of holes, shown on the design.")); } None => {} }
+                    if p.align == Align::Holes { ui.checkbox(&mut p.strips, "Joining strips").on_hover_text("Adds a page of small strips with the same two holes. Put one behind each pair of holes, across the cut, with dowels through both."); }
+                    else { ui.weak("The pins get a page of their own: cut it from scrap of the same thickness."); }
+                    match pairs { Some(0) => { ui.label(RichText::new(if p.align != Align::Holes && p.joint != Joint::Straight { "No room for pins between the tabs. The tabs line the pieces up already; for pins, choose a Straight joint or make them smaller." } else { "No room for them along the cuts. Make them smaller, or move the cut lines." }).color(warn)); } Some(n) => { ui.weak(format!("{n} {}, shown on the design.", if p.align == Align::Holes { "pair(s) of holes" } else { "pin(s)" })); } None => {} }
                 });
-            }
-            if p.edge || p.pins {
+            }            if p.edge || p.align != Align::None {
                 ui.horizontal_wrapped(|ui| {
                     ui.label("Cut them with layer");
                     egui::ComboBox::from_id_salt("plate cut layer").selected_text(name(p.cut)).width(230.0).show_ui(ui, |ui| for k in 0..PLATE_LABELS { ui.selectable_value(&mut p.cut, k, name(k)); });
                 });
+                ui.weak("For a tight fit, set that layer's Kerf Offset to half the width your laser burns away (often about 0.05 to 0.1 mm).");
                 if last_pic.is_some_and(|l| p.cut <= l) { ui.label(RichText::new("This layer burns before the picture, so the pieces could move before they are finished. Choose a later layer.").color(warn)); }
             }
             ui.checkbox(&mut p.ticks, "Alignment ticks across each cut").on_hover_text("Short lines burned across every cut at low power (layer 28), half on each piece. Line up the two halves when you join the pieces.");
-            if p.joint == Joint::Straight && !p.ticks && !p.pins { ui.label(RichText::new("Straight edges can slide: pin holes or ticks show where the pieces meet.").color(warn)); }
+            if p.joint == Joint::Straight && !p.ticks && p.align == Align::None { ui.label(RichText::new("Straight edges can slide: pins or ticks keep the pieces in line.").color(warn)); }
             ui.checkbox(&mut p.numbers, "Plate numbers (\"1/2\", \"2/2\") on each piece").on_hover_text("Burned on the front of each piece at low power (layer 28).");
             ui.separator();
             let n = self.tray.cuts.as_ref().map_or(1, |c| (c.0.len() - 1) * (c.1.len() - 1));
@@ -512,18 +593,17 @@ impl App {
     pub(super) fn split_now(&mut self, bed: (f64, f64)) {
         let p = self.tray.plates;
         let pl = match split_at(&self.ed.doc.objs, &self.ed.doc.layers, bed, &p, self.tray.cuts.clone()) { Ok(pl) => pl, Err(e) => { self.message = Some(e); return; } };
-        let new_cut = (p.edge || p.pins) && !self.ed.doc.objs.iter().chain(self.ed.doc.pages.iter().flat_map(|g| &g.objs)).any(|o| o.layer == p.cut);
+        let new_cut = (p.edge || p.align != Align::None) && !self.ed.doc.objs.iter().chain(self.ed.doc.pages.iter().flat_map(|g| &g.objs)).any(|o| o.layer == p.cut);
         let n = pl.iter().filter(|p| p.name.starts_with("Plate ")).count();
-        let strips = pl.len() > n;
-        let holes = pl.iter().flat_map(|p| &p.objs).any(|o| o.layer == p.cut && o.opts.priority == -1);
+        let extra = pl.len() > n;
         self.ed.replace_page_with(pl.into_iter().map(|p| (p.name, p.objs)).collect());
         if p.numbers || p.ticks { let l = &mut self.ed.doc.layers[PLATE_LABELS]; l.name = "Plate marks".into(); l.mode = Mode::Line; l.output = true; l.speed = 3000.0; l.power = Power::saturating(10.0); }
         if new_cut { let l = &mut self.ed.doc.layers[p.cut]; l.mode = Mode::Line; l.output = true; }
         (self.tray.plate_win, self.tray.cuts, self.tray.plate_plan) = (false, None, None);
         self.fitted = false; // the pieces are on the bed
         let mut m = format!("Split into {n} plates. Each is a page: cut Plate 1, then pick the next plate in the page tabs above the design. A plate gets a tick in its name after it has been cut.");
-        if strips { m.push_str(&format!("\n\nThe last page has the joining strips. Pin one behind each pair of holes, across the cut.")); }
-        if p.pins && !holes { m.push_str("\n\nThere was no room for pin holes next to the cuts, so none were added. Undo, then use a smaller hole or bring it closer to the cut."); }
+        if extra { m.push_str(if p.align == Align::Holes { "\n\nThe last page has the joining strips. Pin one behind each pair of holes, across the cut." } else { "\n\nThe last page has the joining pins: cut it from scrap of the same thickness. Lay the pieces side by side, drop a pin into each slot, and glue." }); }
+        else if p.keys() { m.push_str("\n\nThere was no room for pins along the cuts, so none were added. To get them, undo, then make them smaller or choose a Straight joint."); }
         if new_cut { m.push_str(&format!("\n\nThe pieces are cut with layer {:02}, which was not in use. Set its speed, power and passes for your material before you start.", p.cut)); }
         self.message = Some(m);
     }
@@ -540,6 +620,7 @@ impl App {
         if let Some((_, p)) = self.tray.plate_plan.as_ref().filter(|_| self.tray.cut_drag.is_none()) {
             for l in p.seams() { pa.add(egui::Shape::line(l.iter().map(|q| to(*q)).collect(), st)); }
             let r = { let (a, c) = (to((0.0, 0.0)), to((self.tray.plates.pin / 2.0, 0.0))); (c - a).length().max(2.5) };
+            for (_, k) in &p.keys { pa.add(egui::Shape::closed_line(k.iter().map(|q| to(*q)).collect(), st)); }
             for (q, w) in &p.pins { pa.line_segment([to(*q), to(*w)], Stroke::new(1.0, orange)); for c in [q, w] { pa.circle(to(*c), r, Color32::BLACK, st); } }
         }
     }
