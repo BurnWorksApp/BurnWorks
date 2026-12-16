@@ -9,6 +9,7 @@ pub fn about(a: Act) -> &'static str {
     use Act::*;
     match a {
         New => "Start a new, empty design (asks first if this one has unsaved changes).",
+        NewPlate => "Open another, empty build plate in its own tab: set up the next project while this one stays open or burns.",
         Open => "Open a saved BurnWorks design, or a project file (.lbrn, .lbrn2) as a new design with its layers.",
         Save => "Save this design.",
         Import => "Bring in a drawing or picture: SVG, DXF, PDF, project files (.lbrn, .lbrn2), PNG, JPG, BMP and more.",

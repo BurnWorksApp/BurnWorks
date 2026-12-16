@@ -67,7 +67,7 @@ impl App {
         });
         // Sent as one file: gated whole again on the laser's own thread, run like a job (progress, a rejected line stops
         // it, the laser goes to the finish position at the end).
-        if go { self.queue_went(s); if let Some(l) = &self.laser { l.cmd(Cmd::Stream(lines)); } open = false; }
+        if go { self.plates.job = Some(super::build_plates::JobOn { from: None, name: self.queue.heading().unwrap_or_else(|| "G-code file".into()), layers: String::new() }); self.queue_went(s); if let Some(l) = &self.laser { l.cmd(Cmd::Stream(lines)); } open = false; }
         if !open { self.run_g = None; self.run_checks = [false; 4]; }
     }
 

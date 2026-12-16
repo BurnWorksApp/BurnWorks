@@ -2,7 +2,7 @@
 # Cargo.toml. An installer is never rebuilt under a version that already exists: raise the version (and add it to
 # CHANGELOG.md) first, so two different builds can never have the same number. -Replace rebuilds the same version
 # only while it has not been handed out yet.
-# Run from anywhere:  powershell -ExecutionPolicy Bypass -File C:\BurnCraftv2\installer\make-installer.ps1
+# Run from anywhere:  powershell -ExecutionPolicy Bypass -File installer\make-installer.ps1
 param([switch]$Replace)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -29,8 +29,12 @@ try {
     # names so BurnWorks.exe never carries the builder's Windows user name or folders. RUSTFLAGS replaces the
     # rustflags in .cargo\config.toml, so the static C runtime setting is repeated here.
     $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=~ --remap-path-prefix=$root=burnworks"
+    $env:CARGO_TARGET_DIR = Join-Path $root "target"   # packed from here below, whatever folder the caller builds in
     cargo build --release -p burnworks-app
     if ($LASTEXITCODE -ne 0) { throw "The release build failed." }
+    # Checked before packing, so an installer never holds an older program.
+    $exeVer = (Get-Item "target\release\BurnWorks.exe").VersionInfo.ProductVersion
+    if ($exeVer -ne $version) { throw "BurnWorks.exe says version '$exeVer', Cargo.toml says $version." }
     $exeText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $root "target\release\BurnWorks.exe")))
     # The user name is looked for as a folder (\name\ or /name/), because short names also occur inside ordinary
     # words in the libraries.
@@ -92,7 +96,5 @@ $list
     # IExpress hands the work on and returns early: wait for the file to appear and stop growing.
     $last = -1; for ($k = 0; $k -lt 240; $k++) { Start-Sleep -Milliseconds 500; if (Test-Path $target) { $n = (Get-Item $target).Length; if ($n -gt 0 -and $n -eq $last) { break }; $last = $n } }
     if (-not (Test-Path $target)) { throw "IExpress did not make the installer." }
-    $exeVer = (Get-Item "target\release\BurnWorks.exe").VersionInfo.ProductVersion
-    if ($exeVer -ne $version) { throw "BurnWorks.exe says version '$exeVer', Cargo.toml says $version." }
     "Made $target ($([math]::Round((Get-Item $target).Length / 1MB, 1)) MB)"
 } finally { Pop-Location }

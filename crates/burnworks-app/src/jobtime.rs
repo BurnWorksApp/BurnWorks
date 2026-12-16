@@ -44,6 +44,8 @@ pub struct Progress { pub fraction: f64, pub elapsed: f64, pub left: f64, pub pa
 pub struct JobClock {
     /// `cum[i]`: estimated seconds for the first `i` lines.
     cum: Vec<f64>,
+    /// The lines that take time (moves), by number. GRBL holds so many moves ahead, whatever lines stand between.
+    moves: Vec<usize>,
     prior: f64,
     started: Option<Instant>,
     paused: Duration,
@@ -53,8 +55,9 @@ pub struct JobClock {
 impl JobClock {
     pub fn new(gcode: &str, lim: &Limits, learned: &Learned) -> Self {
         let mut cum = vec![0.0];
-        for t in crate::jobsim::line_times(gcode, lim) { cum.push(cum.last().unwrap() + t); }
-        JobClock { cum, prior: learned.safe(), started: None, paused: Duration::ZERO, pause_from: None }
+        let mut moves = vec![];
+        for (i, t) in crate::jobsim::line_times(gcode, lim).into_iter().enumerate() { if t > 0.0 { moves.push(i); } cum.push(cum.last().unwrap() + t); }
+        JobClock { cum, moves, prior: learned.safe(), started: None, paused: Duration::ZERO, pause_from: None }
     }
     pub fn lines(&self) -> usize { self.cum.len() - 1 }
     /// The plain estimate from the moves, in seconds.
@@ -80,6 +83,9 @@ impl JobClock {
         now.saturating_duration_since(s).saturating_sub(self.paused + held).as_secs_f64()
     }
 
+    /// Estimated seconds that have certainly burned once `done` lines are accepted: all but the moves GRBL may hold.
+    fn burned(&self, done: usize) -> f64 { let k = self.moves.partition_point(|&i| i < done); if k <= PLANNER { 0.0 } else { self.cum[self.moves[k - PLANNER]] } }
+
     /// `done`: lines the laser has accepted so far.
     pub fn progress(&self, done: usize, now: Instant) -> Progress {
         let total = self.plain().max(1e-6);
@@ -87,7 +93,7 @@ impl JobClock {
         let elapsed = self.running(now);
         // At least everything GRBL no longer holds has burned; within what it holds, go by the clock, but never
         // past the lines it has accepted. (Short jobs fit wholly in GRBL's memory, so lines alone would sit at 0%.)
-        let past = self.cum[done.saturating_sub(PLANNER)].max((elapsed / self.prior).min(self.cum[done]));
+        let past = self.burned(done).max((elapsed / self.prior).min(self.cum[done]));
         // Until enough of the job has run, trust earlier jobs; after that, trust this one more and more.
         let w = (past / (0.15 * total).max(30.0)).min(1.0);
         let here = if past > 0.0 { (elapsed / past).clamp(0.3, 5.0) } else { self.prior };

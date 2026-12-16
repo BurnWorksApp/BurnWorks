@@ -5,7 +5,7 @@ use super::actions::Act::{self, *};
 
 pub const MENU_PLACES: &[(Act, &str)] = &[
     (New, "File"),
-    (NewWindow, "File"),
+    (NewWindow, "File"), (NewPlate, "File"),
     (Open, "File"),
     (Import, "File"),
     (ShowNotes, "File"),

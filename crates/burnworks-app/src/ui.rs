@@ -95,6 +95,8 @@ pub mod resume_ui;
 pub mod queue;
 #[path = "webmon_ui.rs"]
 pub mod webmon_ui;
+#[path = "build_plates.rs"]
+pub mod build_plates;
 #[path = "autosave.rs"]
 pub mod autosave;
 #[path = "view.rs"]
@@ -415,7 +417,11 @@ pub struct App {
     /// Frame continuously: the outline to go round again, and when the last round was sent.
     pub frame_again: Option<(Vec<Pt>, std::time::Instant)>,
     /// Auto-save: when the last copy was written; a copy left from last time, to offer.
-    autosaved: std::time::Instant, recover: Option<PathBuf>,
+    autosaved: std::time::Instant, recover: Vec<PathBuf>,
+    /// Held while BurnWorks runs, so another window of it leaves this one's auto-saved copies alone.
+    auto_lock: Option<std::fs::File>,
+    /// Build plate tabs (build_plates.rs).
+    pub plates: build_plates::Plates,
     /// Edit Hotkeys window: search text, only-with-keys filter, chosen command, waiting for a key press, last note.
     hk_search: String, hk_only: bool, hk_sel: Option<Act>, hk_listen: bool, hk_note: Option<String>,
     extra_checked: Vec<bool>,
@@ -464,7 +470,7 @@ struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSet
 pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd }
 /// What to do once unsaved work has been dealt with.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum After { New, Open, Quit, Recent(usize) }
+pub enum After { New, Open, Quit, Recent(usize), ClosePlate }
 pub struct Browser { what: Do, name: String, list: Vec<(String, bool)>, then: Option<After>, over: bool, err: Option<String> }
 
 impl Default for App {
@@ -477,7 +483,7 @@ impl Default for App {
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
-            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
+            coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
         a.restore_open_state();
@@ -512,7 +518,8 @@ impl eframe::App for App {
             if closing { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); }
             self.quit = false;
             self.message = Some("BurnWorks will not close while the laser may be on.\nHow to fix it: let the job finish (or press STOP), then close BurnWorks again.".into());
-        } else if closing && !self.quit && self.ed.changed { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.ask = Some(After::Quit); }
+        } else if closing && !self.quit && self.ask.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); }
+        else if closing && !self.quit && self.show_unsaved() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.ask = Some(After::Quit); }
         else if self.quit || closing { self.autosave_clear(); }
         if self.quit { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
         ctx.request_repaint_after(std::time::Duration::from_millis(50)); }
@@ -549,6 +556,7 @@ impl App {
         self.hovered = None;
         self.fit_on_screen(&ctx); self.keep_window_place(&ctx);
         self.keep_open_state();
+        self.plates_step();
         self.dropped_files(&ctx, &snap);
         // A selection can never point at a shape that is gone.
         let n = self.ed.doc.objs.len();
@@ -572,7 +580,7 @@ impl App {
         }
         // While a job runs the title (and so the taskbar) shows how far it is, like a 3D printer.
         let run = self.job_progress(&snap).map(|p| if p.paused { format!("PAUSED {:.0}% - ", p.fraction * 100.0) } else { format!("{:.0}%, {} - ", p.fraction * 100.0, crate::jobtime::short_left(p.left)) }).unwrap_or_default();
-        let t = format!("{run}{}{}{} - BurnWorks {VERSION}", if self.debug_log { "[DEBUG LOG ON] " } else { "" },self.file.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Untitled".into()), if self.ed.changed { " *" } else { "" });
+        let t = format!("{run}{}{}{} - BurnWorks {VERSION}", if self.debug_log { "[DEBUG LOG ON] " } else { "" }, self.here_name(), if self.ed.changed { " *" } else { "" });
         if t != self.title { ctx.send_viewport_cmd(egui::ViewportCommand::Title(t.clone())); self.title = t; }
         // Menus; Main and Arrange toolbars; Numeric Edits, Text Options, Modes and Docking;
         // Creation Tools and Modifiers on the left; docked panels on the right; palette and status at the bottom.
@@ -654,8 +662,11 @@ impl App {
         let mut problems = vec![];
         for p in files {
             let project = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bcraft"));
-            let r = if project && self.ed.changed { Err("You have unsaved changes. Save them (File > Save) or start again (File > New), then drop the project again.".to_string()) }
-                else { self.do_file(if project { Do::Open } else { Do::Import }, &p, None, s) };
+            // A project goes on a build plate of its own, unless this one is empty.
+            let r = if !project { self.do_file(Do::Import, &p, None, s) }
+                else if self.plate_blank() { self.do_file(Do::Open, &p, None, s) }
+                else if let Some(why) = self.plate_stays() { Err(why.to_string()) }
+                else { self.new_plate(); let r = self.do_file(Do::Open, &p, None, s); if r.is_err() { self.drop_plate(); } r };
             if let Err(e) = r { problems.push(format!("{}: {e}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())); }
         }
         if !problems.is_empty() { self.message = Some(format!("Not opened:\n{}\n\nHow to fix it: BurnWorks opens .bcraft projects and imports project files (.lbrn, .lbrn2), SVG, DXF, PDF, HPGL, G-code (as shapes), STL, PNG, JPG, BMP, GIF, TIF, WebP and HEIC files.", problems.join("\n"))); }
@@ -836,7 +847,7 @@ impl App {
         use Act::*;
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("File", |ui| {
-                self.items(ui, &[New], s); ui.separator(); self.items(ui, &[NewWindow], s);
+                self.items(ui, &[New, NewPlate], s); ui.separator(); self.items(ui, &[NewWindow], s);
                 ui.menu_button("Recent Projects", |ui| {
                     if self.recent.is_empty() { ui.weak("None yet"); }
                     for i in 0..self.recent.len() { let p = self.recent[i].clone(); if ui.button(p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).on_hover_text(p.display().to_string()).clicked() { self.leave(After::Recent(i)); } }
@@ -1813,6 +1824,7 @@ impl App {
         egui::Modal::new(egui::Id::unique("start")).show(ctx, |ui| {
             ui.set_max_width(480.0);
             ui.heading("Ready to burn");
+            if self.plate_count() > 1 && self.ready_info.is_none() { ui.label(RichText::new(format!("Build plate: {}", self.here_name())).strong()); }
             ui.label(format!("{} commands. Every one was checked against your design.", j.gcode().lines().count()));
             ui.label(RichText::new(format!("Estimated time: {}   (done about {})", crate::jobsim::clock(est), crate::jobtime::finish_at(est))).strong())
                 .on_hover_text(if learned.jobs == 0 { "From the moves and speeds, and how fast your laser speeds up and slows down. After each finished job BurnWorks learns how long jobs really take on your laser.".to_string() } else { format!("From the moves and speeds, and how fast your laser speeds up and slows down, corrected by your last {} finished job(s): they took {:.0}% of the plain estimate.", learned.jobs, learned.factor * 100.0) });
@@ -1855,6 +1867,7 @@ impl App {
         if go {
             let burn: Vec<Pt> = crate::jobsim::moves(&j.gcode(), 1000.0).into_iter().filter(|m| m.burn).flat_map(|m| [m.a, m.b]).collect();
             if !burn.is_empty() { self.last_frame = Some(burn.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])); }
+            self.note_job();
             self.queue_went(s);
             self.web_job_starting(&j, s);
             if let Some(l) = &self.laser { l.cmd(Cmd::StartWith(j, self.gc_start.clone(), self.gc_end.clone())); }
@@ -2527,12 +2540,14 @@ impl App {
     }
 
     /// Asks about unsaved work first, when there is any.
-    pub fn leave(&mut self, a: After) { if self.ed.changed { self.ask = Some(a); } else { self.go(a); } }
+    pub fn leave(&mut self, a: After) { if self.ed.changed || (a == After::Quit && self.show_unsaved()) { self.ask = Some(a); } else { self.go(a); } }
     fn go(&mut self, a: After) {
         match a {
             After::New => { self.ed = Editor::default(); self.apply_layer_defaults(); self.file = None; }
             After::Open => self.browse(Do::Open, None),
-            After::Quit => self.quit = true,
+            // Every build plate with unsaved work is asked about, one after another.
+            After::Quit => if self.show_unsaved() { self.ask = Some(After::Quit); } else { self.quit = true; },
+            After::ClosePlate => self.drop_plate(),
             After::Recent(i) => if let Some(p) = self.recent.get(i).cloned() { if let Err(e) = self.do_file(Do::Open, &p, None, &Snap::default()) { self.message = Some(e); } },
         }
     }
@@ -2546,7 +2561,8 @@ impl App {
     fn ask_window(&mut self, ctx: &egui::Context) {
         let Some(a) = self.ask else { return };
         egui::Modal::new(egui::Id::unique("ask")).show(ctx, |ui| {
-            ui.label("Your design has changes that are not saved.");
+            let name = self.here_name();
+            ui.label(if self.plate_count() > 1 { format!("The design on this build plate ({name}) has changes that are not saved.") } else { "Your design has changes that are not saved.".into() });
             ui.horizontal(|ui| {
                 if ui.button("Save").clicked() { self.ask = None; self.save(Some(a)); }
                 if ui.button("Don't save").clicked() { self.ask = None; self.ed.changed = false; self.go(a); }
@@ -2793,7 +2809,8 @@ impl App {
     }
 
     fn canvas(&mut self, ui: &mut egui::Ui, s: &Snap) {
-        self.page_tabs(ui);
+        // Build plates, then the pages of the one on screen, on one row while they fit.
+        ui.horizontal_wrapped(|ui| { self.plate_tabs(ui, s); if self.prefs.page_tabs { ui.separator(); self.page_tabs(ui); } });
         let (r, resp) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.view = r.size();
         let bed = self.machine(s).map(|m| (m.width, m.height)).unwrap_or(self.bed_typed());

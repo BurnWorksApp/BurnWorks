@@ -115,7 +115,7 @@ impl App {
         let running = self.laser.is_some() && s.connected && (s.busy || s.job.is_some()) && !s.stopped;
         if running && !w.running {
             // A job that did not come through the Start window (Run G-code, Continue) has no preview.
-            if w.armed.is_none_or(|t| t.elapsed() > Duration::from_secs(15)) { w.hub.set_preview(None); w.preview_id = 0; w.offset = 0; w.job_name = None; }
+            if w.armed.is_none_or(|t| t.elapsed() > Duration::from_secs(15)) { w.hub.set_preview(None); w.preview_id = 0; w.offset = 0; w.job_name = self.plates.job.as_ref().map(|j| j.name.clone()); }
             w.armed = None;
             w.outcome = None;
         }
@@ -136,7 +136,7 @@ impl App {
             "paused" => Some("Paused. Resume it in BurnWorks on the PC."),
             _ => None,
         }.map(str::to_string);
-        let name = self.file.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Untitled".into());
+        let name = self.plates.job.as_ref().map(|j| j.name.clone()).unwrap_or_else(|| self.here_name());
         let prog = self.job_progress(s);
         let w = &self.web;
         let job = (running || w.outcome.is_some()).then(|| w.job_name.clone().unwrap_or(name));
@@ -154,9 +154,10 @@ impl App {
         let max_s = s.max_s.unwrap_or(1000.0);
         let mut layers: Vec<LayerInfo> = self.ed.doc.layers.iter().enumerate().filter(|(_, l)| l.output).map(|(i, l)| LayerInfo { name: if l.name.trim().is_empty() { format!("Layer {i:02}") } else { l.name.clone() }, speed: l.speed, s: max_s * l.power.percent() / 100.0 }).collect();
         layers.extend(self.ed.doc.subs.iter().filter(|(_, l)| l.output).map(|(p, l)| LayerInfo { name: format!("Layer {p:02} sub-layer"), speed: l.speed, s: max_s * l.power.percent() / 100.0 }));
+        let name = self.plates.job.as_ref().map(|j| j.name.clone()).unwrap_or_else(|| self.here_name());
         let w = &mut self.web;
         w.offset = self.gc_start.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')).count();
-        w.job_name = Some(self.file.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Untitled".into()));
+        w.job_name = Some(name);
         w.armed = Some(Instant::now());
         w.preview_id += 1;
         let (id, hub, g) = (w.preview_id, w.hub.clone(), j.gcode().to_string());

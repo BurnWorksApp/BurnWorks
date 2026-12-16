@@ -249,7 +249,7 @@ impl App {
     pub(super) fn apply_start_prefs(&mut self) { self.only_sel = self.prefs.cut_selected; self.sel_origin = self.prefs.use_sel_origin; }
     /// Settings > Save Job Log: one line per finished job in Documents\BurnWorks job log.csv (date and time, project,
     /// the layers that burned with their mode, power and speed). Written on this PC only.
-    pub(super) fn log_job(&mut self) {
+    pub(super) fn log_job(&mut self, job: &build_plates::JobOn) {
         // Tests write to a file of their own in the temp folder, never to your Documents.
         let path = if cfg!(test) { job_log_test_path() } else {
             let Some(docs) = std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join("Documents")) else { return };
@@ -257,9 +257,7 @@ impl App {
         };
         let new = !path.exists();
         let when = { let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc()); format!("{:04}-{:02}-{:02} {:02}:{:02}", t.year(), t.month() as u8, t.day(), t.hour(), t.minute()) };
-        let name = self.file.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| if self.ready_info.is_some() { "Test job".into() } else { "Untitled".into() });
-        let layers: Vec<String> = self.ed.doc.layers.iter().enumerate().filter(|(i, l)| l.output && self.ed.doc.objs.iter().any(|o| o.layer == *i)).map(|(i, l)| format!("{i:02} {} {:.0}% {:.0} mm/min x{}", mode_name(l.mode), l.power.percent(), l.speed, l.passes)).collect();
-        let line = format!("{}{when},\"{}\",\"{}\"\n", if new { "When,Project,Layers\n" } else { "" }, name.replace('"', "'"), layers.join("; "));
+        let line = format!("{}{when},\"{}\",\"{}\"\n", if new { "When,Project,Layers\n" } else { "" }, job.name.replace('"', "'"), job.layers.replace('"', "'"));
         use std::io::Write;
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) { let _ = f.write_all(line.as_bytes()); }
     }
@@ -274,8 +272,9 @@ impl App {
         // A stopped job never plays its tune, now or after a later job.
         if s.stopped || !s.connected { self.tune_armed = false; self.tune_wait = None; }
         if done {
-            self.tick_plate();
-            if self.prefs.job_log { self.log_job(); }
+            let job = self.plates.job.take().unwrap_or_else(|| self.job_here());
+            self.tick_plate(&job);
+            if self.prefs.job_log { self.log_job(&job); }
             let to = match self.finish { 1 => Some((0.0, 0.0)), 2 => Some(self.origin), 3 => Some(self.finish_at), _ => None };
             let moved = to.filter(|&p| self.head_to(p, s));
             // The tune waits for the move to the finish position: GRBL refuses G-code while it jogs (error 9).

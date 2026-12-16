@@ -313,6 +313,8 @@ impl Editor {
     }
     pub fn undo(&mut self) { if let Some((d, _)) = self.undo.pop() { self.redo.push(std::mem::replace(&mut self.doc, d)); self.sel.clear(); } }
     pub fn redo(&mut self) { if let Some(d) = self.redo.pop() { let w = weight(&self.doc); self.undo.push((std::mem::replace(&mut self.doc, d), w)); self.sel.clear(); } }
+    /// Takes over what was copied in another design.
+    pub fn take_clip(&mut self, from: &mut Editor) { if !from.clip.is_empty() { self.clip = from.clip.clone(); } }
     pub fn can_undo(&self) -> bool { !self.undo.is_empty() }
     pub fn can_redo(&self) -> bool { !self.redo.is_empty() }
 

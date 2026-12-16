@@ -57,7 +57,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
 - Bundles: a design with its materials and macros in one file
-- Auto-saved copies
+- Build plate tabs: several projects open at once, so you can set up the next one while another burns
+- Auto-saved copies, one for every build plate
 
 ## Layers and cut settings
 

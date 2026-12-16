@@ -7,7 +7,7 @@ use eframe::egui::Key;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
     // File
-    New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng,
+    New, NewPlate, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng,
     ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors,
     SaveProcessedBitmap, SaveBackgroundCapture, Exit,
     // Edit
@@ -51,7 +51,7 @@ pub enum Act {
 pub fn info(a: Act) -> (&'static str, &'static str, u8) {
     use Act::*;
     match a {
-        New => ("New", "Ctrl+N", 0), NewWindow => ("New Window", "", 0), RecentTemplates => ("Recent Templates", "", 0), Open => ("Open...", "Ctrl+O", 0),
+        New => ("New", "Ctrl+N", 0), NewPlate => ("New Build Plate", "", 0), NewWindow => ("New Window", "", 0), RecentTemplates => ("Recent Templates", "", 0), Open => ("Open...", "Ctrl+O", 0),
         Import => ("Import...", "Ctrl+I", 0), ShowNotes => ("Show Notes", "Ctrl+Alt+N", 0), Save => ("Save", "Ctrl+S", 0), SaveAs => ("Save As...", "Ctrl+Shift+S", 0),
         SaveTemplate => ("Save As Template...", "", 0), SaveGcode => ("Save G-code...", "Alt+Shift+L", 0), ExportSvg => ("SVG drawing...", "Alt+X", 0), ExportDxf => ("DXF drawing...", "", 0),
         ExportPdf => ("PDF document...", "", 0), ExportPng => ("PNG picture...", "", 0),
@@ -313,7 +313,7 @@ impl App {
         if info(a).2 != 0 || !self.can(a, s) { return; }
         let bed = self.bed(s);
         match a {
-            New => self.leave(After::New),
+            New => self.leave(After::New), NewPlate => self.plates.want = Some(build_plates::Want::New),
             NewWindow => { if let Ok(p) = std::env::current_exe() { if let Err(e) = std::process::Command::new(p).spawn() { self.message = Some(format!("Could not open a new window: {e}")); } } }
             Open => self.leave(After::Open), Import => self.browse(Do::Import, None), Save => self.save(None), SaveAs => self.browse(Do::Save, None),
             SaveGcode => self.browse(Do::Gcode, None), ExportSvg => self.browse(Do::Svg, None), ExportDxf => self.browse(Do::Dxf, None), ExportPdf => self.open_export(Do::Pdf, bed), ExportPng => self.open_export(Do::PngDesign, bed), Exit => self.leave(After::Quit),
@@ -534,7 +534,7 @@ pub const PICSEL_ACTS: [Act; 4] = [Act::PicErase, Act::PicKeep, Act::PicInvert, 
 /// Every command, so tests can check each one.
 pub const ALL_ACTS: &[Act] = {
     use Act::*;
-    &[New, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng, ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors, SaveProcessedBitmap, SaveBackgroundCapture, Exit,
+    &[New, NewPlate, NewWindow, RecentTemplates, Open, Import, ShowNotes, Save, SaveAs, SaveTemplate, SaveGcode, ExportSvg, ExportDxf, ExportPdf, ExportPng, ImportPrefs, ExportPrefs, OpenPrefsFolder, LoadPrefsBackup, EditHotkeys, ImportBundle, ExportBundle, PrintBlack, PrintColors, SaveProcessedBitmap, SaveBackgroundCapture, Exit,
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,

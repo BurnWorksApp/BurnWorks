@@ -1218,10 +1218,4 @@ impl App {
         if resp.drag_stopped() { self.tray.cut_drag = None; }
         true
     }
-
-    /// After a job ends normally on a plate page, the plate is ticked as cut.
-    pub(super) fn tick_plate(&mut self) {
-        let k = self.ed.doc.page;
-        if let Some(p) = self.ed.doc.pages.get_mut(k) { if p.name.starts_with("Plate ") && !p.name.ends_with(" ✓ cut") { p.name.push_str(" ✓ cut"); self.ed.changed = true; } }
-    }
 }

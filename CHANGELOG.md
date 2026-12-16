@@ -14,6 +14,19 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.54.0 (2026-12-15) - beta
+
+Build plate tabs
+
+- Build plate tabs: press + above the design (or File > New Build Plate) to open another project in its own tab. Set up the next job while one is burning: a running burn never changes. Each tab has its own design, file, layers, undo and view.
+- The tab that is burning shows how far it is, and the Start window names the build plate you are about to burn.
+- Closing a tab, or BurnWorks, asks about every build plate with unsaved changes.
+- A project file dropped on the window opens on a new build plate when this one is not empty. Before, it was refused if you had unsaved changes.
+- Copy on one build plate and paste on another.
+- Time left is right for short jobs with several passes. Before, it could show half of the real time.
+- The plate tick and the job log belong to the design that burned. Before, they used the design on screen at the end, also for queued and test jobs. The phone page names the right job too.
+- Auto-save keeps a copy of every build plate. Not now really keeps the copy for next time, and a second BurnWorks window no longer offers the copies of the first.
+
 ## 0.53.0 (2026-12-15) - beta
 
 Claude Code in the AI chat
