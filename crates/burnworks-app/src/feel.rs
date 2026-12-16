@@ -203,6 +203,7 @@ pub const SYNONYMS: &[&[&str]] = &[
     &["delete", "remove", "erase", "clear"],
     &["copy", "duplicate", "clone", "paste"],
     &["undo", "go back", "revert", "redo"],
+    &["joining pin", "dowel", "slot", "bow tie", "butterfly", "key", "alignment pin", "puzzle", "dovetail", "split", "too big"],
     &["array", "repeat", "grid array", "pattern", "step and repeat"],
     &["text", "font", "letters", "words", "lettering"],
     &["bed", "work area", "workspace", "table", "machine size", "bed size"],
@@ -326,6 +327,13 @@ pub fn search_words() -> &'static [String] {
         let mut v: Vec<String> = text.to_lowercase().split(|c: char| !c.is_alphabetic()).filter(|w| w.len() >= 3).map(String::from).collect();
         v.sort(); v.dedup(); v
     })
+}
+
+/// A menu on the menu bar. When it is taller than the window it scrolls, so its last items can always be reached.
+pub(super) fn menu(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) { ui.menu_button(title, |ui| tall(ui, add)); }
+pub(super) fn tall(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let room = (ui.ctx().content_rect().height() - 48.0).max(120.0);
+    egui::ScrollArea::vertical().max_height(room).min_scrolled_height(room).show(ui, add);
 }
 
 /// Words that finish the one being typed (the last word), shortest first: "rot" gives rotate, rotary...

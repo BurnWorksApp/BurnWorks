@@ -68,6 +68,15 @@ impl PlateSettings {
     }
 }
 
+/// Where one pin goes: on which inside cut (`up`: an up-down one, at `xs[k]`; otherwise at `ys[k]`), and how far along
+/// it (mm, design coordinates). The split cuts it in two, so both pieces always get matching halves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slot { pub up: bool, pub k: usize, pub t: f64 }
+
+/// The last split or closed window: the design it was for, its cuts, slots and settings. Undo brings the same design
+/// back, and then these come back too.
+pub struct LastSplit { b: [f64; 4], objs: Vec<Obj>, cuts: (Vec<f64>, Vec<f64>), slots: Option<Vec<Slot>>, edge: bool, cut: usize }
+
 /// One plate: its pieces, and where they were in the whole design (to put them back together on screen).
 pub struct Plate { pub name: String, pub objs: Vec<Obj>, pub shift: Pt }
 
@@ -98,6 +107,7 @@ pub fn cut_lines(b: [f64; 4], bed: (f64, f64), s: &PlateSettings) -> Result<(Vec
 }
 
 /// Closed outlines, sorted into thin rows so that "is there material here" is quick for designs with many points.
+#[derive(Clone, Debug, PartialEq)]
 struct Solid { y0: f64, row: f64, rows: Vec<Vec<(Pt, Pt)>> }
 impl Solid {
     fn new(rings: &[Vec<Pt>]) -> Solid {
@@ -119,14 +129,18 @@ impl Solid {
         if self.rows.is_empty() || p.1 < self.y0 || p.1 > self.y0 + self.row * self.rows.len() as f64 { return false; }
         self.rows[self.at(p.1)].iter().filter(|(a, b)| (a.1 > p.1) != (b.1 > p.1) && p.0 < a.0 + (p.1 - a.1) / (b.1 - a.1) * (b.0 - a.0)).count() % 2 == 1
     }
-    /// Material all the way round, with no outline closer than `r`.
-    fn clear(&self, p: Pt, r: f64) -> bool { self.has(p) && self.rows[self.at(p.1 - r)..=self.at(p.1 + r)].iter().flatten().all(|&(a, b)| seg_dist(p, a, b) >= r) }
+    /// No outline passes through this box.
+    fn free_box(&self, b: &[f64; 4]) -> bool { self.rows.is_empty() || !self.rows[self.at(b[1])..=self.at(b[3])].iter().flatten().any(|&(p, q)| crosses(p, q, b)) }
 }
-fn seg_dist(p: Pt, a: Pt, b: Pt) -> f64 {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let l = dx * dx + dy * dy;
-    let t = if l < 1e-18 { 0.0 } else { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l).clamp(0.0, 1.0) };
-    (p.0 - a.0 - dx * t).hypot(p.1 - a.1 - dy * t)
+/// Does the line from `p` to `q` pass through the inside of the box?
+fn crosses(p: Pt, q: Pt, b: &[f64; 4]) -> bool {
+    let (mut lo, mut hi) = (0.0f64, 1.0f64);
+    for (a, d, l, h) in [(p.0, q.0 - p.0, b[0], b[2]), (p.1, q.1 - p.1, b[1], b[3])] {
+        if d.abs() < 1e-12 { if a <= l || a >= h { return false; } continue; }
+        let (u, v) = ((l - a) / d, (h - a) / d);
+        lo = lo.max(u.min(v)); hi = hi.min(u.max(v));
+    }
+    hi - lo > 1e-12
 }
 
 /// The cut along one line, from `a` to `b` (running along y for an up-down cut at x = c, or along x for an
@@ -189,10 +203,38 @@ pub struct Plan {
     pub pins: Vec<(Pt, Pt)>,
     /// The flat pins: where each lies (its middle is on the cut) and its outline.
     pub keys: Vec<(Pt, Vec<Pt>)>,
+    /// Where the pins or pairs of holes are, and the ones asked for that do not fit (with the reason).
+    pub slots: Vec<Slot>,
+    pub bad: Vec<(Slot, &'static str)>,
+    solid: Solid,
 }
 impl Plan {
     /// The cuts inside the design (not its outer edges).
     pub fn seams(&self) -> impl Iterator<Item = &Vec<Pt>> { self.v[1..self.v.len() - 1].iter().chain(&self.h[1..self.h.len() - 1]).flatten() }
+    fn center(&self, q: &Slot) -> Pt { if q.up { (self.xs[q.k], q.t) } else { (q.t, self.ys[q.k]) } }
+    fn pair(&self, q: &Slot, s: &PlateSettings) -> (Pt, Pt) { let c = self.center(q); if q.up { ((c.0 - s.pin_in, c.1), (c.0 + s.pin_in, c.1)) } else { ((c.0, c.1 - s.pin_in), (c.0, c.1 + s.pin_in)) } }
+    /// What is cut for it: the pin's outline, or the two holes.
+    pub fn outlines(&self, q: &Slot, s: &PlateSettings) -> Vec<Vec<Pt>> {
+        if s.align != Align::Holes { return vec![s.key_shape(self.center(q), q.up)]; }
+        let (a, b) = self.pair(q, s);
+        [a, b].iter().map(|c| (0..24).map(|i| { let w = i as f64 / 24.0 * std::f64::consts::TAU; (c.0 + s.pin / 2.0 * w.cos(), c.1 + s.pin / 2.0 * w.sin()) }).collect()).collect()
+    }
+    /// Why a slot cannot go there (None: it can). `others` are the slots already placed.
+    pub fn why_not(&self, q: &Slot, others: &[Slot], s: &PlateSettings) -> Option<&'static str> {
+        if q.k == 0 || q.k + 1 >= if q.up { self.xs.len() } else { self.ys.len() } { return Some("there is no cut there"); }
+        let boxes = |q: &Slot| -> Vec<[f64; 4]> { self.outlines(q, s).into_iter().map(|o| { let b = bounds_of(o.into_iter()); [b[0] - WALL, b[1] - WALL, b[2] + WALL, b[3] + WALL] }).collect() };
+        let mine = boxes(q);
+        let c = self.center(q);
+        let on_cut = |p: Pt| ((if q.up { p.0 - c.0 } else { p.1 - c.1 }) as f64).abs() < 1e-9;
+        for b in &mine {
+            if !self.solid.has(((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)) { return Some("there is no material there"); }
+            if !self.solid.free_box(b) { return Some("it would break through an edge or an opening of the design"); }
+            let keys = s.align != Align::Holes;
+            if self.seams().flat_map(|l| l.windows(2)).any(|w| !(keys && on_cut(w[0]) && on_cut(w[1])) && crosses(w[0], w[1], b)) { return Some("it would run into a tab or into another cut"); }
+        }
+        if others.iter().flat_map(boxes).any(|o| mine.iter().any(|b| b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) { return Some("it would overlap another one"); }
+        None
+    }
     /// The boundary of the piece in column `i`, row `j`.
     fn cell(&self, i: usize, j: usize) -> Vec<Pt> {
         let mut cell: Vec<Pt> = vec![];
@@ -204,7 +246,8 @@ impl Plan {
 }
 
 /// Plans the split. `cuts`: cut positions you chose (each list runs from one edge of the design to the other).
-pub fn plan(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>) -> Result<Plan, String> {
+/// `slots`: where you put the pins (None: BurnWorks places them).
+pub fn plan_with(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>, slots: Option<&[Slot]>) -> Result<Plan, String> {
     let b = box_of(objs);
     if b[0] > b[2] { return Err("There is nothing to split.\n\nHow to fix it: put the design on the page first.".into()); }
     let (xs, ys) = match cuts {
@@ -226,9 +269,14 @@ pub fn plan(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<
     let side = |k: usize, n: usize| if k == 0 || k == n { &plain } else { s };
     let v: Vec<Vec<Vec<Pt>>> = (0..=nx).map(|i| (0..ny).map(|j| cut_path(gx[i], true, gy[j], gy[j + 1], &solid, side(i, nx))).collect()).collect();
     let h: Vec<Vec<Vec<Pt>>> = (0..=ny).map(|j| (0..nx).map(|i| cut_path(gy[j], false, gx[i], gx[i + 1], &solid, side(j, ny))).collect()).collect();
-    let mut p = Plan { xs, ys, v, h, pins: vec![], keys: vec![] };
-    if s.align == Align::Holes { p.pins = pins(&p, &gx, &gy, &solid, s); }
-    if s.keys() { p.keys = keys(&p, &gx, &gy, &solid, s); }
+    let mut p = Plan { xs, ys, v, h, pins: vec![], keys: vec![], slots: vec![], bad: vec![], solid };
+    if s.align == Align::None { return Ok(p); }
+    match slots {
+        None => p.slots = auto(&p, &gx, &gy, s),
+        Some(v) => for q in v { match p.why_not(q, &p.slots, s) { None => p.slots.push(*q), Some(e) => p.bad.push((*q, e)) } },
+    }
+    if s.align == Align::Holes { p.pins = p.slots.iter().map(|q| p.pair(q, s)).collect(); }
+    else { p.keys = p.slots.iter().map(|q| { let c = p.center(q); (c, s.key_shape(c, q.up)) }).collect(); }
     Ok(p)
 }
 
@@ -240,58 +288,51 @@ fn material(objs: &[Obj], b: [f64; 4], s: &PlateSettings) -> Solid {
     Solid::new(&rings)
 }
 
-/// One pair of holes on a short stretch of cut, two on a longer one, each where both sides have material and
-/// clear of every cut.
-fn pins(p: &Plan, gx: &[f64], gy: &[f64], solid: &Solid, s: &PlateSettings) -> Vec<(Pt, Pt)> {
-    let r = s.pin / 2.0 + WALL;
-    let seams: Vec<(Pt, Pt)> = p.seams().flat_map(|l| l.windows(2).map(|w| (w[0], w[1]))).collect();
-    let free = |q: Pt| solid.clear(q, r) && seams.iter().all(|&(a, b)| seg_dist(q, a, b) >= r);
-    let mut out = vec![];
-    let mut along = |c: f64, up_down: bool, a: f64, b: f64| {
+fn without(all: &[Slot], i: usize) -> Vec<Slot> { all.iter().enumerate().filter(|(k, _)| *k != i).map(|(_, q)| *q).collect() }
+/// Is the mouse on this slot? (For holes: anywhere from one hole to the other.)
+fn on_slot(p: &Plan, q: &Slot, s: &PlateSettings, m: Pt, near: f64) -> bool {
+    if q.k == 0 || q.k + 1 >= if q.up { p.xs.len() } else { p.ys.len() } { return false; }
+    let b = bounds_of(p.outlines(q, s).into_iter().flatten());
+    m.0 > b[0] - near && m.0 < b[2] + near && m.1 > b[1] - near && m.1 < b[3] + near
+}
+/// The spot on the nearest inside cut, when the mouse is close to one.
+fn cut_near(p: &Plan, m: Pt, near: f64) -> Option<Slot> {
+    if m.0 < p.xs[0] || m.0 > *p.xs.last()? || m.1 < p.ys[0] || m.1 > *p.ys.last()? { return None; }
+    let up = (1..p.xs.len() - 1).map(|k| ((m.0 - p.xs[k]).abs(), Slot { up: true, k, t: m.1 }));
+    let across = (1..p.ys.len() - 1).map(|k| ((m.1 - p.ys[k]).abs(), Slot { up: false, k, t: m.0 }));
+    up.chain(across).filter(|q| q.0 < near).min_by(|a, b| a.0.total_cmp(&b.0)).map(|q| q.1)
+}
+
+/// Where BurnWorks puts the pins along each stretch of cut, each where it fits: flat pins about every 120 mm; one
+/// pair of holes on a short stretch, two on a longer one.
+fn auto(p: &Plan, gx: &[f64], gy: &[f64], s: &PlateSettings) -> Vec<Slot> {
+    let mut out: Vec<Slot> = vec![];
+    let mut along = |up: bool, k: usize, a: f64, b: f64| {
         let len = b - a;
-        let (spots, reach): (&[f64], f64) = if len < 80.0 { (&[0.5], 0.4) } else { (&[0.2, 0.8], 0.25) };
+        let (spots, reach): (Vec<f64>, f64) = if s.align != Align::Holes { let n = ((len / 120.0).round() as usize).max(1); ((0..n).map(|i| (i as f64 + 0.5) / n as f64).collect(), 0.4 / n as f64) }
+            else if len < 80.0 { (vec![0.5], 0.4) } else { (vec![0.2, 0.8], 0.25) };
         for f in spots {
-            let pair = |t: f64| if up_down { ((c - s.pin_in, t), (c + s.pin_in, t)) } else { ((t, c - s.pin_in), (t, c + s.pin_in)) };
             let steps = (len * reach) as i64;
-            let found = (0..=steps).flat_map(|k| [k, -k]).map(|k| pair(a + len * f + k as f64)).find(|q| free(q.0) && free(q.1));
+            let found = (0..=steps).flat_map(|d| [d, -d]).map(|d| Slot { up, k, t: a + len * f + d as f64 }).find(|q| p.why_not(q, &out, s).is_none());
             out.extend(found);
         }
     };
-    for x in &gx[1..gx.len() - 1] { for w in gy.windows(2) { along(*x, true, w[0], w[1]); } }
-    for y in &gy[1..gy.len() - 1] { for w in gx.windows(2) { along(*y, false, w[0], w[1]); } }
+    for k in 1..gx.len() - 1 { for w in gy.windows(2) { along(true, k, w[0], w[1]); } }
+    for k in 1..gy.len() - 1 { for w in gx.windows(2) { along(false, k, w[0], w[1]); } }
     out
 }
-
-/// Flat pins about every 120 mm along each stretch of cut, each with its whole slot in material and clear of the
-/// tabs and of the cuts that cross it.
-fn keys(p: &Plan, gx: &[f64], gy: &[f64], solid: &Solid, s: &PlateSettings) -> Vec<(Pt, Vec<Pt>)> {
-    let r = (s.key.0 / 2.0).hypot(s.key.1 / 2.0) + WALL;
-    let seams: Vec<(Pt, Pt)> = p.seams().flat_map(|l| l.windows(2).map(|w| (w[0], w[1]))).collect();
-    let mut out = vec![];
-    let mut along = |c: f64, up_down: bool, a: f64, b: f64| {
-        let off = |q: Pt| ((if up_down { q.0 } else { q.1 }) - c).abs() < 1e-9;
-        let free = |q: Pt| solid.clear(q, r) && seams.iter().all(|&(a, b)| (off(a) && off(b)) || seg_dist(q, a, b) >= r);
-        let len = b - a;
-        let n = ((len / 120.0).round() as usize).max(1);
-        for k in 0..n {
-            let mid = a + len * (k as f64 + 0.5) / n as f64;
-            let steps = (len / n as f64 * 0.4) as i64;
-            let found = (0..=steps).flat_map(|k| [k, -k]).map(|k| { let t = mid + k as f64; if up_down { (c, t) } else { (t, c) } }).find(|q| free(*q));
-            out.extend(found.map(|q| (q, s.key_shape(q, up_down))));
-        }
-    };
-    for x in &gx[1..gx.len() - 1] { for w in gy.windows(2) { along(*x, true, w[0], w[1]); } }
-    for y in &gy[1..gy.len() - 1] { for w in gx.windows(2) { along(*y, false, w[0], w[1]); } }
-    out
-}
-
 /// Splits shapes and pictures (whole design coordinates) into plates that each fit the bed.
 #[cfg(test)]
 pub fn split(objs: &[Obj], bed: (f64, f64), s: &PlateSettings) -> Result<Vec<Plate>, String> { split_at(objs, &crate::doc::default_layers(), bed, s, None) }
 
-/// The same, with the design's layers, and cut positions you chose.
-pub fn split_at(objs: &[Obj], layers: &[Layer], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>) -> Result<Vec<Plate>, String> {
-    let p = plan(objs, bed, s, cuts)?;
+#[cfg(test)]
+pub fn plan(objs: &[Obj], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>) -> Result<Plan, String> { plan_with(objs, bed, s, cuts, None) }
+#[cfg(test)]
+pub fn split_at(objs: &[Obj], layers: &[Layer], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>) -> Result<Vec<Plate>, String> { split_with(objs, layers, bed, s, cuts, None) }
+
+/// The same, with the design's layers, and the cut positions and pin slots you chose.
+pub fn split_with(objs: &[Obj], layers: &[Layer], bed: (f64, f64), s: &PlateSettings, cuts: Option<(Vec<f64>, Vec<f64>)>, slots: Option<&[Slot]>) -> Result<Vec<Plate>, String> {
+    let p = plan_with(objs, bed, s, cuts, slots)?;
     let bed = s.room(bed);
     let (nx, ny) = (p.xs.len() - 1, p.ys.len() - 1);
     let b = [p.xs[0], p.ys[0], p.xs[nx], p.ys[ny]];
@@ -482,11 +523,28 @@ impl App {
         self.tray.plates.edge = needs_edge(&d.objs);
         self.tray.plates.cut = pick_cut(&d.objs, &d.layers, self.tray.plates.edge);
         self.tray.cuts = None;
+        (self.tray.slots, self.tray.slot_tool, self.tray.slot_drag) = (None, false, None);
         // The whole design on screen, so every cut can be seen and dragged.
         let b = box_of(&self.ed.doc.objs);
+        // The same design as last time (Undo after a split, or the window was closed): carry on from there.
+        if let Some(l) = self.tray.last_split.as_ref().filter(|l| l.objs == self.ed.doc.objs) {
+            (self.tray.cuts, self.tray.cuts_for, self.tray.slots) = (Some(l.cuts.clone()), b, l.slots.clone());
+            (self.tray.plates.edge, self.tray.plates.cut) = (l.edge, l.cut);
+        }
         if b[0] < b[2] && b[1] < b[3] { self.center = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0); self.zoom = (self.view.x / ((b[2] - b[0]) * 1.15 + 20.0) as f32).min(self.view.y / ((b[3] - b[1]) * 1.15 + 20.0) as f32).clamp(0.05, 200.0); }
         if !self.tray.seen.iter().any(|s| s == "plates") { self.tray.tut = Some((6, 0)); }
     }
+
+    /// Tools > Add Joining Pin: the split window, with clicks on the cut lines adding and removing pins.
+    pub(super) fn open_join_pins(&mut self) {
+        if !self.tray.plate_win { self.open_split(); }
+        if self.tray.plates.align == Align::None { self.tray.plates.align = Align::BowTie; panels::save_json(FILE, &self.tray.plates); }
+        self.tray.slot_tool = true;
+    }
+    /// What to bring back when this same design is split again.
+    fn keep_split(&mut self) { if let Some(c) = self.tray.cuts.clone() { self.tray.last_split = Some(LastSplit { b: self.tray.cuts_for, objs: self.ed.doc.objs.clone(), cuts: c, slots: self.tray.slots.clone(), edge: self.tray.plates.edge, cut: self.tray.plates.cut }); } }
+    /// The slots as they are now, yours or BurnWorks' own.
+    fn slots_now(&self) -> Vec<Slot> { self.tray.slots.clone().or_else(|| self.tray.plate_plan.as_ref().map(|p| p.1.slots.clone())).unwrap_or_default() }
 
     pub(super) fn plate_window(&mut self, ctx: &egui::Context, s: &Snap) {
         if !self.tray.plate_win { return; }
@@ -503,7 +561,10 @@ impl App {
         let last_pic = self.ed.doc.objs.iter().filter(|o| is_picture(o)).map(|o| o.layer).max();
         let warn = Color32::from_rgb(255, 190, 60);
         let before = self.tray.plates;
-        let pairs = self.tray.plate_plan.as_ref().map(|p| p.1.pins.len() + p.1.keys.len());
+        let pairs = self.tray.plate_plan.as_ref().map(|p| p.1.slots.len());
+        let lost: Vec<&str> = self.tray.plate_plan.as_ref().map(|p| p.1.bad.iter().map(|b| b.1).collect()).unwrap_or_default();
+        let sizes = self.tray.cuts.as_ref().map(|c| (c.0.len(), c.1.len()));
+        if self.tray.slot_tool && ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.tray.slot_tool = false; }
         egui::Window::new("Split onto Plates").fits(ctx, super::feel::title_id("Split onto Plates")).open(&mut open).default_width(420.0).default_pos(ctx.content_rect().right_top() + Vec2::new(-450.0, 60.0)).show(ctx, |ui| {
             let p = &mut self.tray.plates;
             ui.label(format!("Bed: {:.0} × {:.0} mm.", bed.0, bed.1));
@@ -556,7 +617,13 @@ impl App {
                     });
                     if p.align == Align::Holes { ui.checkbox(&mut p.strips, "Joining strips").on_hover_text("Adds a page of small strips with the same two holes. Put one behind each pair of holes, across the cut, with dowels through both."); }
                     else { ui.weak("The pins get a page of their own: cut it from scrap of the same thickness."); }
-                    match pairs { Some(0) => { ui.label(RichText::new(if p.align != Align::Holes && p.joint != Joint::Straight { "No room for pins between the tabs. The tabs line the pieces up already; for pins, choose a Straight joint or make them smaller." } else { "No room for them along the cuts. Make them smaller, or move the cut lines." }).color(warn)); } Some(n) => { ui.weak(format!("{n} {}, shown on the design.", if p.align == Align::Holes { "pair(s) of holes" } else { "pin(s)" })); } None => {} }
+                    match pairs { Some(0) if self.tray.slots.is_some() => { ui.label(RichText::new("No pins yet. Click on the orange cut lines to add them.").color(warn)); } Some(0) => { ui.label(RichText::new(if p.align != Align::Holes && p.joint != Joint::Straight { "No room for pins between the tabs. The tabs line the pieces up already; for pins, choose a Straight joint or make them smaller." } else { "No room for them along the cuts. Make them smaller, or move the cut lines." }).color(warn)); } Some(n) => { ui.label(format!("{n} {}, shown on the design.", if p.align == Align::Holes { if n == 1 { "pair of holes" } else { "pairs of holes" } } else if n == 1 { "pin" } else { "pins" })); } None => {} }
+                    if !lost.is_empty() { ui.label(RichText::new(format!("{} shown in red will be left out: {}. Drag it somewhere else, or click it to remove it.", lost.len(), lost[0])).color(warn)); }
+                    ui.horizontal_wrapped(|ui| {
+                        ui.toggle_value(&mut self.tray.slot_tool, "Add or remove by hand").on_hover_text("Then click on an orange cut line to add a pin there, or click a pin to remove it. Drag a pin along its cut to move it (this works any time). Both pieces always get matching halves.");
+                        if self.tray.slots.is_some() && ui.button("Place them for me").on_hover_text("Forget the changes and let BurnWorks place them again").clicked() { self.tray.slots = None; }
+                    });
+                    if self.tray.slot_tool { ui.weak("Click a cut line to add one, click one to remove it, drag one to move it. Escape stops."); }
                 });
             }            if p.edge || p.align != Align::None {
                 ui.horizontal_wrapped(|ui| {
@@ -580,22 +647,33 @@ impl App {
         if p != before { panels::save_json(FILE, &p); }
         if even { if let Ok(c) = cut_lines(b, bed, &p) { self.tray.cuts = Some(c); } }
         if tut { self.tray.tut = Some((6, 0)); }
+        // With more or fewer cuts than before, the slots you placed no longer belong to a cut.
+        if sizes.is_some() && self.tray.cuts.as_ref().map(|c| (c.0.len(), c.1.len())) != sizes { self.tray.slots = None; }
+        if p.align == Align::None { self.tray.slot_tool = false; }
+        if self.tray.slot_tool && self.tray.cuts.as_ref().is_some_and(|c| c.0.len() * c.1.len() <= 4) {
+            self.tray.slot_tool = false;
+            self.message = Some("This design fits on one plate, so there is no cut to put a pin on.\n\nHow to fix it: if your material is smaller than the design, tick \"My sheets are smaller\" in the Split onto Plates window and type its size.".into());
+        }
         // What is shown on the design: worked out again only when something changed, and not while a cut is dragged.
-        if self.tray.cut_drag.is_none() {
-            let key = (b, self.ed.doc.objs.len(), self.tray.cuts.clone(), p);
-            if self.tray.plate_plan.as_ref().is_none_or(|(k, _)| *k != key) { self.tray.plate_plan = self.tray.cuts.clone().filter(|c| c.0.len() * c.1.len() > 4).and_then(|c| plan(&self.ed.doc.objs, bed, &p, Some(c)).ok()).map(|v| (key, v)); }
+        if self.tray.cut_drag.is_none() && self.tray.slot_drag.is_none() {
+            let key = (b, self.ed.doc.objs.len(), self.tray.cuts.clone(), p, self.tray.slots.clone());
+            if self.tray.plate_plan.as_ref().is_none_or(|(k, _)| *k != key) { self.tray.plate_plan = self.tray.cuts.clone().filter(|c| c.0.len() * c.1.len() > 4).and_then(|c| plan_with(&self.ed.doc.objs, bed, &p, Some(c), self.tray.slots.as_deref()).ok()).map(|v| (key, v)); }
         }
         if go { self.split_now(bed); }
-        if !open { self.tray.plate_win = false; self.tray.cuts = None; self.tray.plate_plan = None; }
+        if !open { self.keep_split(); self.tray.plate_win = false; self.tray.cuts = None; self.tray.plate_plan = None; (self.tray.slots, self.tray.slot_tool, self.tray.slot_drag) = (None, false, None); }
     }
 
     /// Split was pressed.
     pub(super) fn split_now(&mut self, bed: (f64, f64)) {
         let p = self.tray.plates;
-        let pl = match split_at(&self.ed.doc.objs, &self.ed.doc.layers, bed, &p, self.tray.cuts.clone()) { Ok(pl) => pl, Err(e) => { self.message = Some(e); return; } };
+        let pl = match split_with(&self.ed.doc.objs, &self.ed.doc.layers, bed, &p, self.tray.cuts.clone(), self.tray.slots.as_deref()) { Ok(pl) => pl, Err(e) => { self.message = Some(e); return; } };
         let new_cut = (p.edge || p.align != Align::None) && !self.ed.doc.objs.iter().chain(self.ed.doc.pages.iter().flat_map(|g| &g.objs)).any(|o| o.layer == p.cut);
         let n = pl.iter().filter(|p| p.name.starts_with("Plate ")).count();
         let extra = pl.len() > n;
+        self.keep_split();
+        let by_hand = self.tray.slots.take().is_some();
+        let lost = self.tray.plate_plan.as_ref().map_or(0, |p| p.1.bad.len());
+        (self.tray.slot_tool, self.tray.slot_drag) = (false, None);
         self.ed.replace_page_with(pl.into_iter().map(|p| (p.name, p.objs)).collect());
         if p.numbers || p.ticks { let l = &mut self.ed.doc.layers[PLATE_LABELS]; l.name = "Plate marks".into(); l.mode = Mode::Line; l.output = true; l.speed = 3000.0; l.power = Power::saturating(10.0); }
         if new_cut { let l = &mut self.ed.doc.layers[p.cut]; l.mode = Mode::Line; l.output = true; }
@@ -603,9 +681,37 @@ impl App {
         self.fitted = false; // the pieces are on the bed
         let mut m = format!("Split into {n} plates. Each is a page: cut Plate 1, then pick the next plate in the page tabs above the design. A plate gets a tick in its name after it has been cut.");
         if extra { m.push_str(if p.align == Align::Holes { "\n\nThe last page has the joining strips. Pin one behind each pair of holes, across the cut." } else { "\n\nThe last page has the joining pins: cut it from scrap of the same thickness. Lay the pieces side by side, drop a pin into each slot, and glue." }); }
-        else if p.keys() { m.push_str("\n\nThere was no room for pins along the cuts, so none were added. To get them, undo, then make them smaller or choose a Straight joint."); }
+        else if p.keys() && !by_hand { m.push_str("\n\nThere was no room for pins along the cuts, so none were added. To get them, undo, then make them smaller or choose a Straight joint."); }
+        if lost > 0 { m.push_str(&format!("\n\n{lost} of your pins did not fit and were left out. To move them, undo and open Split onto Plates again.")); }
         if new_cut { m.push_str(&format!("\n\nThe pieces are cut with layer {:02}, which was not in use. Set its speed, power and passes for your material before you start.", p.cut)); }
         self.message = Some(m);
+    }
+
+    /// Where a design too big for the bed (or for your sheets) will be split: the same lines the Split onto Plates window
+    /// starts with, shown faintly while you draw. None when it fits.
+    pub(super) fn guide_lines(&mut self, bed: (f64, f64)) -> Option<(Vec<f64>, Vec<f64>)> {
+        if !self.prefs.split_guides || self.tray.plate_win { return None; }
+        let n = self.ed.doc.objs.len();
+        if self.tray.guide.is_none_or(|g| g.1 != n || g.0.elapsed().as_millis() > 400) { self.tray.guide = Some((std::time::Instant::now(), n, box_of(&self.ed.doc.objs))); }
+        let b = self.tray.guide?.2;
+        let room = self.tray.plates.room(bed);
+        if b[0] > b[2] || (b[2] - b[0] <= room.0 + 0.01 && b[3] - b[1] <= room.1 + 0.01) { return None; }
+        if let Some(l) = self.tray.last_split.as_ref().filter(|l| l.b == b) { return Some(l.cuts.clone()); }
+        cut_lines(b, bed, &self.tray.plates).ok()
+    }
+    pub(super) fn split_guides(&mut self, pa: &egui::Painter, to: &dyn Fn(Pt) -> Pos2, bed: (f64, f64)) {
+        let Some((xs, ys)) = self.guide_lines(bed) else { return };
+        let (x1, y1) = (xs[xs.len() - 1], ys[ys.len() - 1]);
+        // A dark edge, so they show on a busy photo too.
+        let (st, edge) = (Stroke::new(1.5, Color32::from_rgba_unmultiplied(255, 150, 40, 190)), Stroke::new(4.0, Color32::from_black_alpha(120)));
+        for &x in &xs[1..xs.len() - 1] { pa.line_segment([to((x, ys[0])), to((x, y1))], edge); pa.add(egui::Shape::dashed_line(&[to((x, ys[0])), to((x, y1))], st, 8.0, 5.0)); }
+        for &y in &ys[1..ys.len() - 1] { pa.line_segment([to((xs[0], y)), to((x1, y))], edge); pa.add(egui::Shape::dashed_line(&[to((xs[0], y)), to((x1, y))], st, 8.0, 5.0)); }
+        let at = to((xs[0], y1)) - Vec2::new(0.0, 6.0);
+        let at = Pos2::new(at.x.max(pa.clip_rect().left() + 40.0), at.y.max(pa.clip_rect().top() + 48.0));
+        let g = pa.layout_no_wrap(format!("Too big for one plate: the dashed lines show the {} pieces (Arrange > Split onto Plates)", (xs.len() - 1) * (ys.len() - 1)), FontId::proportional(13.0), Color32::from_rgb(255, 170, 70));
+        let r = Rect::from_min_size(at - Vec2::new(0.0, g.size().y + 4.0), g.size() + Vec2::new(8.0, 4.0));
+        pa.rect_filled(r, CornerRadius::same(3), Color32::from_black_alpha(190));
+        pa.galley(r.min + Vec2::new(4.0, 2.0), g, Color32::WHITE);
     }
 
     /// Draws the planned cuts over the design (a picture would hide them otherwise).
@@ -619,15 +725,64 @@ impl App {
         for &y in &ys[1..ys.len() - 1] { pa.add(egui::Shape::dashed_line(&[to((b[0] - 5.0, y)), to((b[2] + 5.0, y))], st, 8.0, 5.0)); }
         if let Some((_, p)) = self.tray.plate_plan.as_ref().filter(|_| self.tray.cut_drag.is_none()) {
             for l in p.seams() { pa.add(egui::Shape::line(l.iter().map(|q| to(*q)).collect(), st)); }
-            let r = { let (a, c) = (to((0.0, 0.0)), to((self.tray.plates.pin / 2.0, 0.0))); (c - a).length().max(2.5) };
-            for (_, k) in &p.keys { pa.add(egui::Shape::closed_line(k.iter().map(|q| to(*q)).collect(), st)); }
-            for (q, w) in &p.pins { pa.line_segment([to(*q), to(*w)], Stroke::new(1.0, orange)); for c in [q, w] { pa.circle(to(*c), r, Color32::BLACK, st); } }
+            let s = &self.tray.plates;
+            if s.align == Align::None { return; }
+            let draw = |q: &Slot, col: Color32| {
+                if s.align == Align::Holes { let (a, c) = p.pair(q, s); pa.line_segment([to(a), to(c)], Stroke::new(1.0, col)); }
+                for o in p.outlines(q, s) { pa.add(egui::Shape::closed_line(o.iter().map(|q| to(*q)).collect(), Stroke::new(2.0, col))); }
+            };
+            let all = self.slots_now();
+            let moving = self.tray.slot_drag.map(|d| d.0);
+            for (i, q) in all.iter().enumerate() {
+                let no = if moving == Some(i) { p.why_not(q, &without(&all, i), s).is_some() } else { p.bad.iter().any(|b| b.0 == *q) };
+                if q.k > 0 && q.k + 1 < if q.up { p.xs.len() } else { p.ys.len() } { draw(q, if no { RED } else { orange }); }
+            }
+            // Where a click would put one.
+            if self.tray.slot_tool && moving.is_none() {
+                let near = 12.0 / self.zoom as f64;
+                if !all.iter().any(|q| on_slot(p, q, s, self.mouse, near / 3.0)) { if let Some(q) = cut_near(p, self.mouse, near) { draw(&q, if p.why_not(&q, &all, s).is_some() { RED } else { Color32::WHITE }); } }
+            }
         }
+    }
+
+    /// Drag a pin along its cut; with "Add or remove by hand" on, click to add or remove one. True when it was used.
+    fn slots_input(&mut self, resp: &egui::Response, from: &dyn Fn(Pos2) -> Pt, near: f64) -> bool {
+        let s = self.tray.plates;
+        if s.align == Align::None || self.tray.cut_drag.is_some() { return false; }
+        let all = self.slots_now();
+        let Some((_, p)) = self.tray.plate_plan.as_ref() else { return false };
+        let refused = |why: &str| Some(format!("A pin does not fit there: {why}.\n\nHow to fix it: choose another place on the cut, or make the pins smaller."));
+        if resp.drag_started_by(egui::PointerButton::Primary) {
+            if let Some(m) = resp.ctx.input(|i| i.pointer.press_origin()).map(from) {
+                if let Some(i) = all.iter().rposition(|q| on_slot(p, q, &s, m, near / 2.0)) { self.tray.slot_drag = Some((i, all[i])); self.tray.slots = Some(all); return true; }
+            }
+        }
+        if let Some((i, was)) = self.tray.slot_drag {
+            let Some(q) = all.get(i).copied() else { self.tray.slot_drag = None; return false };
+            let mut q = q;
+            if let Some(m) = resp.interact_pointer_pos().map(from) { q.t = if q.up { m.1.clamp(p.ys[0], *p.ys.last().unwrap()) } else { m.0.clamp(p.xs[0], *p.xs.last().unwrap()) }; }
+            if resp.drag_stopped() || !resp.ctx.input(|i| i.pointer.primary_down()) {
+                if let Some(e) = p.why_not(&q, &without(&all, i), &s) { self.message = refused(e); q = was; }
+                self.tray.slot_drag = None;
+            }
+            if let Some(v) = self.tray.slots.as_mut() { v[i] = q; }
+            return true;
+        }
+        if self.tray.slot_tool && resp.clicked() {
+            let Some(m) = resp.interact_pointer_pos().map(from) else { return true };
+            let mut all = all;
+            if let Some(i) = all.iter().rposition(|q| on_slot(p, q, &s, m, near / 2.0)) { all.remove(i); self.tray.slots = Some(all); }
+            else if let Some(q) = cut_near(p, m, near * 1.5) { match p.why_not(&q, &all, &s) { None => { all.push(q); self.tray.slots = Some(all); } Some(e) => self.message = refused(e) } }
+            else { self.message = Some("Click on one of the orange cut lines to add a pin there, or on a pin to remove it.".into()); }
+            return true;
+        }
+        false
     }
 
     /// Lets you drag the planned cuts. Returns true while one is being dragged.
     pub(super) fn plate_cuts_drag(&mut self, resp: &egui::Response, from: &dyn Fn(Pos2) -> Pt, near: f64) -> bool {
         if !self.tray.plate_win { return false; }
+        if self.slots_input(resp, from, near) { return true; }
         let Some((xs, ys)) = self.tray.cuts.clone() else { return false };
         if resp.drag_started_by(egui::PointerButton::Primary) {
             if let Some(m) = resp.interact_pointer_pos().map(from) {
@@ -636,7 +791,7 @@ impl App {
                 self.tray.cut_drag = hit_x.map(|k| (true, k)).or(hit_y.map(|k| (false, k)));
             }
         }
-        let Some((up, k)) = self.tray.cut_drag else { return false };
+        let Some((up, k)) = self.tray.cut_drag else { return self.tray.slot_tool };
         if let (Some(m), Some((xs, ys))) = (resp.interact_pointer_pos().map(from), self.tray.cuts.as_mut()) {
             if up { let lo = xs[k - 1] + 5.0; let hi = xs[k + 1] - 5.0; xs[k] = m.0.clamp(lo, hi.max(lo)); } else { let lo = ys[k - 1] + 5.0; let hi = ys[k + 1] - 5.0; ys[k] = m.1.clamp(lo, hi.max(lo)); }
         }

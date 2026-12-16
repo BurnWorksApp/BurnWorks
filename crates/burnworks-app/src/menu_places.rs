@@ -133,6 +133,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (PicOutline, "Tools > Picture Selection"),
     (OutlinePhoto, "Tools"),
     (FingerNotch, "Tools"),
+    (JoiningPin, "Tools"),
     (Group, "Arrange"),
     (Ungroup, "Arrange"),
     (AutoGroup, "Arrange"),

@@ -852,7 +852,7 @@ impl App {
     fn menu(&mut self, ui: &mut egui::Ui, s: &Snap) {
         use Act::*;
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| {
+            feel::menu(ui, "File", |ui| {
                 self.items(ui, &[New, NewPlate], s); ui.separator(); self.items(ui, &[NewWindow], s);
                 ui.menu_button("Recent Projects", |ui| {
                     if self.recent.is_empty() { ui.weak("None yet"); }
@@ -873,7 +873,7 @@ impl App {
                 ui.separator(); self.items(ui, &[SaveProcessedBitmap, SaveBackgroundCapture], s);
                 ui.separator(); self.items(ui, &[Exit], s);
             });
-            ui.menu_button("Edit", |ui| {
+            feel::menu(ui, "Edit", |ui| {
                 self.items(ui, &[Undo, Redo, UndoHistory], s); ui.separator();
                 self.items(ui, &[SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete], s); ui.separator();
                 self.items(ui, &[ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection], s); ui.separator();
@@ -881,7 +881,7 @@ impl App {
                 ui.menu_button("Image options", |ui| self.items(ui, &[RefreshImage, ReplaceImage, ReplaceImageFit], s));
                 ui.separator(); self.items(ui, &[Settings], s);
             });
-            ui.menu_button("Tools", |ui| {
+            feel::menu(ui, "Tools", |ui| {
                 self.items(ui, &[ToolSelect, ToolPen], s);
                 ui.menu_button("Draw Shape", |ui| self.items(ui, &SHAPES, s));
                 ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); });
@@ -890,9 +890,9 @@ impl App {
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
-                ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch], s);
+                ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch, JoiningPin], s);
             });
-            ui.menu_button("Arrange", |ui| {
+            feel::menu(ui, "Arrange", |ui| {
                 self.items(ui, &[Group, Ungroup, AutoGroup], s); ui.separator();
                 self.items(ui, &[FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate], s); ui.separator();
                 ui.menu_button("Align", |ui| self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s));
@@ -906,7 +906,7 @@ impl App {
                 ui.separator(); self.items(ui, &[PushForward, PushBackward, PushFront, PushBack, Lock, Unlock], s);
                 ui.separator(); self.items(ui, &[SameWidth, SameHeight, MoveSelection], s);
             });
-            ui.menu_button("Laser Tools", |ui| {
+            feel::menu(ui, "Laser Tools", |ui| {
                 ui.menu_button("Print and Cut", |ui| { self.items(ui, &[PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale], s); ui.separator(); self.items(ui, &[PcReset], s); });
                 ui.separator(); self.items(ui, &[ManageCameras], s);
                 ui.separator(); self.items(ui, &[RotarySetup], s);
@@ -917,14 +917,14 @@ impl App {
                 if self.laser.is_none() { if ui.button("Connect Practice Laser").clicked() { self.laser = Some(Laser::pretend()); } }
                 else if ui.button("Disconnect").clicked() { self.laser = None; self.ready = None; }
             });
-            ui.menu_button("Web Tools", |ui| {
+            feel::menu(ui, "Web Tools", |ui| {
                 self.items(ui, &[Cuttle], s);                ui.menu_button(actions::info(MyLaserTools).0, |ui| {
                     if self.web_tools.is_empty() { ui.weak("None yet. Add them with Manage User Tools."); }
                     for (n, u) in self.web_tools.clone() { if ui.button(&n).on_hover_text(&u).clicked() { self.open_web(&u); } }
                 });
                 ui.separator(); self.items(ui, &[UserTools], s);
             });
-            ui.menu_button("Window", |ui| {
+            feel::menu(ui, "Window", |ui| {
                 self.items(ui, &[ResetLayout], s); self.tool_column_menu(ui);
                 if ui.checkbox(&mut self.ai.place.show, "AI Chat bar").on_hover_text("Ask an AI (your own Claude, OpenAI-style or Ollama model) to change the design. It can never start, frame or fire the laser.").changed() { self.ai.save(); }
                 ui.separator();
@@ -945,11 +945,11 @@ impl App {
                 ui.separator();
                 for i in 0..PANELS.len() { let r = ui.checkbox(&mut self.panels[i], PANELS[i].0); if r.changed() && self.panels[i] { self.side_hidden = false; if LOWER.contains(&i) { self.tab_down = i; } else { self.tab_up = i; } } }
             });
-            ui.menu_button("Language", |ui| {
+            feel::menu(ui, "Language", |ui| {
                 let _ = ui.add(egui::Button::new("English").selected(true));
                 ui.weak("BurnWorks is in English.");
             });
-            ui.menu_button("Help", |ui| {
+            feel::menu(ui, "Help", |ui| {
                 self.items(ui, &[GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, Tutorials, ImportHelp, CameraHelp], s);
                 if ui.button("Release Notes").on_hover_text("What is new in each version, the newest at the top").clicked() { self.notes.open = true; self.notes.since = None; ui.close(); }
                 if ui.button("Reset to Default...").on_hover_text("Put every setting, toolbar, panel and the window back to the usual ones (asks first; designs and libraries are kept)").clicked() { self.reset_all_ask = true; ui.close(); }
@@ -2871,7 +2871,7 @@ impl App {
         // The right-click menu opens with any tool, also when the mouse moved a little (or the button was held a
         // while) during the click; a longer right-button drag still moves the view.
         let menu = feel::right_click_up(&resp, &mut self.rpress);
-        egui::Popup::menu(&resp).open_memory(if menu { Some(egui::SetOpenCommand::Bool(true)) } else if resp.clicked() { Some(egui::SetOpenCommand::Bool(false)) } else { None }).at_pointer_fixed().show(|ui| self.canvas_menu(ui, s));
+        egui::Popup::menu(&resp).open_memory(if menu { Some(egui::SetOpenCommand::Bool(true)) } else if resp.clicked() { Some(egui::SetOpenCommand::Bool(false)) } else { None }).at_pointer_fixed().show(|ui| feel::tall(ui, |ui| self.canvas_menu(ui, s)));
         // A shape dragged in from the Art Library lands where it is dropped.
         if let Some(d) = resp.dnd_release_payload::<tray::ArtDrag>() { if let Some(p) = ui.input(|i| i.pointer.interact_pos()) { self.place_art(d.0, from(p)); } }
         let flash = self.flash.filter(|f| f.1.elapsed().as_secs_f32() < 1.6).map(|f| (f.0, (f.1.elapsed().as_millis() / 200) % 2 == 0));
@@ -2941,6 +2941,7 @@ impl App {
         self.trace_canvas_draw(&pa, &to);
         self.picture_measures_draw(&pa, &to);
         self.cut_draw(&pa, &to);
+        self.split_guides(&pa, &to, bed);
         self.plate_cuts_on_canvas(&pa, &to);
         self.sketch_draw(&pa, &to);
         self.debug_draw(&pa, &to);

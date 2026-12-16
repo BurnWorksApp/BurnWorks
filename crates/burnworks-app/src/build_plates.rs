@@ -91,7 +91,7 @@ impl App {
         (self.node_sel, self.measure, self.measure_pick, self.bend, self.turn_pivot, self.bool_cache) = (None, None, None, None, None, None);
         (self.preview, self.preview_rx, self.tool_win, self.checkup, self.rpress, self.frame_again) = (None, None, None, None, None, None);
         self.trace_ui = Default::default(); self.cut = Default::default(); self.picsel = Default::default(); self.sk = Default::default(); self.export = Default::default();
-        self.tray.cut_drag = None; self.tray.cuts = None; self.tray.plate_plan = None;
+        self.tray.cut_drag = None; self.tray.cuts = None; self.tray.plate_plan = None; (self.tray.slots, self.tray.slot_tool, self.tray.slot_drag) = (None, false, None);
     }
 
     pub(super) fn go_plate(&mut self, k: usize) {

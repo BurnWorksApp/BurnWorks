@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.59.0 (2026-12-16) - beta
+
+Put joining pins where you want them
+
+- Tools > Add Joining Pin: click a cut line to add a pin, click a pin to remove it, or drag it along the cut. Both pieces always get matching halves, and the page of loose pins follows.
+- A design bigger than the bed now shows faint dashed lines where it will be split, while you draw. Settings can turn them off.
+- Pins can go closer to an edge, and two pins can no longer overlap where cuts cross.
+- Undo after a split, then open Split onto Plates again: your cuts and pins are still there.
+- Fixed: long menus ran off the bottom of the screen, so the last items of the Tools menu could not be reached on smaller screens. Menus now scroll.
+
 ## 0.58.0 (2026-12-16) - beta
 
 Puzzle joints and flat pins

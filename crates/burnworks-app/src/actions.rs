@@ -17,7 +17,7 @@ pub enum Act {
     // Tools
     ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar,
     EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
-    CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
+    CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
     // Picture selection (picsel_ui.rs)
     ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
     // Sketch
@@ -82,7 +82,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         MakerBox => ("Box Maker...", "", 0), MakerHinge => ("Living Hinge...", "", 0), MakerComb => ("Kerf Test Comb...", "", 0), MakerJigsaw => ("Jigsaw Puzzle...", "", 0), StencilBridges => ("Stencil Bridges...", "", 0), MakerGear => ("Gear Maker...", "", 0), MakerSign => ("Sign Maker...", "", 0), MakerPack => ("Packaging Maker...", "", 0),
         ToolWand => ("Magic Wand", "", 0), ToolBoxSel => ("Box Select (picture)", "", 0), ToolLasso => ("Lasso", "", 0), ToolPolyLasso => ("Polygon Lasso", "", 0), ToolMagnet => ("Magnet Lasso", "", 0), PicErase => ("Erase Selected Area", "", 0),
         PicKeep => ("Keep Only Selected Area", "", 0), PicInvert => ("Invert Picture Selection", "", 0), PicOutline => ("Selection to Cut Line", "", 0),
-        OutlinePhoto => ("Outline Objects from Photo...", "", 0), FingerNotch => ("Add Finger Notch", "", 0), Tutorials => ("Tutorials", "", 0), SplitPlates => ("Split onto Plates...", "", 0),
+        OutlinePhoto => ("Outline Objects from Photo...", "", 0), FingerNotch => ("Add Finger Notch", "", 0), JoiningPin => ("Add Joining Pin", "", 0), Tutorials => ("Tutorials", "", 0), SplitPlates => ("Split onto Plates...", "", 0),
         Group => ("Group", "Ctrl+G", 0), Ungroup => ("Ungroup", "Ctrl+U", 0), AutoGroup => ("Auto-Group", "", 0), FlipH => ("Flip Horizontal", "Ctrl+Shift+H", 0), FlipV => ("Flip Vertical", "Ctrl+Shift+V", 0),
         MirrorLine => ("Mirror Across Line...", "Ctrl+Shift+M", 0), Rot90Cw => ("Rotate 90° Clockwise", ".", 0), Rot90Ccw => ("Rotate 90° Counter-Clockwise", ",", 0), TwoPointRotate => ("Two-Point Rotate / Scale", "Ctrl+2", 0),
         AlignCenters => ("Align Centers", "Alt+Home", 0), AlignLeft => ("Align Left", "Alt+Left", 0), AlignRight => ("Align Right", "Alt+Right", 0), AlignTop => ("Align Top", "Alt+Up", 0), AlignBottom => ("Align Bottom", "Alt+Down", 0),
@@ -437,6 +437,7 @@ impl App {
             FingerNotch => { self.pick(Tool::Notch, None); if !self.tray.seen.iter().any(|s| s == "notch") { self.tray.tut = Some((5, 0)); } }
             Tutorials => self.tray.tut_list = true,
             SplitPlates => self.open_split(),
+            JoiningPin => self.open_join_pins(),
             MaskImage | CropImage => match self.ed.picture_and_shapes() {
                 Some((i, rings)) => { if self.ed.doc.objs[i].locked { self.message = Some("The picture is locked, so it cannot be changed.\nHow to fix it: Arrange > Unlock Selected Shapes, then try again.".into()); } else if !self.ed.mask_picture(i, &rings, a == CropImage) { self.message = Some("The shape does not cover any of the picture.\nHow to fix it: move the shape over the part of the picture to keep, then try again.".into()); } }
                 None => self.message = Some("Select one picture and the closed shape(s) to keep.".into()),
@@ -538,7 +539,7 @@ pub const ALL_ACTS: &[Act] = {
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant,
-      CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, Tutorials, SplitPlates,
+      CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
       ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
       MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,

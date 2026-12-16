@@ -139,6 +139,7 @@ pub fn about(a: Act) -> &'static str {
         ShowLastPos => "Show where the last Frame went on the design.",
         OptimizeSettings => "Choose the burn order: holes before outsides, and nearby shapes one after another to save travel.",
         Devices => "Add or choose your laser, and find which port it is on.",
+        JoiningPin => "For a design too big for one plate: click on the cut lines to place pins that hold the pieces together. Both pieces get matching halves, and the pins get their own page.",
         _ => "",
     }
 }

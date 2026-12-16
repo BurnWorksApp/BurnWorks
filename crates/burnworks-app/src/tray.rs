@@ -194,7 +194,7 @@ pub const TUTORIALS: [Tutorial; 8] = [
     Tutorial { id: "plates", title: "Split onto plates", steps: &[
         ("What it does", "When a design is bigger than your laser's bed, BurnWorks cuts it into pieces that each fit, and puts each piece on its own page, called a plate (like a 3D printer slicer).", 10),
         ("1. Split", "Select nothing (the whole page is split), then Arrange > Split onto Plates. Choose the joint: Puzzle or Dovetail (both lock together), or Straight. Drag the orange lines to move the cuts, then press Split.\n\nFor a photo, keep \"Cut round each piece\" ticked, so each piece is cut out after it is burned.", 10),
-        ("2. Line the pieces up", "Puzzle: rounded tabs all along the cut, like a jigsaw. They line up by themselves and give the most edge to glue.\n\nStraight with Bow-tie pins: a slot is cut across each joint, half in each piece. Cut the pins from scrap (they get their own page), lay the pieces side by side, drop a pin into each slot, and glue.\n\nFor a tight fit, set the cutting layer's Kerf Offset to half the width your laser burns away. Try one joint on scrap first.", 10),
+        ("2. Line the pieces up", "Puzzle: rounded tabs all along the cut, like a jigsaw. They line up by themselves and give the most edge to glue.\n\nStraight with Bow-tie pins: a slot is cut across each joint, half in each piece. Cut the pins from scrap (they get their own page), lay the pieces side by side, drop a pin into each slot, and glue.\n\nTools > Add Joining Pin lets you choose the places: click a cut line to add a pin, click a pin to remove it, or drag it along the cut. Do this before you press Split.\n\nFor a tight fit, set the cutting layer's Kerf Offset to half the width your laser burns away. Try one joint on scrap first.", 10),
         ("3. Cut each plate", "Each plate is a page: \"Plate 1 of 2\", \"Plate 2 of 2\". Cut plate 1, then switch to plate 2 in the page tabs and cut it. You can save the project and finish another day; plates that were cut show a tick.", 10),
     ] },
     Tutorial { id: "piece", title: "E. Your cut insert (a shape from the library)", steps: &[
@@ -362,7 +362,15 @@ pub struct Tray {
     pub cuts_for: [f64; 4],
     pub cut_drag: Option<(bool, usize)>,
     /// The joints and pin holes shown with them, and what they were worked out for (design box, shapes, cuts, settings).
-    pub plate_plan: Option<(([f64; 4], usize, Option<(Vec<f64>, Vec<f64>)>, PlateSettings), Plan)>,
+    pub plate_plan: Option<(([f64; 4], usize, Option<(Vec<f64>, Vec<f64>)>, PlateSettings, Option<Vec<split_plates::Slot>>), Plan)>,
+    /// Pins you placed yourself (None: BurnWorks places them), whether clicks on the cuts add and remove them, the one
+    /// being dragged (and where it was), and the last split, for the same design again.
+    pub slots: Option<Vec<split_plates::Slot>>,
+    pub slot_tool: bool,
+    pub slot_drag: Option<(usize, split_plates::Slot)>,
+    pub last_split: Option<split_plates::LastSplit>,
+    /// The design's box for the faint split lines, measured a few times a second at most: when, how many shapes.
+    pub guide: Option<(std::time::Instant, usize, [f64; 4])>,
     /// Live outlines: the settings the shown outlines were found with, the finding running now (its settings and
     /// where it leaves its result), and the straightened photo shared with it (which photo and size it is).
     pub traced: Option<tp::Settings>,
@@ -375,7 +383,7 @@ impl Default for Tray {
         Tray { lib, cat: String::new(), find: String::new(), sel: None, new_cat: String::new(), add_name: String::new(), add_cat: "Wrenches".into(), cats_open: false, thumbs: vec![], view: if cfg!(test) { ArtView::default() } else { Some(panels::load_json::<ArtView>("art-view.json")).filter(|v| (ICON_MIN..=ICON_MAX).contains(&v.icon)).unwrap_or_default() },
             win: false, photo: None, photo_name: String::new(), photo_rgb: None, empty: None, empty_name: String::new(), empty_clicks: vec![], on_empty: false, method: Method::Marks, a4: false, poster: false, marks: tp::sheet_marks(false), coin: 0, coin_mm: 24.26, clicks: vec![], real: (300.0, 200.0), two_mm: 300.0,
             set: tp::Settings::default(), sheet: None, coin_at: None, piece: None, piece_used: None, piece_outline: true, found: vec![], names: vec![], edge_left: 0, note: String::new(), tex: None, layer: 0, fix_pick: 0, fix_len: 0.0, notch: 20.0,
-            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::load(), cuts: None, cuts_for: [0.0; 4], cut_drag: None, plate_plan: None, traced: None, live: None, live_sheet: None }
+            tut: None, tut_list: false, seen: if cfg!(test) { vec![] } else { panels::load_json("tutorials.json") }, plate_win: false, plates: PlateSettings::load(), cuts: None, cuts_for: [0.0; 4], cut_drag: None, plate_plan: None, slots: None, slot_tool: false, slot_drag: None, last_split: None, guide: None, traced: None, live: None, live_sheet: None }
     }
 }
 /// A photo made at most 2400 pixels across (ample for 1 mm), any kind of pixel.
