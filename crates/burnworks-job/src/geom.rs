@@ -8,7 +8,8 @@ pub fn rect(x: f64, y: f64, w: f64, h: f64) -> Path { Path { pts: vec![(x, y), (
 
 pub fn ellipse(cx: f64, cy: f64, rx: f64, ry: f64, tol: f64) -> Path {
     let r = rx.abs().max(ry.abs()).max(1e-6);
-    let n = (std::f64::consts::PI / (1.0 - (tol / r).min(0.5)).acos()).ceil().clamp(8.0, 2000.0) as usize;
+    // A multiple of 4, so there is a point at each end of both axes and the size is exact.
+    let n = ((std::f64::consts::PI / (1.0 - (tol / r).min(0.5)).acos()).ceil().clamp(8.0, 2000.0) as usize).next_multiple_of(4);
     Path { pts: (0..n).map(|i| { let a = i as f64 * std::f64::consts::TAU / n as f64; (cx + rx * a.cos(), cy + ry * a.sin()) }).collect(), closed: true }
 }
 

@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::ai_chat::{self, AiPrefs, Out};
+use crate::chat_link::{self, Link};
 use crate::mcp;
 use bars::Edge;
 use serde::{Deserialize, Serialize};
@@ -38,18 +39,22 @@ pub struct AiChat {
     /// The set-up window, with the choices being edited.
     pub setup: Option<AiPrefs>,
     show_key: bool,
+    /// The user's own Claude Code session, when that is the chosen service.
+    pub link: Arc<chat_link::Hub>,
     /// Sends requests (tests put a pretend service here).
     pub http: ai_chat::Http,
 }
 impl Default for AiChat {
     fn default() -> Self {
         let (calls_tx, calls_rx) = std::sync::mpsc::channel();
-        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, http: ai_chat::real_http() }
+        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http() }
     }
 }
 impl AiChat {
     pub fn save(&self) { panels::save_json(FILE, &self.place); }
-    pub fn busy(&self) -> bool { self.run.is_some() }
+    pub fn busy(&self) -> bool { self.run.is_some() || self.link.busy() }
+    /// A design change by the connected session, for the conversation.
+    pub fn step(&mut self, tool: &str, r: Result<(), String>) { self.lines.push(Line::Step(match r { Ok(()) => format!("used {tool}"), Err(e) => format!("{tool} was refused: {}", e.lines().next().unwrap_or("")) })); }
 }
 
 /// Which way the arrow points: towards where the conversation opens (or, when open, back towards the edge).
@@ -139,7 +144,7 @@ impl App {
             let r = ui.add(te.hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));
             if (r.gained_focus() || r.clicked()) && me.ai_needs_setup() { r.surrender_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) { *go = true; }
-            if busy { if ui.button("Stop").on_hover_text("Stop the AI after its current step.").clicked() { if let Some((_, c)) = &me.ai.run { c.store(true, std::sync::atomic::Ordering::Relaxed); } } }
+            if busy { if ui.button("Stop").on_hover_text("Stop the AI after its current step.").clicked() { if let Some((_, c)) = &me.ai.run { c.store(true, std::sync::atomic::Ordering::Relaxed); } if me.ai.link.busy() { me.ai.link.stop(); me.ai.lines.push(Line::Problem("Stopped.".into())); } } }
             else if ui.add_enabled(!me.ai.input.trim().is_empty(), egui::Button::new("Send")).clicked() { *go = true; }
         };
         if side { ui.vertical(|ui| layout(ui, self, &mut go)); } else { ui.horizontal(|ui| layout(ui, self, &mut go)); }
@@ -160,6 +165,7 @@ impl App {
         self.ai.input.clear();
         self.ai.lines.push(Line::You(q.clone()));
         if !self.ai.place.open { self.ai.place.open = true; self.ai.save(); }
+        if self.prefs.ai.provider == ai_chat::CLAUDE_CODE { self.ai.link.ask(q); return; }
         let skip = self.ai.turns.len().saturating_sub(KEEP_TURNS);
         let history: Vec<Value> = self.ai.turns[skip..].iter().flatten().cloned().collect();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -171,7 +177,8 @@ impl App {
     /// Each frame: carries out the AI's design changes and shows what it said.
     pub(super) fn ai_step(&mut self, _ctx: &egui::Context) {
         let calls: Vec<mcp::Call> = self.ai.calls_rx.try_iter().take(20).collect();
-        for c in calls { self.run_design_call(c, "AI chat"); }
+        for c in calls { let _ = self.run_design_call(c, "AI chat"); }
+        for t in self.ai.link.take_replies() { self.ai.lines.push(Line::Ai(t)); }
         let got: Vec<Out> = match &self.ai.run { Some((rx, _)) => rx.try_iter().collect(), None => return };
         for o in got {
             match o {
@@ -184,8 +191,40 @@ impl App {
         if self.ai.lines.len() > 400 { self.ai.lines.drain(..100); }
     }
 
+    /// With Claude Code chosen: whether the session is connected, and how to connect it.
+    fn ai_link_row(&mut self, ui: &mut egui::Ui) {
+        if !self.prefs.mcp_on {
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(Color32::from_rgb(230, 150, 60), "AI agents is off, so Claude Code cannot connect.");
+                if ui.button("Turn it on").clicked() { self.prefs.mcp_on = true; panels::save_json("settings.json", &self.prefs); }
+            });
+            return;
+        }
+        if let Some(e) = &self.agents.error { ui.colored_label(RED, e); return; }
+        match self.ai.link.link() {
+            Link::Ready => { ui.colored_label(Color32::from_rgb(90, 190, 110), "Claude Code is connected."); }
+            Link::Working => { ui.weak("Claude Code is working. If it asks something, look at its window."); }
+            Link::Away => {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(Color32::from_rgb(230, 150, 60), "Claude Code is not connected.");
+                    if ui.button("Open Claude Code").on_hover_text("Opens Claude Code in its own window, connected to this chat. Sign in there if it asks, and leave the window open. It can use BurnWorks's design tools and nothing else on this PC.").clicked() {
+                        if let Err(e) = chat_link::open_claude() { self.message = Some(e); }
+                    }
+                });
+                ui.collapsing("Use a session you already have", |ui| {
+                    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "BurnWorks.exe".into());
+                    ui.horizontal_wrapped(|ui| { ui.label("1. Once, in a terminal:"); if ui.button("Copy the command").clicked() { ui.ctx().copy_text(chat_link::add_command(&exe)); } });
+                    ui.horizontal_wrapped(|ui| { ui.label("2. In a Claude Code session opened after that, type:"); if ui.button("Copy the words").clicked() { ui.ctx().copy_text(chat_link::PHRASE.into()); } });
+                    ui.weak("No session id is needed. The session keeps its own tools and permissions.");
+                });
+                // "Connected" lasts a little after a session leaves: look again soon.
+            }
+        }
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(5));
+    }
+
     fn ai_transcript(&mut self, ui: &mut egui::Ui) {
-        egui::ScrollArea::vertical().id_salt("ai-lines").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+        if self.prefs.ai.provider == ai_chat::CLAUDE_CODE { self.ai_link_row(ui); }        egui::ScrollArea::vertical().id_salt("ai-lines").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
             if self.ai.lines.is_empty() { ui.weak("Ask for a change, for example: \"add a 50 mm circle in the middle\" or \"set layer 1 to 300 mm/min at 40%\". The AI can change the design (Ctrl+Z undoes it); it never starts the laser."); }
             for l in &self.ai.lines {
                 match l {
@@ -195,7 +234,7 @@ impl App {
                     Line::Problem(t) => { ui.colored_label(Color32::from_rgb(230, 150, 60), t); }
                 }
             }
-            if self.ai.busy() { ui.horizontal(|ui| { ui.spinner(); ui.weak("Thinking..."); }); }
+            if self.ai.busy() { ui.horizontal(|ui| { ui.spinner(); ui.weak(if self.ai.link.busy() && self.ai.link.link() != Link::Working { "Waiting for Claude Code to pick this up..." } else { "Thinking..." }); }); }
         });
     }
 
@@ -210,13 +249,19 @@ impl App {
             ui.add_space(4.0);
             for (i, n) in ai_chat::PROVIDERS.iter().enumerate() {
                 let p = i as u8 + 1;
-                let tip = match p { 1 => "Claude, with your own key from the Anthropic Console (console.anthropic.com). Paid by use.", 2 => "Any service that speaks the OpenAI chat API: type its address, model name and key.", _ => "A model running on this PC with Ollama (ollama.com): no key or account. Fetch a model that can use tools, such as llama3.1." };
+                let tip = match p { 1 => "Claude, with your own key from the Anthropic Console (console.anthropic.com). Paid by use.", 2 => "Any service that speaks the OpenAI chat API: type its address, model name and key.", ai_chat::CLAUDE_CODE => "Your own Claude Code on this PC answers the chat, with the account you are signed in to there. No key.", _ => "A model running on this PC with Ollama (ollama.com): no key or account. Fetch a model that can use tools, such as llama3.1." };
                 if ui.radio(d.provider == p, *n).on_hover_text(tip).clicked() && d.provider != p {
                     if d.model.is_empty() || d.model == ai_chat::default_model(d.provider) { d.model = ai_chat::default_model(p).into(); }
                     d.provider = p;
                     d.url.clear();
                 }
             }
+            if d.provider == ai_chat::CLAUDE_CODE {
+                ui.add_space(4.0);
+                ui.label("Your own Claude Code session on this PC answers what you type here. No key or session id is needed.");
+                ui.label("Press Save, then Open Claude Code in the chat. To use a session you already have, see the steps there.");
+                ui.weak("Claude Code must be installed and signed in. Its use counts towards your own Claude plan or key. Saving turns on Edit > Settings > AI agents, which lets it reach the design.");
+            } else {
             egui::Grid::new("ai-setup").num_columns(2).show(ui, |ui| {
                 ui.label("Model"); ui.add(egui::TextEdit::singleline(&mut d.model).hint_text("the model's name").desired_width(280.0)); ui.end_row();
                 ui.label("Address"); ui.add(egui::TextEdit::singleline(&mut d.url).hint_text(ai_chat::default_url(d.provider)).desired_width(280.0)).on_hover_text("Leave empty for the usual address."); ui.end_row();
@@ -227,6 +272,7 @@ impl App {
                 }
             });
             ui.weak("The key is kept in BurnWorks's settings on this PC. Exported settings leave it out.");
+            }
             let problem = d.ready().err();
             if let Some(p) = &problem { ui.colored_label(Color32::from_rgb(230, 150, 60), format!("Not ready: {p}.")); }
             ui.horizontal(|ui| {
@@ -236,7 +282,7 @@ impl App {
             });
         });
         match done {
-            Some(true) => { self.prefs.ai = d; panels::save_json("settings.json", &self.prefs); }
+            Some(true) => { if d.provider == ai_chat::CLAUDE_CODE { self.prefs.mcp_on = true; self.ai.place.open = true; self.ai.save(); } self.prefs.ai = d; panels::save_json("settings.json", &self.prefs); }
             Some(false) => {}
             None => if open { self.ai.setup = Some(d); },
         }

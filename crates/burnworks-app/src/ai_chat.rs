@@ -18,7 +18,8 @@ use std::time::Duration;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct AiPrefs {
-    /// 0: not set up, 1: Claude, 2: OpenAI-style service, 3: Ollama on this PC.
+    /// 0: not set up, 1: Claude, 2: OpenAI-style service, 3: Ollama on this PC, 4: the user's own Claude Code session
+    /// (see `chat_link`; needs no model, address or key).
     pub provider: u8,
     pub model: String,
     /// The service's address (empty: the usual one).
@@ -26,7 +27,8 @@ pub struct AiPrefs {
     pub key: String,
 }
 
-pub const PROVIDERS: [&str; 3] = ["Claude (Anthropic)", "OpenAI-style service", "Ollama on this PC"];
+pub const PROVIDERS: [&str; 4] = ["Claude (Anthropic)", "OpenAI-style service", "Ollama on this PC", "Claude Code (your own session)"];
+pub const CLAUDE_CODE: u8 = 4;
 /// The model filled in when a service is chosen.
 pub fn default_model(provider: u8) -> &'static str { match provider { 1 => "claude-sonnet-5-5", 3 => "llama3.1", _ => "" } }
 pub fn default_url(provider: u8) -> &'static str { match provider { 1 => "https://api.anthropic.com", 2 => "https://api.openai.com/v1", _ => "http://localhost:11434" } }
@@ -34,6 +36,7 @@ pub fn default_url(provider: u8) -> &'static str { match provider { 1 => "https:
 impl AiPrefs {
     /// Ready to chat, or what is missing and how to fix it.
     pub fn ready(&self) -> Result<(), String> {
+        if self.provider == CLAUDE_CODE { return Ok(()); }
         if !(1..=3).contains(&self.provider) { return Err("the AI chat is not set up yet. How to fix it: choose a service in the AI chat set-up".into()); }
         if self.model.trim().is_empty() { return Err("no model is chosen. How to fix it: type the model's name in the AI chat set-up".into()); }
         if self.provider != 3 && self.key.trim().is_empty() { return Err("no key is set. How to fix it: paste your key from the service's website into the AI chat set-up".into()); }
@@ -41,7 +44,7 @@ impl AiPrefs {
         if !(u.starts_with("https://") || u.starts_with("http://localhost") || u.starts_with("http://127.0.0.1")) { return Err("the service's address must start with https:// (or be on this PC). How to fix it: check the address in the AI chat set-up".into()); }
         Ok(())
     }
-    pub fn valid(&self) -> bool { self.provider <= 3 && self.model.len() <= 200 && self.url.len() <= 500 && self.key.len() <= 1000 }
+    pub fn valid(&self) -> bool { self.provider <= CLAUDE_CODE && self.model.len() <= 200 && self.url.len() <= 500 && self.key.len() <= 1000 }
     fn base(&self) -> String { let u = if self.url.trim().is_empty() { default_url(self.provider) } else { self.url.trim() }; u.trim_end_matches('/').to_string() }
     fn claude(&self) -> bool { self.provider == 1 }
     /// Where requests go.

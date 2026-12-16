@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.53.0 (2026-12-15) - beta
+
+Claude Code in the AI chat
+
+- AI chat: your own Claude Code session can now answer it. In the chat press Set up, choose Claude Code and Save, then press Open Claude Code. No key and no session id is needed. The services with a key, and Ollama, work as before.
+- A session you already have can join too: copy the command and the words from Use a session you already have. Other AI agents that speak MCP can join the same way, with the new chat tool.
+- The chat shows whether Claude Code is connected, waiting or working, and Stop has its next design change refused. It can change the design only: it can never start, frame or fire the laser.
+- AI agents can put a shape on another layer, instead of deleting it and drawing it again.
+- Circles have their exact size. Before, a circle could show, and burn, up to 0.02 mm too small.
+
 ## 0.52.0 (2026-12-15) - beta
 
 Set Home Here, and job times that match

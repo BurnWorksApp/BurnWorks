@@ -20,6 +20,8 @@ pub struct Agents {
 impl App {
     /// Each frame: the server follows the setting, and waiting tool calls are carried out on the design.
     pub(super) fn agents_step(&mut self, ctx: &egui::Context) {
+        let link = self.ai.link.clone();
+        link.set_on(self.prefs.mcp_on && self.prefs.ai.provider == crate::ai_chat::CLAUDE_CODE);
         if !self.prefs.mcp_on {
             if self.agents.server.take().is_some() { self.agent_note("Stopped: AI agents can no longer reach the design."); }
             self.agents.tried = None;
@@ -31,18 +33,24 @@ impl App {
         if self.agents.tried.as_ref() != Some(&want) {
             self.agents.server = None;
             let c = ctx.clone();
-            match mcp::start(want.0, want.1.clone(), move || c.request_repaint()) {
+            match mcp::start(want.0, want.1.clone(), link.clone(), move || c.request_repaint()) {
                 Ok(s) => { self.agents.error = None; self.agent_note(&format!("Listening for AI agents on this PC at http://127.0.0.1:{}/mcp", s.port)); self.agents.server = Some(s); }
                 Err(e) => self.agents.error = Some(e),
             }
             self.agents.tried = Some(want);
         }
         let calls: Vec<mcp::Call> = match &self.agents.server { Some(s) => s.calls.try_iter().take(50).collect(), None => vec![] };
-        for c in calls { self.run_design_call(c, "Agent"); }
+        for c in calls {
+            // Stop in the AI chat: the session learns of it at its next change.
+            if link.stopped() { let _ = c.reply.send(Err("The user pressed Stop in BurnWorks. Change nothing more; call chat again and wait.".into())); continue; }
+            let tool = c.tool.clone();
+            let r = self.run_design_call(c, "Agent");
+            if link.link() == crate::chat_link::Link::Working { self.ai.step(&tool, r); }
+        }
     }
 
     /// Carries out one design tool use (from an AI agent or the AI chat) and answers it. Logged in the AI agents list.
-    pub(super) fn run_design_call(&mut self, c: mcp::Call, who: &str) {
+    pub(super) fn run_design_call(&mut self, c: mcp::Call, who: &str) -> Result<(), String> {
         let bed = self.bed_size();
         let r = mcp::run(&mut self.ed, &c.tool, &c.args, self.layer, bed);
         match &r {
@@ -50,7 +58,9 @@ impl App {
             Err(e) => self.agent_note(&format!("{who} tried {} and was refused: {}", c.tool, e.lines().next().unwrap_or(""))),
             _ => {}
         }
+        let done = r.as_ref().map(|_| ()).map_err(|e| e.clone());
         let _ = c.reply.send(r.map(|x| x.0));
+        done
     }
 
     fn agent_note(&mut self, t: &str) {
@@ -91,10 +101,10 @@ impl App {
                 });
                 ui.add_space(4.0);
                 ui.label(RichText::new("Connect Claude Code").strong());
-                let cmd = format!("claude mcp add --transport http burnworks http://127.0.0.1:{}/mcp --header \"Authorization: Bearer {}\"", p.mcp_port, p.mcp_key);
+                let cmd = format!("claude mcp add --scope user --transport http burnworks http://127.0.0.1:{}/mcp --header \"Authorization: Bearer {}\"", p.mcp_port, p.mcp_key);
                 ui.horizontal(|ui| { ui.weak("Run this once in a terminal:"); if ui.button("Copy the command").clicked() { copy = Some(cmd.clone()); } });
                 let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "BurnWorks.exe".into());
-                let cmd2 = format!("claude mcp add burnworks -- \"{exe}\" --mcp-stdio");
+                let cmd2 = crate::chat_link::add_command(&exe);
                 ui.horizontal(|ui| { ui.weak("Or, keeping the key out of the agent's settings:"); if ui.button("Copy the stdio command").clicked() { copy = Some(cmd2.clone()); } });
                 ui.weak("Other agents: an MCP server over HTTP at the address above, with the header Authorization: Bearer and the secret key; or a stdio server: run BurnWorks.exe with --mcp-stdio (BurnWorks must be open with AI agents on). Keep the key private: anyone with it, on this PC, can change your design.");
             });

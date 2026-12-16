@@ -9,12 +9,13 @@
 //! The server is off until the user turns it on in Settings. It answers only requests that carry the key, refuses
 //! requests from web pages (a browser sends an Origin header), and caps the size of what it reads.
 
+use crate::chat_link::{self, Hub};
 use crate::doc::*;
 use burnworks_core::checker::Pt;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,11 +24,15 @@ use std::time::Duration;
 pub const PORT: u16 = 47801;
 /// Largest request body read (bytes).
 const MAX_BODY: usize = 2 * 1024 * 1024;
+/// Most requests answered at the same time (one of them may be a waiting `chat`).
+const MAX_AT_ONCE: usize = 16;
+/// How many seconds a `chat` call may wait, from BurnWorks' own stdio bridge.
+pub const WAIT_HEADER: &str = "x-burnworks-wait";
 /// Protocol versions understood, newest first.
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// The tools an agent can use. None of them reaches the laser.
-pub const TOOLS: [&str; 10] = ["get_design", "add_rectangle", "add_ellipse", "add_path", "add_text", "move_shapes", "delete_shapes", "set_layer", "import_file", "save_project"];
+pub const TOOLS: [&str; 11] = ["get_design", "add_rectangle", "add_ellipse", "add_path", "add_text", "move_shapes", "move_to_layer", "delete_shapes", "set_layer", "import_file", "save_project"];
 
 /// A tool call waiting for the design (answered on the screen's thread, where the design lives).
 pub struct Call { pub tool: String, pub args: Value, pub reply: Sender<Result<Value, String>> }
@@ -54,17 +59,26 @@ pub fn new_key() -> String {
 }
 
 /// Starts listening on 127.0.0.1:`port`. `wake` is called when a tool call arrives (to redraw the screen).
-pub fn start(port: u16, key: String, wake: impl Fn() + Send + 'static) -> Result<Server, String> {
+/// `hub` joins the `chat` tool to the AI chat bar.
+pub fn start(port: u16, key: String, hub: Arc<Hub>, wake: impl Fn() + Send + Sync + 'static) -> Result<Server, String> {
     if key.len() < 16 { return Err("The secret key is missing.\nHow to fix it: press New key in the AI agents window.".into()); }
     let l = TcpListener::bind(("127.0.0.1", port)).map_err(|e| format!("Port {port} could not be used ({e}).\nHow to fix it: choose another port in the AI agents window, or close the program using it."))?;
     l.set_nonblocking(true).map_err(|e| e.to_string())?;
     let stop = Arc::new(AtomicBool::new(false));
     let (tx, rx) = channel();
     let st = stop.clone();
+    let shared = Arc::new((key, hub, wake));
+    let at_once = Arc::new(AtomicUsize::new(0));
     std::thread::spawn(move || {
         while !st.load(Ordering::Relaxed) {
             match l.accept() {
-                Ok((s, _)) => { let _ = s.set_nonblocking(false); serve(s, &key, &tx, &wake); }
+                Ok((s, _)) => {
+                    let _ = s.set_nonblocking(false);
+                    if at_once.fetch_add(1, Ordering::Relaxed) >= MAX_AT_ONCE { at_once.fetch_sub(1, Ordering::Relaxed); continue; }
+                    // Each request on its own thread: a chat call waiting for a question must not hold up the others.
+                    let (sh, tx, st, n) = (shared.clone(), tx.clone(), st.clone(), at_once.clone());
+                    std::thread::spawn(move || { serve(s, &sh.0, &tx, &sh.1, &st, &sh.2); n.fetch_sub(1, Ordering::Relaxed); });
+                }
                 Err(_) => std::thread::sleep(Duration::from_millis(50)),
             }
         }
@@ -73,19 +87,42 @@ pub fn start(port: u16, key: String, wake: impl Fn() + Send + 'static) -> Result
 }
 
 /// One HTTP request: checked, answered, closed.
-fn serve(s: TcpStream, key: &str, tx: &Sender<Call>, wake: &dyn Fn()) {
+fn serve(s: TcpStream, key: &str, tx: &Sender<Call>, hub: &Hub, stop: &AtomicBool, wake: &dyn Fn()) {
     let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = s.set_write_timeout(Some(Duration::from_secs(5)));
     let Ok(mut w) = s.try_clone() else { return };
+    let Ok(line) = s.try_clone() else { return };
     let mut r = BufReader::new(s);
+    // The question handed over by this request, in case it cannot be delivered.
+    let mut handed: Option<String> = None;
     let (status, body) = match read_request(&mut r) {
         Err(code) => (code, String::new()),
-        Ok(req) => answer(&req, key, &mut |c: Call| { let ok = tx.send(c).is_ok(); wake(); ok }),
+        Ok(req) => {
+            let usual = req.header(WAIT_HEADER).and_then(|v| v.parse().ok()).map(Duration::from_secs).unwrap_or(chat_link::WAIT);
+            answer(&req, key, &mut |c: Call| {
+                if c.tool == chat_link::TOOL {
+                    let gone = || stop.load(Ordering::Relaxed) || hung_up(&line);
+                    let got = hub.chat(c.args.get("reply").and_then(|v| v.as_str()), chat_link::wait_of(&c.args, usual), &gone, wake);
+                    handed = got.as_ref().ok().cloned().flatten();
+                    let _ = c.reply.send(got.map(|q| chat_link::answer(q.as_deref())));
+                    return true;
+                }
+                let ok = tx.send(c).is_ok(); wake(); ok
+            })
+        }
     };
     let reason = match status { 200 => "OK", 202 => "Accepted", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error" };
     let head = format!("HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n{}\r\n", body.len(), if status == 405 { "Allow: POST\r\n" } else { "" });
-    let _ = w.write_all(head.as_bytes());
-    let _ = w.write_all(body.as_bytes());
+    let sent = w.write_all(head.as_bytes()).and_then(|_| w.write_all(body.as_bytes()));
+    if let (Err(_), Some(q)) = (sent, handed) { hub.give_back(q); wake(); }
+}
+
+/// The agent has closed its end of the connection (it was stopped, or gave up waiting).
+fn hung_up(s: &TcpStream) -> bool {
+    if s.set_nonblocking(true).is_err() { return true; }
+    let r = s.peek(&mut [0u8; 1]);
+    let _ = s.set_nonblocking(false);
+    match r { Ok(n) => n == 0, Err(e) => e.kind() != std::io::ErrorKind::WouldBlock }
 }
 
 /// What was asked: method, path, headers (names in lower case) and body.
@@ -137,13 +174,13 @@ pub fn answer(req: &Req, key: &str, call: &mut dyn FnMut(Call) -> bool) -> (u16,
             let v = if VERSIONS.contains(&asked) { asked } else { VERSIONS[0] };
             json!({ "protocolVersion": v, "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": "BurnWorks", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": "BurnWorks laser design. Units are millimetres; x goes right and y goes up from the bed's corner. These tools change the design only: they cannot start, frame or fire the laser. A person checks the design and presses Start in BurnWorks." })
+                "instructions": "BurnWorks laser design. Units are millimetres; x goes right and y goes up from the bed's corner. These tools change the design only: they cannot start, frame or fire the laser. A person checks the design and presses Start in BurnWorks. If the user asks you to connect to the BurnWorks chat, call the chat tool and keep answering there." })
         }
         "ping" => json!({}),
-        "tools/list" => json!({ "tools": tool_list() }),
+        "tools/list" => { let mut t = tool_list(); if let Some(a) = t.as_array_mut() { a.push(chat_link::tool()); } json!({ "tools": t }) }
         "tools/call" => {
             let name = msg.pointer("/params/name").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if !TOOLS.contains(&name.as_str()) { return (200, rpc_error(id, -32602, &format!("There is no tool called {name:?}."))); }
+            if name != chat_link::TOOL && !TOOLS.contains(&name.as_str()) { return (200, rpc_error(id, -32602, &format!("There is no tool called {name:?}."))); }
             let args = msg.pointer("/params/arguments").cloned().unwrap_or(json!({}));
             let (tx, rx) = channel();
             if !call(Call { tool: name, args, reply: tx }) { return (200, rpc_error(id, -32603, "BurnWorks is closing.")); }
@@ -172,6 +209,7 @@ pub fn tool_list() -> Value {
         { "name": "add_path", "description": "Adds a line through points (mm), closed into a shape if closed is true.", "inputSchema": { "type": "object", "properties": { "points": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "description": "[[x, y], ...] in mm" }, "closed": { "type": "boolean" }, "layer": layer }, "required": ["points"] } },
         { "name": "add_text", "description": "Adds text, its middle at x, y (mm).", "inputSchema": { "type": "object", "properties": { "text": { "type": "string" }, "x": num("mm"), "y": num("mm"), "height": num("Letter height, mm"), "font": { "type": "string", "description": "An installed font's name (leave out for the default)" }, "layer": layer }, "required": ["text", "x", "y"] } },
         { "name": "move_shapes", "description": "Moves shapes by dx, dy (mm).", "inputSchema": { "type": "object", "properties": { "ids": ids, "dx": num("mm"), "dy": num("mm") }, "required": ["ids", "dx", "dy"] } },
+        { "name": "move_to_layer", "description": "Puts shapes on another layer, so they burn with that layer's settings (a layer's settings apply to every shape on it).", "inputSchema": { "type": "object", "properties": { "ids": ids, "layer": layer }, "required": ["ids", "layer"] } },
         { "name": "delete_shapes", "description": "Deletes shapes (Ctrl+Z in BurnWorks brings them back).", "inputSchema": { "type": "object", "properties": { "ids": ids }, "required": ["ids"] } },
         { "name": "set_layer", "description": "Changes a layer's settings for when a person burns the job: mode (line, fill, outline_fill, picture), speed (mm/min), power (percent of the laser's maximum) and passes.", "inputSchema": { "type": "object", "properties": { "layer": layer, "mode": { "type": "string", "enum": ["line", "fill", "outline_fill", "picture"] }, "speed": num("mm/min, 10 to 100000"), "power": num("0 to 100 percent"), "passes": { "type": "integer", "minimum": 1, "maximum": 100 } }, "required": ["layer"] } },
         { "name": "import_file", "description": "Imports a drawing or picture file from this computer (SVG, DXF, PDF, AI, HPGL, G-code, STL, PNG, JPG and more) into the design.", "inputSchema": { "type": "object", "properties": { "path": { "type": "string", "description": "Full path of the file" } }, "required": ["path"] } },
@@ -246,6 +284,16 @@ pub fn run(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)
             ed.keep();
             ed.transform(&[1.0, 0.0, 0.0, 1.0, dx, dy]);
             Ok((json!({ "moved": ids.len() }), format!("moved {} shape(s) by {dx}, {dy} mm", ids.len())))
+        }
+        "move_to_layer" => {
+            let ids = ids_of(ed, a)?;
+            if a.get("layer").is_none_or(|l| l.is_null()) { return Err("layer is missing (0 to 29).".into()); }
+            let l = layer_of(a, layer)?;
+            ed.sel = ids.clone();
+            ed.keep();
+            for &i in &ids { ed.doc.objs[i].layer = l; }
+            ed.changed = true;
+            Ok((json!({ "moved": ids.len(), "layer": l }), format!("put {} shape(s) on layer {l:02}", ids.len())))
         }
         "delete_shapes" => {
             let ids = ids_of(ed, a)?;

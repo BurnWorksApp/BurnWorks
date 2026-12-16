@@ -105,8 +105,9 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - An Art Library for your saved shapes
 
 ## AI agents (optional)
-- **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, or a model on your PC with Ollama. Design tools only, every change can be undone, and it can never start, frame or fire the laser
+- **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, a model on your PC with Ollama, or your own Claude Code session. Design tools only, every change can be undone, and it can never start, frame or fire the laser
 
+- **Claude Code in the AI chat**: your own Claude Code session answers what you type in BurnWorks, with no key and no session id. Open Claude Code starts one that can only use BurnWorks's design tools, or connect a session you already have
 - Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add and change shapes and text, set layer speed and power, import files and save the project
 - An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
 - Agents that start their servers as programs can run BurnWorks.exe --mcp-stdio, so the secret key stays out of their settings; Help > Connect an AI agent opens the setup

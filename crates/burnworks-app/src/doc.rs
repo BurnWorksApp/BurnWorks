@@ -237,6 +237,8 @@ impl Obj {
         Some((g, rgba))
     }
     pub fn bounds(&self) -> [f64; 4] {
+        // Exact at any angle, not from the outline's straight pieces.
+        if let Kind::Ellipse { rx, ry } = self.kind { let m = &self.at; let (x, y) = ((m[0] * rx).hypot(m[2] * ry), (m[1] * rx).hypot(m[3] * ry)); return [m[4] - x, m[5] - y, m[4] + x, m[5] + y]; }
         self.outline().pts.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
     }
 }
