@@ -255,7 +255,7 @@ pub fn is_circle(o: &Obj) -> bool {
 /// Layers 30 and 31 are the tool layers T1 and T2: shown, never burned.
 pub const T1: usize = 30;
 pub const BURN_LAYERS: usize = 30;
-pub fn default_layers() -> Vec<Layer> { (0..32).map(|i| if i >= T1 { Layer { name: format!("T{}", i - T1 + 1), output: false, ..Default::default() } } else { Layer { name: format!("Layer {}", i + 1), speed: 6000.0, ..Default::default() } }).collect() }
+pub fn default_layers() -> Vec<Layer> { (0..32).map(|i| if i >= T1 { Layer { name: format!("T{}", i - T1 + 1), output: false, ..Default::default() } } else { Layer { name: format!("Layer {}", i + 1), speed: 6000.0, auto_overscan: true, ..Default::default() } }).collect() }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Doc {

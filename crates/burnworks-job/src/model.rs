@@ -61,6 +61,8 @@ pub struct Layer {
     pub ramp_min: f64,
     /// Run-up in mm, always at zero power.
     pub overscan: f64,
+    /// Work the run-up out from the speed and how fast the laser speeds up; `overscan` is used when that is not known.
+    pub auto_overscan: bool,
     /// Pictures burned both ways: shift the right-to-left lines this many mm to the right (-2 to 2), to line them
     /// up with the left-to-right ones. Found with a scanning offset test; 0 is off.
     pub scan_offset: f64,
@@ -96,7 +98,21 @@ pub struct Layer {
 
 impl Default for Layer {
     fn default() -> Self {
-        Layer { name: "Layer".into(), mode: Mode::Line, output: true, speed: 1000.0, power: Power::saturating(20.0), min_power: Power::OFF, constant_power: false, air: false, passes: 1, z_offset: 0.0, z_step: 0.0, interval: 0.1, angle: 0.0, angle_step: 0.0, bidirectional: true, cross_hatch: false, flood_fill: false, ramp: 0.0, ramp_min: 0.0, overscan: 2.5, scan_offset: 0.0, dot_width: 0.0, scan_angle: 0.0, kerf: 0.0, gaps: Gaps::None, overcut: 0.0, lead_in: 0.0, lead_out: 0.0, lead_angle: 0.0, lead_arc: false, tabs_skip_inner: false, tab_power: 0.0, grouping: Grouping::AllAtOnce, priority: 0, pic: PicSettings::default() }
+        Layer { name: "Layer".into(), mode: Mode::Line, output: true, speed: 1000.0, power: Power::saturating(20.0), min_power: Power::OFF, constant_power: false, air: false, passes: 1, z_offset: 0.0, z_step: 0.0, interval: 0.1, angle: 0.0, angle_step: 0.0, bidirectional: true, cross_hatch: false, flood_fill: false, ramp: 0.0, ramp_min: 0.0, overscan: 2.5, auto_overscan: false, scan_offset: 0.0, dot_width: 0.0, scan_angle: 0.0, kerf: 0.0, gaps: Gaps::None, overcut: 0.0, lead_in: 0.0, lead_out: 0.0, lead_angle: 0.0, lead_arc: false, tabs_skip_inner: false, tab_power: 0.0, grouping: Grouping::AllAtOnce, priority: 0, pic: PicSettings::default() }
+    }
+}
+
+/// The longest run-up Auto gives: past this a lower speed is the better answer.
+pub const MAX_AUTO_OVERSCAN: f64 = 30.0;
+
+impl Layer {
+    /// Run-up past each end of a line going along `u` (a unit direction), in mm. Auto: the distance the head needs to
+    /// reach the layer speed, v^2 / 2a, and a little more. `accel`: X and Y in mm/s2, as the laser reports them.
+    pub fn run_up(&self, accel: Option<[f64; 2]>, u: Pt) -> f64 {
+        let Some(a) = accel.filter(|a| self.auto_overscan && a.iter().all(|v| v.is_finite() && *v > 0.0)) else { return self.overscan };
+        let along = [(a[0], u.0), (a[1], u.1)].iter().filter(|x| x.1.abs() > 1e-9).map(|x| x.0 / x.1.abs()).fold(f64::INFINITY, f64::min);
+        let v = self.speed / 60.0;
+        (v * v / (2.0 * along) * 1.05 + 0.1).min(MAX_AUTO_OVERSCAN)
     }
 }
 
@@ -149,5 +165,7 @@ pub struct Options {
     pub material: f64,
     /// Use Selection Origin: measure the job origin from this box (the selection) instead of the whole job.
     pub origin_box: Option<[f64; 4]>,
+    /// How fast X and Y speed up (mm/s2), for Auto overscan. None: not known.
+    pub accel: Option<[f64; 2]>,
 }
-impl Default for Options { fn default() -> Self { Options { start: StartFrom::Absolute, anchor: (0.0, 0.0), rotary: Rotary::Off, inner_first: true, reduce_travel: true, material: 0.0, origin_box: None } } }
+impl Default for Options { fn default() -> Self { Options { start: StartFrom::Absolute, anchor: (0.0, 0.0), rotary: Rotary::Off, inner_first: true, reduce_travel: true, material: 0.0, origin_box: None, accel: None } } }

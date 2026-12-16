@@ -67,6 +67,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Each layer colour keeps its last settings for your next design, even after a restart (or loads your defaults every time, if you prefer)
 - Modes: Line (cut or score), Fill (engrave), Outline fill, Picture
 - Fill interval, angle, cross-hatch, overscan, flood fill and bi-directional fill
+- Overscanning, worked out from the speed and how fast your laser speeds up, or your own distance
 - Kerf offset, perforation, tabs, overcut, lead-in and lead-out
 - Sub-layers, per-shape order and power, Z offset and Z step per pass
 - Tool layers for guides and notes that never burn

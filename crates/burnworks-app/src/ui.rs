@@ -1491,6 +1491,7 @@ impl App {
         let Some(i) = self.edit_layer else { return };
         let mut open = true;
         let use_z = self.use_z;
+        let accel = self.accel(&self.snap());
         let l = &mut self.ed.doc.layers[i];
         let subs = &mut self.ed.doc.subs;
         let adv = &mut self.layer_adv;
@@ -1580,11 +1581,21 @@ impl App {
                 }
                 if matches!(l.mode, Mode::Fill | Mode::Image) {
                     ui.label("Bi-directional"); ui.checkbox(&mut l.bidirectional, "").on_hover_text("Burn in both directions (faster). Off: every line left to right."); ui.end_row();
-                    let mut on = l.overscan > 0.0;
+                    let mut on = l.overscan > 0.0 || l.auto_overscan;
                     ui.label("Overscanning");
                     ui.horizontal(|ui| {
-                        if ui.checkbox(&mut on, "").on_hover_text("Extra moves past the end of each line, laser off, so the head is at full speed when it burns. Stops dark edges.").changed() { l.overscan = if on { 2.5 } else { 0.0 }; }
-                        crate::ui::feel::num_on(ui, on, egui::DragValue::new(&mut l.overscan).range(0.0..=30.0).speed(0.1).len_unit()).on_hover_text("How far past each end");
+                        if ui.checkbox(&mut on, "").on_hover_text("Extra moves past the end of each line, laser off, so the head is at full speed when it burns. Stops dark edges.").changed() { l.overscan = if on { 2.5 } else { 0.0 }; l.auto_overscan = on; }
+                        if on && ui.checkbox(&mut l.auto_overscan, "Auto").on_hover_text("Works out the distance from this layer's speed and how fast your laser speeds up (it reports that when connected). Untick to type your own.").changed() && l.overscan <= 0.0 { l.overscan = 2.5; }
+                        if l.auto_overscan {
+                            let ang = if l.mode == Mode::Image { l.scan_angle } else { l.angle }.to_radians();
+                            let d = l.run_up(accel, (ang.cos(), ang.sin()));
+                            let text = units::len_text(d);
+                            match accel {
+                                None => { ui.weak(format!("{text} until a laser is connected")).on_hover_text("BurnWorks does not know yet how fast your laser speeds up. Connect it and the distance is worked out."); }
+                                Some(_) if d >= burnworks_job::model::MAX_AUTO_OVERSCAN => { ui.colored_label(Color32::from_rgb(255, 170, 60), format!("{text} (the most)")).on_hover_text("At this speed your laser needs more room than that to get up to speed, so the ends of the lines may burn darker. A lower speed helps."); }
+                                _ => { ui.label(text).on_hover_text("How far past each end, less where the bed ends."); }
+                            }
+                        } else { crate::ui::feel::num_on(ui, on, egui::DragValue::new(&mut l.overscan).range(0.0..=30.0).speed(0.1).len_unit()).on_hover_text("How far past each end"); }
                     });
                     ui.end_row();
                 }
@@ -1659,12 +1670,18 @@ impl App {
         if s.firmware.starts_with("Galvo ") || burnworks_core::k40::is_k40(&s.firmware) { return burnworks_core::motion::Limits::steady(top); }
         burnworks_core::motion::Limits::from_settings(|k| s.settings.get(&k).copied(), top)
     }
+    /// How fast X and Y speed up, when the laser has said so (GRBL). Other controllers: not known.
+    pub(super) fn accel(&self, s: &Snap) -> Option<[f64; 2]> {
+        if !s.connected || s.firmware.starts_with("Galvo ") || burnworks_core::k40::is_k40(&s.firmware) { return None; }
+        let g = |k: u32| s.settings.get(&k).copied().filter(|v| v.is_finite() && *v > 0.0);
+        Some([g(120)?, g(121)?])
+    }
     fn options(&self, s: &Snap) -> Options {
         Options {
             start: match self.start { 0 => StartFrom::Absolute, 1 => StartFrom::CurrentPosition((s.work[0], s.work[1])), _ => StartFrom::UserOrigin(self.origin) },
             anchor: self.anchor, material: self.material, inner_first: self.inner_first, reduce_travel: self.reduce_travel, origin_box: if self.sel_origin && !self.ed.sel.is_empty() { self.ed.bounds() } else { None },
             rotary: match self.rotary { 0 => Rotary::Off, 1 => Rotary::Chuck { axis: self.rot_axis, mm_per_turn: self.rot_turn, diameter: self.rot_dia }, _ => Rotary::Roller { axis: self.rot_axis, mm_per_turn: self.rot_turn, diameter: self.rot_dia } },
-            ..Default::default()
+            accel: self.accel(s),
         }
     }
 

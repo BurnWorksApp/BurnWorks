@@ -334,7 +334,7 @@ fn moves(shapes: &[Shape], l: &Layer, pass: u32, o: &Options, lim: &Limits, at: 
                 for ang in if l.cross_hatch { vec![a, a + 90.0] } else { vec![a] } {
                     let rows: Vec<Vec<(Pt, Pt, f64)>> = hatch(&r, l.interval, ang).into_iter().map(|v| v.into_iter().map(|(p, q)| (p, q, 1.0)).collect()).collect();
                     let rows = if l.ramp > 0.0 { ramped(rows, &r, l) } else { rows };
-                    scan(rows, l, lim, at, &mut out, 0.0);
+                    scan(rows, l, &|u| l.run_up(o.accel, u), lim, at, &mut out, 0.0);
                 }
             }
         }
@@ -374,14 +374,14 @@ fn moves(shapes: &[Shape], l: &Layer, pass: u32, o: &Options, lim: &Limits, at: 
                 }
                 if !spans.is_empty() { rows.push(spans); }
             }
-            if l.scan_angle == 0.0 { scan(rows, l, lim, at, &mut out, l.scan_offset); }
+            if l.scan_angle == 0.0 { scan(rows, l, &|u| l.run_up(o.accel, u), lim, at, &mut out, l.scan_offset); }
             else {
                 // Angled: scan on the turned grid, turn the moves back onto the bed, then shorten any run-up that
                 // would leave the bed (towards the row it belongs to; run-ups are always at zero power).
                 let free = Limits { min_x: -1e9, min_y: -1e9, max_x: 1e9, max_y: 1e9, ..*lim };
                 let mut a = rot(*at, -l.scan_angle);
                 let mut tmp = Vec::new();
-                scan(rows, l, &free, &mut a, &mut tmp, l.scan_offset);
+                scan(rows, l, &|u| l.run_up(o.accel, rot(u, l.scan_angle)), &free, &mut a, &mut tmp, l.scan_offset);
                 let mut w: Vec<Move> = tmp.into_iter().map(|m| with_end(m, rot(m.end(), l.scan_angle))).collect();
                 let inside = |p: Pt| p.0 >= lim.min_x && p.0 <= lim.max_x && p.1 >= lim.min_y && p.1 <= lim.max_y;
                 for k in 0..w.len() {
@@ -413,8 +413,8 @@ fn follow_at(p: &[Pt], at: &mut Pt, out: &mut Vec<Move>, f: f64) {
 }
 
 /// Rows of spans, with overscan run-up kept inside the bed and always at zero power.
-/// `shift`: scanning offset for pictures; right-to-left rows are sent this far to the right.
-fn scan(rows: Vec<Vec<(Pt, Pt, f64)>>, l: &Layer, lim: &Limits, at: &mut Pt, out: &mut Vec<Move>, shift: f64) {
+/// `run_up`: how far, for a row going this way. `shift`: scanning offset for pictures; right-to-left rows are sent this far to the right.
+fn scan(rows: Vec<Vec<(Pt, Pt, f64)>>, l: &Layer, run_up: &dyn Fn(Pt) -> f64, lim: &Limits, at: &mut Pt, out: &mut Vec<Move>, shift: f64) {
     for (k, mut row) in rows.into_iter().enumerate() {
         if l.bidirectional && k % 2 == 1 { row.reverse(); for s in &mut row { std::mem::swap(&mut s.0, &mut s.1); } }
         if shift != 0.0 && l.bidirectional && row[0].0 .0 > row[0].1 .0 { for s in &mut row { s.0 .0 += shift; s.1 .0 += shift; } }
@@ -422,7 +422,7 @@ fn scan(rows: Vec<Vec<(Pt, Pt, f64)>>, l: &Layer, lim: &Limits, at: &mut Pt, out
         let n = d(a, b).max(1e-9);
         let u = ((b.0 - a.0) / n, (b.1 - a.1) / n);
         let room = |p: Pt, dir: Pt| {
-            let mut t = l.overscan;
+            let mut t = run_up(u);
             for (p, v, lo, hi) in [(p.0, dir.0, lim.min_x, lim.max_x), (p.1, dir.1, lim.min_y, lim.max_y)] {
                 if v > 1e-9 { t = t.min((hi - p) / v); } else if v < -1e-9 { t = t.min((lo - p) / v); }
             }

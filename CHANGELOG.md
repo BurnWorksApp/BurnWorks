@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.55.0 (2026-12-15) - beta
+
+Auto overscan
+
+- Overscanning has an Auto setting (double-click a Fill or Image layer). BurnWorks works out how far the head must run past each line from the layer speed and how fast your laser speeds up, so it burns at full speed from edge to edge. The fixed 2.5 mm was too short at high speeds, which can leave dark edges.
+- New layers start with Auto. Saved projects and the layer settings BurnWorks remembers keep their own distance: tick Auto to change them, or untick it to type your own.
+- Auto needs a connected GRBL laser, which reports how fast it speeds up. With other lasers your own distance is used. A longer run-up makes a fill take longer.
+
 ## 0.54.0 (2026-12-15) - beta
 
 Build plate tabs
