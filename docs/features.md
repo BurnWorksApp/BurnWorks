@@ -83,7 +83,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Measure** by dragging or clicking two points; a measure started on a picture stays on it and resizes with it; **Scale picture to match** sizes a picture from a real length
 - **Your own button order**: Window > Rearrange buttons, then drag the buttons of the top toolbar (and its dividing lines) and the tool column into the order you like; it is saved, and Reset button order puts the usual order back
 - **Box Select** for pictures: drag a box, then Keep Only Selected Area trims the picture to it
-- **Pictures list** in Cuts / Layers when two or more pictures are on the bed: a small picture and the file name of each, Show (hidden pictures are not burned), select, move Up or Down the stack, Lock, and **See-through** (fade a picture on screen to draw or trace over it; the burn is unchanged)
+- **Pictures list** in Cuts / Layers when two or more pictures are on the bed: a small picture and the name of each (double-click a name to type your own), Show (hidden pictures are not burned), select, move Up or Down the stack, Lock, and **See-through** (fade a picture on screen to draw or trace over it; the burn is unchanged)
 - Crop and mask pictures
 
 ## Running jobs

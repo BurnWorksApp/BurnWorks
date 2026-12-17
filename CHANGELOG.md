@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.63.0 (2026-12-17) - beta
+
+Give pictures your own names
+
+- In the Pictures list (under Cuts / Layers, when a design has two or more pictures), double-click a name and type your own, such as "Dog, left side". Enter keeps it, Escape cancels.
+- The name is saved with the project, and Undo puts the old one back. The picture file on your computer keeps its own name.
+- Leave the box empty to go back to the plain name ("Picture 1", "Picture 2").
+
 ## 0.62.0 (2026-12-17) - beta
 
 Put the toolbar buttons in your own order
