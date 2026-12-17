@@ -144,6 +144,21 @@ impl Obj {
         if let Kind::Sketch { sk } = &self.kind { return sk.paths().into_iter().map(|(p, c)| Path { pts: p.iter().map(|q| ap(&self.at, *q)).collect(), closed: c }).collect(); }
         vec![self.outline()]
     }
+    /// Every outline without copying its points: the points, how to place them on the bed, and whether it is closed.
+    pub fn each_line(&self, mut f: impl FnMut(&[Pt], &Mat, bool)) {
+        match &self.kind {
+            Kind::Path { pts, closed } => f(pts, &self.at, *closed),
+            Kind::Multi { paths } => for (p, c) in paths { f(p, &self.at, *c); },
+            Kind::Text { style } => for (p, c) in crate::text::outline(style).iter() { f(p, &self.at, *c); },
+            _ => for p in self.outlines() { f(&p.pts, &ID, p.closed); },
+        }
+    }
+    /// The box round every outline (as drawn, in straight pieces).
+    pub fn lines_box(&self) -> [f64; 4] {
+        let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        self.each_line(|pts, at, _| for p in pts { let p = ap(at, *p); b = [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]; });
+        b
+    }
     fn outline(&self) -> Path {
         let (pts, closed) = match &self.kind {
             Kind::Rect { w, h, r } => {
@@ -220,6 +235,15 @@ impl Obj {
         let g = self.grid(sx, sy, l.pic.negative, 60_000_000)?;
         Some(Raster { x: g.b[0], y: g.b[1], w_mm: g.b[2] - g.b[0], h_mm: g.b[3] - g.b[1], w: g.w, h: g.h, val: g.dark })
     }
+    /// This shape as a job gets it. `boxes`: only where a picture lies, not its dots (for framing, which takes no time).
+    pub fn job_shape(&self, layers: &[Layer], boxes: bool) -> Shape {
+        let body = match &self.kind {
+            Kind::Image { .. } if boxes => { let b = self.bounds(); Body::Image(Raster { x: b[0], y: b[1], w_mm: b[2] - b[0], h_mm: b[3] - b[1], w: 1, h: 1, val: vec![0] }) }
+            Kind::Image { .. } => match self.raster(&layers[self.layer]) { Some(r) => Body::Image(r), None => Body::Paths(vec![]) },
+            _ => Body::Paths(self.outlines()),
+        };
+        Shape { body, layer: self.layer, group: self.group }
+    }
     /// A quick look at the result for the screen: rgba, top row first, at most about `max_px` across.
     pub fn preview(&self, l: &Layer, max_px: usize) -> Option<(Grid, Vec<u8>)> {
         let b = self.bounds();
@@ -239,6 +263,7 @@ impl Obj {
     pub fn bounds(&self) -> [f64; 4] {
         // Exact at any angle, not from the outline's straight pieces.
         if let Kind::Ellipse { rx, ry } = self.kind { let m = &self.at; let (x, y) = ((m[0] * rx).hypot(m[2] * ry), (m[1] * rx).hypot(m[3] * ry)); return [m[4] - x, m[5] - y, m[4] + x, m[5] + y]; }
+        if matches!(self.kind, Kind::Path { .. } | Kind::Multi { .. }) { return self.lines_box(); }
         self.outline().pts.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
     }
 }
@@ -411,12 +436,14 @@ impl Editor {
     pub fn hit(&self, p: Pt, tol: f64) -> Option<usize> {
         let near = |pa: &Path| { let n = pa.pts.len(); (0..if pa.closed { n } else { n.saturating_sub(1) }).map(|i| seg_dist(p, pa.pts[i], pa.pts[(i + 1) % n])).fold(f64::MAX, f64::min) };
         // A hidden picture (Pictures list > Show off) cannot be clicked.
-        let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| if o.opts.hide { vec![] } else { o.outlines() }).collect();
+        // Nor can a shape whose box is not under the mouse, so its points need not be looked at.
+        let far = |o: &Obj| { let b = o.lines_box(); p.0 < b[0] - tol || p.0 > b[2] + tol || p.1 < b[1] - tol || p.1 > b[3] + tol };
+        let outs: Vec<Vec<Path>> = self.doc.objs.iter().map(|o| if o.opts.hide || far(o) { vec![] } else { o.outlines() }).collect();
         if let Some(i) = (0..outs.len()).rev().find(|&i| outs[i].iter().any(|q| near(q) <= tol)) { return Some(i); }
         (0..outs.len()).rev().find(|&i| outs[i].iter().filter(|q| q.closed && geom::inside(&q.pts, p)).count() % 2 == 1)
     }
     pub fn shapes(&self, only_selected: bool) -> Vec<Shape> {
-        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS && !o.opts.hide).map(|(_, o)| Shape { body: match &o.kind { Kind::Image { .. } => match o.raster(&self.doc.layers[o.layer]) { Some(r) => Body::Image(r), None => Body::Paths(vec![]) }, _ => Body::Paths(o.outlines()) }, layer: o.layer, group: o.group }).collect()
+        self.doc.objs.iter().enumerate().filter(|(i, o)| (!only_selected || self.sel.contains(i)) && o.layer < BURN_LAYERS && !o.opts.hide).map(|(_, o)| o.job_shape(&self.doc.layers, false)).collect()
     }
     /// Each job shape's own settings, in the same order as `shapes`.
     pub fn shape_opts(&self, only_selected: bool) -> Vec<ShapeOpts> {

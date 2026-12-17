@@ -86,7 +86,38 @@ pub fn pc_matrix(d: [Pt; 2], l: [Pt; 2], scale: bool) -> Option<Mat> {
     Some([c, s, -s, c, l[0].0 - (c * d[0].0 - s * d[0].1), l[0].1 - (s * d[0].0 + c * d[0].1)])
 }
 
-impl App {
+/// Everything a job is made from, on its own, so the job can be made away from the window's thread.
+pub(super) struct JobPlan { objs: Vec<Obj>, layers: Vec<Layer>, subs: Vec<(usize, Layer)>, mirror: bool, targets: Option<Mat> }
+
+impl JobPlan {
+    /// The job's shapes and layers, ready for the job maker.
+    pub(super) fn make(&self) -> (Vec<Shape>, Vec<Layer>) { self.with_subs(self.shapes(false)) }
+    /// Whether anything is on a layer (or sub-layer) that burns.
+    pub(super) fn burns(&self) -> bool { let (shapes, layers) = self.with_subs(self.shapes(true)); shapes.iter().any(|q| layers.get(q.layer).is_some_and(|l| l.output)) }
+
+    /// The shapes for a job, moved onto the printed targets when Print and Cut alignment is on. `boxes`: pictures only
+    /// as the box they lie in.
+    pub(super) fn shapes(&self, boxes: bool) -> Vec<Shape> {
+        let mut v: Vec<Shape> = self.objs.iter().map(|o| o.job_shape(&self.layers, boxes)).collect();
+        // Rotary Setup > Mirror Output: flip the job up-down round its middle, for a rotary that turns the other way.
+        if self.mirror {
+            let mut b = [f64::MAX, f64::MIN];
+            for s in &v { match &s.body { Body::Paths(p) => for q in p.iter().flat_map(|p| &p.pts) { b = [b[0].min(q.1), b[1].max(q.1)]; }, Body::Image(r) => b = [b[0].min(r.y), b[1].max(r.y + r.h_mm)] } }
+            let m = b[0] + b[1];
+            for s in v.iter_mut() { match &mut s.body {
+                Body::Paths(p) => for path in p.iter_mut() { for q in path.pts.iter_mut() { q.1 = m - q.1; } },
+                Body::Image(r) => { r.y = m - r.y - r.h_mm; let w = r.w; let rows: Vec<Vec<u8>> = r.val.chunks(w).map(|c| c.to_vec()).rev().collect(); r.val = rows.concat(); }
+            } }
+        }
+        let Some(m) = &self.targets else { return v };
+        for s in v.iter_mut() {
+            match &mut s.body {
+                Body::Paths(p) => for path in p.iter_mut() { for q in path.pts.iter_mut() { *q = ap(m, *q); } },
+                Body::Image(r) => { r.x += m[4]; r.y += m[5]; }
+            }
+        }
+        v
+    }
     /// The layers for a job, with each sub-layer added as a layer of its own that burns the same shapes as its
     /// parent, after it. Pictures only go to picture sub-layers, and outlines only to the other kinds.
     ///
@@ -94,19 +125,19 @@ impl App {
     /// that share of its power (never more), burned in priority order within their layer's turn (lower first;
     /// ordinary shapes count as 0). Every copy is an ordinary layer to the job checker.
     pub(super) fn with_subs(&self, mut shapes: Vec<Shape>) -> (Vec<Shape>, Vec<Layer>) {
-        let mut layers = self.ed.doc.layers.clone();
+        let mut layers = self.layers.clone();
         // For each layer: (its parent layer, shape priority, 0 = main / 1 = sub-layer), for the burn order.
         let mut origin: Vec<(usize, i32, u8)> = (0..layers.len()).map(|i| (i, 0, 0)).collect();
-        let opts = self.ed.shape_opts(self.only_sel);
+        let opts: Vec<&ShapeOpts> = self.objs.iter().map(|o| &o.opts).collect();
         if opts.len() == shapes.len() {
             let mut made: Vec<((usize, i32, u64), usize)> = vec![];
-            for (s, o) in shapes.iter_mut().zip(&opts) {
-                if o.is_default() || !o.valid() || s.layer >= self.ed.doc.layers.len() { continue; }
+            for (s, o) in shapes.iter_mut().zip(opts) {
+                if o.is_default() || !o.valid() || s.layer >= self.layers.len() { continue; }
                 let key = (s.layer, o.priority, o.power_scale.to_bits());
                 let k = match made.iter().find(|m| m.0 == key) {
                     Some(m) => m.1,
                     None => {
-                        let p = &self.ed.doc.layers[s.layer];
+                        let p = &self.layers[s.layer];
                         let f = o.power_scale / 100.0;
                         let mut l = p.clone();
                         l.power = Power::saturating(p.power.percent() * f);
@@ -121,7 +152,7 @@ impl App {
                 s.layer = k;
             }
         }
-        for (parent, l) in &self.ed.doc.subs {
+        for (parent, l) in &self.subs {
             if !l.output || !layers.get(*parent).is_some_and(|p| p.output) { continue; }
             let k = layers.len();
             let extra: Vec<Shape> = shapes.iter().filter(|s| origin.get(s.layer).is_some_and(|o| o.0 == *parent) && (matches!(s.body, Body::Image(_)) == (l.mode == Mode::Image))).map(|s| Shape { layer: k, ..s.clone() }).collect();
@@ -132,38 +163,30 @@ impl App {
         }
         // Burn order: the layers' own order, then shape priority inside each layer's turn, then its sub-layers.
         let mut order: Vec<usize> = (0..layers.len()).collect();
-        let base: Vec<(i32, usize)> = self.ed.doc.layers.iter().enumerate().map(|(i, l)| (l.priority, i)).collect();
+        let base: Vec<(i32, usize)> = self.layers.iter().enumerate().map(|(i, l)| (l.priority, i)).collect();
         order.sort_by_key(|&k| { let (p, sp, sub) = origin[k]; (base[p], sub, sp, k) });
         for (rank, &k) in order.iter().enumerate() { layers[k].priority = rank as i32; }
         (shapes, layers)
     }
+}
 
-    /// The shapes for a job, moved onto the printed targets when Print and Cut alignment is on.
-    pub(super) fn job_shapes(&mut self) -> Option<Vec<Shape>> {
-        let mut v = self.ed.shapes(self.only_sel);
-        // Rotary Setup > Mirror Output: flip the job up-down round its middle, for a rotary that turns the other way.
-        if self.rotary > 0 && self.rot_mirror {
-            let mut b = [f64::MAX, f64::MIN];
-            for s in &v { match &s.body { Body::Paths(p) => for q in p.iter().flat_map(|p| &p.pts) { b = [b[0].min(q.1), b[1].max(q.1)]; }, Body::Image(r) => b = [b[0].min(r.y), b[1].max(r.y + r.h_mm)] } }
-            let m = b[0] + b[1];
-            for s in v.iter_mut() { match &mut s.body {
-                Body::Paths(p) => for path in p.iter_mut() { for q in path.pts.iter_mut() { q.1 = m - q.1; } },
-                Body::Image(r) => { r.y = m - r.y - r.h_mm; let w = r.w; let rows: Vec<Vec<u8>> = r.val.chunks(w).map(|c| c.to_vec()).rev().collect(); r.val = rows.concat(); }
-            } }
+impl App {
+    /// What a job is made from, taken from the design now. Making the shapes from it (`JobPlan::make`) can be done on
+    /// another thread: a large photo takes about a second, and the window must not wait for it.
+    pub(super) fn job_plan(&mut self) -> Option<JobPlan> {
+        let objs: Vec<Obj> = self.ed.doc.objs.iter().enumerate().filter(|(i, o)| (!self.only_sel || self.ed.sel.contains(i)) && o.layer < BURN_LAYERS && !o.opts.hide).map(|(_, o)| o.clone()).collect();
+        let mut targets = None;
+        if self.pc_mode != 0 {
+            let (Some(d0), Some(d1), Some(l0), Some(l1)) = (self.pc_design[0], self.pc_design[1], self.pc_laser[0], self.pc_laser[1]) else { self.message = Some("Print and Cut: both targets need a design mark and a laser position first.\n\nHow to fix it: for each target, select its mark in the design, move the laser's red dot onto the printed mark, and use Set First Target Position (Alt+1), then Set Second Target Position (Alt+2). Or use the Start Wizard (Alt+0).".into()); return None };
+            let Some(m) = pc_matrix([d0, d1], [l0, l1], self.pc_mode == 1) else { self.message = Some("Print and Cut: the two targets are in the same place.\n\nHow to fix it: choose two targets far apart (opposite corners of the design work best).".into()); return None };
+            let turned = m[1].abs() > 1e-6 || (m[0] - 1.0).abs() > 1e-6;
+            if turned && objs.iter().any(|o| matches!(o.kind, Kind::Image { .. })) { self.message = Some("Print and Cut cannot turn or resize pictures. Use Align without scaling and line the print up squarely, or leave pictures out.".into()); return None; }
+            targets = Some(m);
         }
-        if self.pc_mode == 0 { return Some(v); }
-        let (Some(d0), Some(d1), Some(l0), Some(l1)) = (self.pc_design[0], self.pc_design[1], self.pc_laser[0], self.pc_laser[1]) else { self.message = Some("Print and Cut: both targets need a design mark and a laser position first.\n\nHow to fix it: for each target, select its mark in the design, move the laser's red dot onto the printed mark, and use Set First Target Position (Alt+1), then Set Second Target Position (Alt+2). Or use the Start Wizard (Alt+0).".into()); return None };
-        let Some(m) = pc_matrix([d0, d1], [l0, l1], self.pc_mode == 1) else { self.message = Some("Print and Cut: the two targets are in the same place.\n\nHow to fix it: choose two targets far apart (opposite corners of the design work best).".into()); return None };
-        let turned = m[1].abs() > 1e-6 || (m[0] - 1.0).abs() > 1e-6;
-        for s in v.iter_mut() {
-            match &mut s.body {
-                Body::Paths(p) => for path in p.iter_mut() { for q in path.pts.iter_mut() { *q = ap(&m, *q); } },
-                Body::Image(r) => { if turned { self.message = Some("Print and Cut cannot turn or resize pictures. Use Align without scaling and line the print up squarely, or leave pictures out.".into()); return None; } r.x += m[4]; r.y += m[5]; }
-            }
-        }
-        Some(v)
+        Some(JobPlan { objs, layers: self.ed.doc.layers.clone(), subs: self.ed.doc.subs.clone(), mirror: self.rotary > 0 && self.rot_mirror, targets })
     }
-
+    /// Where the job's shapes lie. Pictures are only their box here (their dots take long to work out).
+    pub(super) fn job_boxes(&mut self) -> Option<Vec<Shape>> { Some(self.job_plan()?.shapes(true)) }
     /// Cameras / Overlays panel and Manage Cameras.
     pub(super) fn camera_panel(&mut self, ui: &mut egui::Ui) {
         ui.label("Use a photo of the bed, taken from above, to place designs on your material.");

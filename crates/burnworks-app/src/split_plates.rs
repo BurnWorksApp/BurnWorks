@@ -87,7 +87,7 @@ const WALL: f64 = 1.5;
 const BLEED: f64 = 0.3;
 
 fn bounds_of(p: impl Iterator<Item = Pt>) -> [f64; 4] { p.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, q| [b[0].min(q.0), b[1].min(q.1), b[2].max(q.0), b[3].max(q.1)]) }
-fn box_of(objs: &[Obj]) -> [f64; 4] { bounds_of(objs.iter().flat_map(|o| o.outlines().into_iter().flat_map(|p| p.pts))) }
+fn box_of(objs: &[Obj]) -> [f64; 4] { objs.iter().map(|o| o.lines_box()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]) }
 fn is_picture(o: &Obj) -> bool { matches!(o.kind, Kind::Image { .. }) }
 
 /// How many pieces across and up are needed, and where the cuts go.

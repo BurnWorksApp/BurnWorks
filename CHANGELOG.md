@@ -14,6 +14,17 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.61.0 (2026-12-17) - beta
+
+Big designs and photos are much faster
+
+- Very large designs draw much faster: a trace with a million points is about nine times quicker on screen, and dragging it about three times.
+- Start, Preview and the Job Queue no longer freeze the window while a large photo is prepared. Frame with a photo answers at once.
+- Preview of a photo job is smooth, also while it plays, and shows the real shades instead of solid black.
+- Preview now fits what is burned, so small jobs are no longer tiny in it.
+- Making a job from a very detailed trace takes about a quarter of the time. The jobs themselves are unchanged.
+- Fixed: the next-step hints could say "That is a whole first job: well done" after only pressing Frame.
+
 ## 0.60.0 (2026-12-16) - beta
 
 Material Analyzer: find the right speed and power

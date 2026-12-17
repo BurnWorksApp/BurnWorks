@@ -54,7 +54,8 @@ impl App {
     pub fn coach_done(&mut self, bit: u32) {
         if self.prefs.coach_seen & bit == bit { return; }
         self.prefs.coach_seen |= bit;
-        if self.prefs.coach_seen & SEEN_ALL == SEEN_ALL && !self.prefs.coach_off {
+        // Only starting a job earns this: someone who started one before ever framing would get it for pressing Frame.
+        if bit == SEEN_START && self.prefs.coach_seen & SEEN_ALL == SEEN_ALL && !self.prefs.coach_off {
             self.message = Some("That is a whole first job: well done.\n\nThe next-step hints are finished. Help > Show Next-Step Hints brings them back any time.".into());
         }
         panels::save_json("settings.json", &self.prefs);

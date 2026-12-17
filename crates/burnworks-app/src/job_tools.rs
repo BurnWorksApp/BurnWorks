@@ -5,7 +5,7 @@ use super::*;
 use crate::jobsim::{self, Move};
 
 /// What the Preview window shows.
-pub struct Preview { pub moves: Vec<Move>, pub secs: Vec<f64>, pub stats: (f64, f64, f64), pub at: f64, pub play: bool, pub travel: bool, pub bounds: [f64; 4] }
+pub struct Preview { pub moves: Vec<Move>, pub secs: Vec<f64>, pub stats: (f64, f64, f64), pub at: f64, pub play: bool, pub travel: bool, pub bounds: [f64; 4], pub(super) pic: Option<preview_pic::Pic> }
 
 /// Test-only grid of squares on layers (the windows now burn their tests directly: see mattest.rs and interval.rs).
 #[cfg(test)]
@@ -111,11 +111,11 @@ impl App {
     /// Starts making the job for the Preview window (in the background, like Start).
     pub(super) fn open_preview(&mut self, s: &Snap) {
         let m = self.machine(s).unwrap_or_else(Machine::phecda_10w);
-        let Some(shapes) = self.job_shapes() else { return };
-        let ((shapes, layers), o) = (self.with_subs(shapes), self.options(s));
+        let Some(plan) = self.job_plan() else { return };
+        let o = self.options(s);
         let lim = self.limits(s);
         let (tx, rx) = channel();
-        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).map(|j| jobsim::timed_moves(&j.gcode(), &lim))); });
+        std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(make(&shapes, &layers, &m, &o).map(|j| jobsim::timed_moves(&j.gcode(), &lim))); });
         self.preview_rx = Some(rx);
         self.preview = None;
     }
@@ -126,10 +126,14 @@ impl App {
                 self.preview_rx = None;
                 match x {
                     Ok((moves, secs)) => {
-                        let b = moves.iter().flat_map(|m| [m.a, m.b]).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
+                        // Fits what is burned (the trip from the bed's corner would make a small job tiny).
+                        let round = |all: bool| moves.iter().filter(|m| all || m.burn).flat_map(|m| [m.a, m.b]).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
+                        let mut b = round(false);
+                        if b[0] > b[2] { b = round(true); }
+                        if b[0] <= b[2] { let m = ((b[2] - b[0]).max(b[3] - b[1]) * 0.04).max(1.0); b = [b[0] - m, b[1] - m, b[2] + m, b[3] + m]; }
                         let (burn, travel) = jobsim::lengths(&moves);
                         let stats = (burn, travel, secs.iter().sum());
-                        self.preview = Some(Preview { at: stats.2, moves, secs, stats, play: false, travel: true, bounds: b });
+                        self.preview = Some(Preview { at: stats.2, moves, secs, stats, play: false, travel: true, bounds: b, pic: None });
                     }
                     Err(e) => self.message = Some(explain(&e)),
                 }
@@ -156,16 +160,41 @@ impl App {
             if b[0] > b[2] { return; }
             let k = ((r.width() - 20.0) / (b[2] - b[0]).max(1e-6) as f32).min((r.height() - 20.0) / (b[3] - b[1]).max(1e-6) as f32);
             let to = |q: Pt| Pos2::new(r.center().x + ((q.0 - (b[0] + b[2]) / 2.0) as f32) * k, r.center().y - ((q.1 - (b[1] + b[3]) / 2.0) as f32) * k);
+            if p.moves.len() > preview_pic::MANY {
+                let ppp = ui.ctx().pixels_per_point();
+                let size = [(r.width() * ppp).round().max(1.0) as usize, (r.height() * ppp).round().max(1.0) as usize];
+                let place = preview_pic::Place { size, k: (k * ppp) as f64, mid: ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0) };
+                if p.pic.as_ref().is_none_or(|q| !q.fits(&place)) { p.pic = Some(preview_pic::Pic::new(place, &p.moves)); }
+                let Some(pic) = &mut p.pic else { return };
+                let now = pic.go(&p.moves, &p.secs, p.at);
+                pa.image(pic.texture(ui.ctx(), p.travel), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+                if let Some((i, f)) = now { let m = &p.moves[i]; pa.circle_filled(to((m.a.0 + (m.b.0 - m.a.0) * f, m.a.1 + (m.b.1 - m.a.1) * f)), 4.0, icons::ACCENT); }
+                return;
+            }
             let mut t = 0.0;
+            // Moves that follow on from each other are drawn as one line: a photo has hundreds of thousands of them.
+            let mut run: Vec<Pos2> = vec![];
+            let mut burn = false;
+            let line = |run: &mut Vec<Pos2>, burn: bool| {
+                let st = if burn { Stroke::new(1.2, Color32::BLACK) } else { Stroke::new(0.6, Color32::from_rgb(220, 60, 60)) };
+                if burn || p.travel { if let Some(v) = screen_lines::seen(run.iter().copied(), r.expand(4.0)) { pa.add(egui::Shape::line(v, st)); } }
+                run.clear();
+            };
+            let mut head = None;
             for (m, &d) in p.moves.iter().zip(&p.secs) {
                 if t >= p.at { break; }
                 let frac = ((p.at - t) / d.max(1e-9)).min(1.0);
                 let end = (m.a.0 + (m.b.0 - m.a.0) * frac, m.a.1 + (m.b.1 - m.a.1) * frac);
-                if m.burn { pa.line_segment([to(m.a), to(end)], Stroke::new(1.2, Color32::BLACK)); }
-                else if p.travel { pa.line_segment([to(m.a), to(end)], Stroke::new(0.6, Color32::from_rgb(220, 60, 60))); }
-                if frac < 1.0 { pa.circle_filled(to(end), 4.0, icons::ACCENT); }
+                let a = to(m.a);
+                if m.burn != burn || run.last().is_some_and(|q| (*q - a).length_sq() > 1e-6) { line(&mut run, burn); }
+                burn = m.burn;
+                if run.is_empty() { run.push(a); }
+                run.push(to(end));
+                if frac < 1.0 { head = Some(to(end)); }
                 t += d;
             }
+            line(&mut run, burn);
+            if let Some(q) = head { pa.circle_filled(q, 4.0, icons::ACCENT); }
         });
         if !open { self.preview = None; }
     }
@@ -175,7 +204,7 @@ impl App {
         if self.start != 0 { self.message = Some("The rubber-band frame works with Start From: Absolute Coords.\n\nHow to fix it: use Frame for the other start points, or set Start From to Absolute Coords.".into()); return; }
         let Some(m) = self.machine(s) else { return };
         // The same shapes the job burns, where it burns them (Print and Cut, rotary mirror, Cut Selected Graphics).
-        let Some(shapes) = self.job_shapes() else { return };
+        let Some(shapes) = self.job_boxes() else { return };
         let shapes: Vec<Shape> = shapes.into_iter().filter(|q| self.burns_layer(q.layer)).collect();
         let pts: Vec<Pt> = shapes.iter().flat_map(|q| match &q.body { Body::Paths(v) => v.iter().flat_map(|p| p.pts.clone()).collect::<Vec<_>>(), Body::Image(r) => vec![(r.x, r.y), (r.x + r.w_mm, r.y), (r.x + r.w_mm, r.y + r.h_mm), (r.x, r.y + r.h_mm)] }).collect();
         let hull = shapeops::rubber_band(&pts);

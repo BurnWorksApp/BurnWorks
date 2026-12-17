@@ -69,6 +69,10 @@ pub mod help;
 pub mod mattest;
 #[path = "analyzer.rs"]
 pub mod analyzer;
+#[path = "preview_pic.rs"]
+mod preview_pic;
+#[path = "screen_lines.rs"]
+mod screen_lines;
 #[path = "analyzer_ui.rs"]
 pub mod analyzer_ui;
 #[path = "power.rs"]
@@ -244,6 +248,8 @@ pub struct App {
     zjog: (f64, f64),
     filled: bool,
     fill_cache: Vec<Option<(Obj, Vec<[Pt; 3]>)>>,
+    /// The lines of each shape as last drawn.
+    line_cache: Vec<Option<screen_lines::Kept>>,
     tool_win: Option<Act>,
     tp: ToolParams,
     web_tools: Vec<(String, String)>,
@@ -491,7 +497,7 @@ impl Default for App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
             start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
-            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
+            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
@@ -1807,19 +1813,20 @@ impl App {
         let amt = std::f64::consts::PI * self.rot_dia * self.options(s).rotary.scale();
         format!("$J=G91 G21 {}{amt:.3} F{:.0}", self.rot_axis, self.jog_speed)
     }
-    fn prepare(&mut self, s: &Snap) {        let Some(m) = self.machine(s) else { return };
-        let Some(shapes) = self.job_shapes() else { return };
-        let ((shapes, layers), o) = (self.with_subs(shapes), self.options(s));
+    fn prepare(&mut self, s: &Snap) {
+        let Some(m) = self.machine(s) else { return };
+        let Some(plan) = self.job_plan() else { return };
+        let o = self.options(s);
         let (tx, rx) = channel();
         self.ready_info = None;
-        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o)); });
+        std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(make(&shapes, &layers, &m, &o)); });
         self.working = Some(rx);
     }
 
     /// Traces the outside box with jog moves, which cannot carry power.
     fn frame(&mut self, s: &Snap) {
         if self.laser.is_some() { self.coach_done(coach::SEEN_FRAME); }
-        let Some(shapes) = self.job_shapes() else { return };
+        let Some(shapes) = self.job_boxes() else { return };
         // Only what burns: shapes on layers with Output off are not part of the job.
         let shapes: Vec<Shape> = shapes.into_iter().filter(|q| self.burns_layer(q.layer)).collect();
         let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
@@ -2827,8 +2834,7 @@ impl App {
                 m.max_s = max_s;
                 m.has_z = self.use_z;
                 m.air_code = self.air_code;
-                let sh = self.job_shapes().ok_or_else(|| self.message.take().unwrap_or_default())?;
-                let (sh, ls) = self.with_subs(sh);
+                let (sh, ls) = self.job_plan().ok_or_else(|| self.message.take().unwrap_or_default())?.make();
                 let j = make(&sh, &ls, &m, &self.options(s)).map_err(|e| explain(&e))?;
                 files::write(p, format!("(BurnWorks. Made for 100% = S{}, bed {:.0} x {:.0} mm, laser mode $32=1. Do not use on a laser with other settings.)\n{}", self.s100, m.width, m.height, j.gcode()).as_bytes())
             }
@@ -2886,11 +2892,17 @@ impl App {
         let flash = self.flash.filter(|f| f.1.elapsed().as_secs_f32() < 1.6).map(|f| (f.0, (f.1.elapsed().as_millis() / 200) % 2 == 0));
         if flash.is_none() { self.flash = None; } else { ui.ctx().request_repaint(); }
         // shapes
+        self.line_cache.resize_with(self.ed.doc.objs.len(), || None);
+        let mut picked = vec![false; self.ed.doc.objs.len()];
+        for &i in &self.ed.sel { if let Some(p) = picked.get_mut(i) { *p = true; } }
         for i in 0..self.ed.doc.objs.len() {
-            let o = self.ed.doc.objs[i].clone();
+            let o = &self.ed.doc.objs[i];
             if self.ed.doc.hidden.get(o.layer).copied().unwrap_or(false) { continue; }
             if o.opts.hide { continue; }
-            if let Kind::Image { w, h, px, .. } = &o.kind {
+            if matches!(o.kind, Kind::Image { .. }) {
+                // Only pictures are copied here (their pixels are shared), never the points of a shape.
+                let o = o.clone();
+                let Kind::Image { w, h, px, .. } = &o.kind else { continue };
                 // As it will burn, except while being dragged (then the plain picture, which is quicker).
                 let lay = self.ed.doc.layers[o.layer].clone();
                 let burn = if self.drag.is_none() && lay.mode == Mode::Image { self.preview_texture(ui.ctx(), &o, &lay) } else { None };
@@ -2911,9 +2923,10 @@ impl App {
                 me.indices.extend([0, 1, 2, 0, 2, 3]);
                 pa.add(egui::Shape::mesh(me));
             }
+            let o = &self.ed.doc.objs[i];
             if self.filled && !matches!(o.kind, Kind::Image { .. }) {
                 if self.fill_cache.len() < self.ed.doc.objs.len() { self.fill_cache.resize(self.ed.doc.objs.len(), None); }
-                if !matches!(&self.fill_cache[i], Some((was, _)) if *was == o) {
+                if !matches!(&self.fill_cache[i], Some((was, _)) if was == o) {
                     let rings: Rings = o.outlines().into_iter().filter(|p| p.closed && p.pts.len() > 2).map(|p| p.pts).collect();
                     let tris = if rings.iter().map(|r| r.len()).sum::<usize>() < 60_000 { shapeops::triangles(&rings) } else { vec![] };
                     self.fill_cache[i] = Some((o.clone(), tris));
@@ -2926,11 +2939,11 @@ impl App {
                 }
             }
             let lit = flash.is_some_and(|f| f.0 == o.layer && f.1);
-            let w = if lit { 4.0 } else if self.ed.sel.contains(&i) { 2.6 } else { 1.4 };
+            let w = if lit { 4.0 } else if picked[i] { 2.6 } else { 1.4 };
             let mut col = if lit { ink.sel } else { feel::line_color(o.layer, light) };
             if !self.ed.doc.layers[o.layer].output { col = col.gamma_multiply(0.35); }
             let st = Stroke::new(w, col);
-            for p in o.outlines() { let pts: Vec<Pos2> = p.pts.iter().map(|q| to(*q)).collect(); if p.closed { pa.add(egui::Shape::closed_line(pts, st)); } else { pa.add(egui::Shape::line(pts, st)); } }
+            screen_lines::draw(&pa, &mut self.line_cache[i], o, &to, (c, z, r.expand(10.0)), st);
         }
         if self.tool == Tool::Select {
             if let Some(b) = self.ed.bounds() {
@@ -2943,7 +2956,7 @@ impl App {
         }
         if let (Some(_), Some((_, _, _, paths))) = (self.trace_win, &self.trace_prev) {
             let st = Stroke::new(1.5, Color32::from_rgb(90, 200, 255));
-            for p in paths { let pts: Vec<Pos2> = p.pts.iter().map(|q| to(*q)).collect(); pa.add(if p.closed { egui::Shape::closed_line(pts, st) } else { egui::Shape::line(pts, st) }); }
+            for p in paths { if let Some(v) = screen_lines::seen(p.pts.iter().map(|q| to(*q)), r.expand(10.0)) { pa.add(if p.closed { egui::Shape::closed_line(v, st) } else { egui::Shape::line(v, st) }); } }
         }
         self.canvas_tools_draw(&pa, &to);
         self.picsel_draw(ui.ctx(), &pa, &to);

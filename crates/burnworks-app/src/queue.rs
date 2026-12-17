@@ -393,16 +393,16 @@ impl App {
             lines.push(format!("Start From: {}", ["Absolute Coords", "Current Position (where the head is when it starts)", "User Origin"][a.start.min(2)]));
             if a.rotary > 0 { lines.push("Rotary on".into()); }
             let air = d.layers.iter().enumerate().any(|(i, l)| l.output && (l.air || d.subs.iter().any(|(p, sl)| *p == i && sl.output && sl.air)) && d.objs.iter().any(|o| o.layer == i));
-            let job = a.job_shapes().map(|sh| (a.with_subs(sh), a.options(s)));
+            let job = a.job_plan().map(|p| (p, a.options(s)));
             (lines, air, job)
         })?;
         let (summary, air, job) = got;
-        let Some(((shapes, layers), o)) = job else { return Err(self.message.take().unwrap_or_else(|| "The design could not be made into a job.".into())) };
-        if !shapes.iter().any(|q| layers.get(q.layer).is_some_and(|l| l.output)) { return Err("There is nothing to burn in that design.\n\nHow to fix it: put shapes on a layer with Output on (or select some, with Cut Selected Graphics), then add it again.".into()); }
+        let Some((plan, o)) = job else { return Err(self.message.take().unwrap_or_else(|| "The design could not be made into a job.".into())) };
+        if !plan.burns() { return Err("There is nothing to burn in that design.\n\nHow to fix it: put shapes on a layer with Output on (or select some, with Cut Selected Graphics), then add it again.".into()); }
         let id = self.queue.new_id();
         let (m, lim, learned) = (self.machine(s).unwrap_or_else(Machine::phecda_10w), self.limits(s), self.job_learned);
         let (tx, rx) = channel();
-        std::thread::spawn(move || { let _ = tx.send(make(&shapes, &layers, &m, &o).ok().map(|j| crate::jobtime::JobClock::new(&j.gcode(), &lim, &learned).estimate())); });
+        std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(make(&shapes, &layers, &m, &o).ok().map(|j| crate::jobtime::JobClock::new(&j.gcode(), &lim, &learned).estimate())); });
         self.queue.estimate_later(id, rx);
         Ok(Entry { id, name, what: What::Design { project, set }, source, frozen_at: now_text(), copies: 1, done: 0, note: String::new(), est: None, summary, air, hold: false, runs: vec![] })
     }

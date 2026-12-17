@@ -88,7 +88,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Running jobs
 
-- Preview every move in order, with the time it will take
+- Preview every move in order, with the time it will take; photos show their real shades
+- Made for big work: traces with a million points and photos of 24 megapixels and more stay quick to draw, preview and start
 - Frame with the laser off, or at very low power, once or continuously, at a speed you set
 - Start from absolute position, the head's current position or a saved origin
 - **Set Home Here**: when the head is already in the home corner but shows somewhere else on screen, one button makes that spot 0, 0 without moving anything (it asks first, and can be undone)

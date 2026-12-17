@@ -122,7 +122,7 @@ impl App {
         if self.win_stats {
             let mut open = true;
             let dt = ctx.input(|i| i.stable_dt).max(1e-4);
-            let pts: usize = self.ed.doc.objs.iter().map(|o| o.outlines().iter().map(|p| p.pts.len()).sum::<usize>()).sum();
+            let pts: usize = self.ed.doc.objs.iter().map(|o| { let mut n = 0; o.each_line(|p, _, _| n += p.len()); n }).sum();
             egui::Window::new("Performance").fits(ctx, super::feel::title_id("Performance")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.label(format!("Screen updates: {:.0} per second ({:.1} ms each)", 1.0 / dt, dt * 1000.0));
                 ui.label(format!("Shapes: {}   Points: {pts}   Pages: {}", self.ed.doc.objs.len(), self.ed.page_names().len()));

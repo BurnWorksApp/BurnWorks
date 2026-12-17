@@ -88,7 +88,10 @@ fn samples(s: &Seg, step: f64) -> impl Iterator<Item = Pt> + '_ {
 struct Index { cell: f64, map: HashMap<(i64, i64), Vec<u32>>, segs: Vec<Seg> }
 impl Index {
     fn new(segs: &[Seg], tol: f64) -> Self {
-        let cell = (tol * 2.0).max(2.0);
+        // Cells are 2 mm, or smaller for a design made of very short lines (a trace), so a cell never holds hundreds
+        // of them. Never under twice the tolerance: a line close enough is then always in the point's cell or beside it.
+        let mean = segs.iter().map(len).filter(|v| v.is_finite()).sum::<f64>() / segs.len().max(1) as f64;
+        let cell = (mean * 8.0).clamp(0.25, 2.0).max(tol * 2.0);
         let mut map: HashMap<(i64, i64), Vec<u32>> = HashMap::new();
         for (i, s) in segs.iter().enumerate() {
             for (x, y) in samples(s, cell / 4.0) {
@@ -342,6 +345,31 @@ fn net_area(rings: &[Vec<Pt>]) -> f64 {
     }).sum::<f64>().max(0.0)
 }
 
+/// Which design items a burning move can belong to, without asking every one of thousands: the items whose box touches
+/// the grid cell the move's lowest corner is in, in their own order. The full box test still follows.
+struct BoxGrid { x0: f64, y0: f64, w: f64, h: f64, cells: Vec<Vec<u32>>, all: Vec<u32> }
+impl BoxGrid {
+    const N: usize = 48;
+    fn new(boxes: &[[f64; 4]]) -> BoxGrid {
+        let b = boxes.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+        let mut g = BoxGrid { x0: b[0], y0: b[1], w: (b[2] - b[0]) / Self::N as f64, h: (b[3] - b[1]) / Self::N as f64, cells: vec![], all: (0..boxes.len() as u32).collect() };
+        if boxes.len() < 32 || !(g.w.is_finite() && g.h.is_finite() && g.w > 0.0 && g.h > 0.0) { return g; }
+        g.cells = vec![vec![]; Self::N * Self::N];
+        for (i, b) in boxes.iter().enumerate() {
+            // An item with nothing in it has an empty box, which no move is ever inside.
+            if !(b[0] <= b[2] && b[1] <= b[3]) { continue; }
+            let ((c0, r0), (c1, r1)) = (g.cell(b[0], b[1]), g.cell(b[2], b[3]));
+            for r in r0..=r1 { for c in c0..=c1 { g.cells[r * Self::N + c].push(i as u32); } }
+        }
+        g
+    }
+    fn cell(&self, x: f64, y: f64) -> (usize, usize) {
+        let k = |v: f64, from: f64, size: f64| (((v - from) / size).floor().max(0.0) as usize).min(Self::N - 1);
+        (k(x, self.x0, self.w), k(y, self.y0, self.h))
+    }
+    fn at(&self, x: f64, y: f64) -> &[u32] { if self.cells.is_empty() { return &self.all; } let (c, r) = self.cell(x, y); &self.cells[r * Self::N + c] }
+}
+
 /// Checks straight-line jobs in millimetres and absolute coordinates, the only kind we make.
 pub fn check(job: &str, design: &[Item], lim: &Limits) -> Vec<Problem> {
     let mut bad = Vec::new();
@@ -356,6 +384,7 @@ pub fn check(job: &str, design: &[Item], lim: &Limits) -> Vec<Problem> {
     } }
     let limit: Vec<f64> = design.iter().map(budget).collect();
     let boxes: Vec<[f64; 4]> = design.iter().map(|d| bbox(d, tol)).collect();
+    let box_grid = BoxGrid::new(&boxes);
     let mut loops: Vec<Vec<Vec<Pt>>> = vec![vec![]; design.len()]; // outline fills: the loops burned
     let mut in_loop: Option<usize> = None;
     let mut spent = vec![0.0f64; design.len()]; // burned length per design item
@@ -419,7 +448,9 @@ pub fn check(job: &str, design: &[Item], lim: &Limits) -> Vec<Problem> {
                     if known {
                         // Give it to a design item that still has room for it; otherwise to any that allows it.
                         for room in [true, false] {
-                            for (n, r) in ready.iter_mut().enumerate() {
+                            for &n in box_grid.at(x.min(nx), y.min(ny)) {
+                                let n = n as usize;
+                                let r = &mut ready[n];
                                 let q = boxes[n];
                                 if placed || x.min(nx) < q[0] || y.min(ny) < q[1] || x.max(nx) > q[2] || y.max(ny) > q[3] { continue; }
                                 // Pictures: a right-to-left line is compared where it belongs, without its scanning offset.

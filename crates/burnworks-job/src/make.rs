@@ -212,6 +212,11 @@ fn dots(mut s: Shape, l: &Layer) -> Shape {
 fn pass_val<'a>(r: &'a Raster, l: &Layer, pass: u32) -> std::borrow::Cow<'a, [u8]> {
     if l.pic.dither == Dither::Sliced { crate::picture::slice(&r.val, pass, l.passes).into() } else { (&r.val[..]).into() }
 }
+/// The box round some points, and whether a point lies in it (a point outside the box is never inside the shape).
+fn box_of(r: &[Pt]) -> [f64; 4] { r.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]) }
+fn in_box(b: &[f64; 4], p: Pt) -> bool { p.0 >= b[0] && p.0 <= b[2] && p.1 >= b[1] && p.1 <= b[3] }
+/// No point in the box is nearer to `p` than this.
+fn box_dist(b: &[f64; 4], p: Pt) -> f64 { (b[0] - p.0).max(p.0 - b[2]).max(0.0).hypot((b[1] - p.1).max(p.1 - b[3]).max(0.0)) }
 fn rings(s: &Shape) -> Vec<Vec<Pt>> { match &s.body { Body::Paths(v) => v.iter().filter(|p| p.closed && p.pts.len() > 2).map(|p| p.pts.clone()).collect(), _ => vec![] } }
 
 /// Fill batches: which shapes are scanned together.
@@ -238,11 +243,12 @@ fn fill_batches(shapes: &[Shape], l: &Layer) -> Vec<Vec<Vec<Pt>>> {
     for rings in b {
         // Depth: how many other rings each ring lies inside. Even depth: an area's outline; odd: a hole in the
         // smallest even-depth ring around it.
-        let depth: Vec<usize> = rings.iter().enumerate().map(|(i, r)| rings.iter().enumerate().filter(|(j, o)| *j != i && inside(o, r[0])).count()).collect();
+        let boxes: Vec<[f64; 4]> = rings.iter().map(|r| box_of(r)).collect();
+        let depth: Vec<usize> = rings.iter().enumerate().map(|(i, r)| rings.iter().enumerate().filter(|(j, o)| *j != i && in_box(&boxes[*j], r[0]) && inside(o, r[0])).count()).collect();
         let area = |r: &Vec<Pt>| (0..r.len()).map(|k| { let (p, q) = (r[k], r[(k + 1) % r.len()]); p.0 * q.1 - q.0 * p.1 }).sum::<f64>().abs() / 2.0;
         let mut regions: Vec<(usize, Vec<Vec<Pt>>)> = rings.iter().enumerate().filter(|(i, _)| depth[*i] % 2 == 0).map(|(i, r)| (i, vec![r.clone()])).collect();
         for (i, r) in rings.iter().enumerate().filter(|(i, _)| depth[*i] % 2 == 1) {
-            let home = regions.iter_mut().filter(|(o, _)| depth[*o] + 1 == depth[i] && inside(&rings[*o], r[0])).min_by(|a, b| area(&rings[a.0]).total_cmp(&area(&rings[b.0])));
+            let home = regions.iter_mut().filter(|(o, _)| depth[*o] + 1 == depth[i] && in_box(&boxes[*o], r[0]) && inside(&rings[*o], r[0])).min_by(|a, b| area(&rings[a.0]).total_cmp(&area(&rings[b.0])));
             if let Some(h) = home { h.1.push(r.clone()); }
         }
         out.extend(regions.into_iter().map(|r| r.1));
@@ -502,8 +508,9 @@ fn lines(shapes: &[Shape], l: &Layer, o: &Options, at: &mut Pt, out: &mut Vec<Mo
     // With lead-ins, overcuts or lead-outs, each line starts where it was drawn, so the extras are exactly the ones
     // the checker was told about.
     let fixed = has_extras(l);
-    let closed: Vec<&Vec<Pt>> = paths.iter().filter(|p| p.closed).map(|p| &p.pts).collect();
-    let dep: Vec<usize> = paths.iter().map(|p| if o.inner_first { closed.iter().filter(|r| !std::ptr::eq(**r, &p.pts) && inside(r, p.pts[0])).count() } else { 0 }).collect();
+    let boxes: Vec<[f64; 4]> = paths.iter().map(|p| box_of(&p.pts)).collect();
+    let closed: Vec<(&Vec<Pt>, &[f64; 4])> = paths.iter().zip(&boxes).filter(|(p, _)| p.closed).map(|(p, b)| (&p.pts, b)).collect();
+    let dep: Vec<usize> = paths.iter().map(|p| if o.inner_first { closed.iter().filter(|(r, b)| in_box(b, p.pts[0]) && !std::ptr::eq(*r, &p.pts) && inside(r, p.pts[0])).count() } else { 0 }).collect();
     let mut left: Vec<usize> = (0..paths.len()).collect();
     while !left.is_empty() {
         let top = left.iter().map(|&i| dep[i]).max().unwrap();
@@ -511,6 +518,8 @@ fn lines(shapes: &[Shape], l: &Layer, o: &Options, at: &mut Pt, out: &mut Vec<Mo
         for (slot, &i) in left.iter().enumerate().filter(|(_, i)| dep[**i] == top) {
             let p = &paths[i];
             if !o.reduce_travel { best = (0.0, slot, 0, false); break; }
+            // Every point of it is farther than the nearest found so far.
+            if box_dist(&boxes[i], *at) > best.0 + 1e-9 { continue; }
             if fixed { let e = d(*at, p.pts[0]); if e < best.0 { best = (e, slot, 0, false); } }
             else if p.closed { for (j, q) in p.pts.iter().enumerate() { let e = d(*at, *q); if e < best.0 { best = (e, slot, j, false); } } }
             else { for (j, rev) in [(0, false), (p.pts.len() - 1, true)] { let e = d(*at, p.pts[j]); if e < best.0 { best = (e, slot, 0, rev); } } }
@@ -520,7 +529,7 @@ fn lines(shapes: &[Shape], l: &Layer, o: &Options, at: &mut Pt, out: &mut Vec<Mo
         if p.closed { pts.rotate_left(best.2); pts.push(pts[0]); } else if best.3 { pts.reverse(); }
         let total: f64 = pts.windows(2).map(|w| d(w[0], w[1])).sum();
         // Skip Inner Shapes: no tabs on a shape that lies inside another closed shape of this layer.
-        let inner = l.tabs_skip_inner && p.closed && paths.iter().any(|r| r.closed && !std::ptr::eq(r, p) && inside(&r.pts, p.pts[0]));
+        let inner = l.tabs_skip_inner && p.closed && paths.iter().zip(&boxes).any(|(r, b)| r.closed && in_box(b, p.pts[0]) && !std::ptr::eq(r, p) && inside(&r.pts, p.pts[0]));
         let tabs_here = p.closed && !inner;
         let gaps: Vec<(f64, f64)> = match l.gaps {
             Gaps::Perforate { cut, skip } => (0..((total / (cut + skip)).ceil() as usize).min(100_000)).map(|k| { let s = k as f64 * (cut + skip) + cut; (s, s + skip) }).collect(),
