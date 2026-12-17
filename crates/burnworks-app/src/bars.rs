@@ -49,6 +49,13 @@ pub fn flow(ui: &mut egui::Ui, down: bool, id: &str, body: impl FnOnce(&mut egui
     else { ui.horizontal_wrapped(body); }
 }
 
+/// Scrolls a bar that runs down a side while something is held near its top or bottom end.
+pub fn scroll_at_ends(ui: &mut egui::Ui, p: Pos2) {
+    let c = ui.clip_rect();
+    let by = if p.y < c.top() + 24.0 { 8.0 } else if p.y > c.bottom() - 24.0 { -8.0 } else { 0.0 };
+    if by != 0.0 { ui.scroll_with_delta_animation(Vec2::new(0.0, by), egui::style::ScrollAnimation::none()); ui.ctx().request_repaint(); }
+}
+
 impl App {
     /// Is toolbar group `g` switched on (Window menu)?
     fn bar_shown(&self, g: usize) -> bool {
@@ -89,11 +96,17 @@ impl App {
             if let Some(p) = resp.interact_pointer_pos().or_else(|| ui.ctx().pointer_latest_pos()) { self.put_bar(g, nearest_edge(ui.ctx().content_rect(), p)); }
             self.bar_drag = None;
         }
-        let resp = resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(format!("{}: drag to another edge of the window to move this toolbar there. Right-click for a list{}.", GROUPS[g], if g == 2 { ", and to rearrange its buttons" } else { "" }));
-        resp.context_menu(|ui| { self.bar_edge_choices(ui, g); if g == 2 { ui.separator(); self.tool_column_menu(ui); } });
+        let resp = resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(format!("{}: drag to another edge of the window to move this toolbar there. Right-click for a list{}.", GROUPS[g], if g == 0 || g == 2 { ", and to rearrange its buttons" } else { "" }));
+        resp.context_menu(|ui| self.bar_menu(ui, g));
     }
 
-    /// The four edges as choices for group `g` (the grip's right-click menu and Window > Toolbar Positions).
+    /// The grip's right-click menu: where the bar goes, and rearranging the buttons.
+    pub(super) fn bar_menu(&mut self, ui: &mut egui::Ui, g: usize) {
+        self.bar_edge_choices(ui, g);
+        if g == 0 || g == 2 { ui.separator(); self.tool_column_menu(ui); }
+    }
+
+    /// The four edges as choices for group `g`.
     pub(super) fn bar_edge_choices(&mut self, ui: &mut egui::Ui, g: usize) {
         for (e, n) in EDGES { if ui.radio(self.bar_at[g] == e, n).clicked() { self.put_bar(g, e); ui.close(); } }
     }

@@ -49,11 +49,11 @@ pub fn moved(g: usize, saved: &[Vec<String>], from: usize, to: usize) -> Vec<Vec
     all
 }
 
-/// The note at the top of the column while rearranging, with Done.
-pub fn arrange_note(ui: &mut egui::Ui, on: &mut bool) {
-    ui.label(RichText::new("Drag buttons to move them").small().color(icons::ACCENT));
-    if ui.button("Done").clicked() { *on = false; }
-    ui.separator();
+/// The start of a bar while rearranging: Done, and where there is room (a bar that runs across), what to do.
+pub fn arrange_note(ui: &mut egui::Ui, on: &mut bool, down: bool) {
+    let done = egui::Button::new(if down { RichText::new("Done").small() } else { RichText::new("Done") }).wrap_mode(egui::TextWrapMode::Extend);
+    if ui.add(done).on_hover_text("Stop rearranging: the buttons work again").clicked() { *on = false; }
+    if !down { ui.label(RichText::new("Drag to reorder").small().color(icons::ACCENT)); }
 }
 
 impl App {
@@ -79,6 +79,7 @@ impl App {
         let Some((dg, from)) = self.arrange_drag else { return };
         if dg != g { return; }
         let p = ui.input(|i| i.pointer.interact_pos());
+        if let Some(p) = p.filter(|_| self.bar_down) { bars::scroll_at_ends(ui, p); }
         let to = p.and_then(|p| rects.iter().position(|r| r.expand(2.0).contains(p)));
         if let Some(t) = to.filter(|&t| t != from) {
             // Where it will go: a line before (or after, when moving down) the button under the pointer.
@@ -104,9 +105,10 @@ impl App {
         }
     }
 
-    /// Right-click on the tool column: rearrange its buttons, or put them back in the usual order.
+    /// Window menu, and right-click on a grip: rearrange the buttons of the top bar and the tool column, or put them
+    /// back in the usual order.
     pub(super) fn tool_column_menu(&mut self, ui: &mut egui::Ui) {
-        if ui.button(if self.arrange { "Done rearranging" } else { "Rearrange buttons" }).on_hover_text("Drag the tool buttons into the order you like. While rearranging, the buttons do not work as tools.").clicked() { self.arrange = !self.arrange; self.arrange_drag = None; ui.close(); }
-        if ui.add_enabled(!self.prefs.tool_order.is_empty(), egui::Button::new("Reset button order")).clicked() { self.prefs.tool_order.clear(); panels::save_json("settings.json", &self.prefs); ui.close(); }
+        if ui.button(if self.arrange { "Done rearranging" } else { "Rearrange buttons" }).on_hover_text("Drag the buttons of the top toolbar and the tool column into the order you like. While rearranging, the buttons do nothing else.").clicked() { self.arrange = !self.arrange; self.arrange_drag = None; self.main_drag = None; ui.close(); }
+        if ui.add_enabled(!self.prefs.tool_order.is_empty() || !self.prefs.main_order.is_empty(), egui::Button::new("Reset button order")).on_hover_text("Puts the buttons of the top toolbar and the tool column back in the usual order").clicked() { self.prefs.tool_order.clear(); self.prefs.main_order.clear(); panels::save_json("settings.json", &self.prefs); ui.close(); }
     }
 }

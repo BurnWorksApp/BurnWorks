@@ -81,7 +81,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Select part of a picture with the Magic Wand (it picks by the shades you see, after Adjust Image), Lasso, Polygon Lasso or Magnet Lasso (snaps to edges), then erase it, keep only it, or turn it into a smooth cut line
 - **Trace box on the design**: with the Trace window open, drag over the picture on the design to choose the part to trace
 - **Measure** by dragging or clicking two points; a measure started on a picture stays on it and resizes with it; **Scale picture to match** sizes a picture from a real length
-- **Your own button order**: right-click the tool column > Rearrange buttons, drag the buttons into the order you like; it is saved, and Reset button order puts the usual order back
+- **Your own button order**: Window > Rearrange buttons, then drag the buttons of the top toolbar (and its dividing lines) and the tool column into the order you like; it is saved, and Reset button order puts the usual order back
 - **Box Select** for pictures: drag a box, then Keep Only Selected Area trims the picture to it
 - **Pictures list** in Cuts / Layers when two or more pictures are on the bed: a small picture and the file name of each, Show (hidden pictures are not burned), select, move Up or Down the stack, Lock, and **See-through** (fade a picture on screen to draw or trace over it; the burn is unchanged)
 - Crop and mask pictures

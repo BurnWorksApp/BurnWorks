@@ -87,7 +87,7 @@ fn reset_to_default_puts_settings_back_and_keeps_your_things() {
     let _g = test_data::fresh("reset");
     let ctx = egui::Context::default();
     let mut a = App::default();
-    a.prefs.jog = 3.5; a.prefs.ai.key = "my-key".into(); a.prefs.tool_order = vec![vec!["x".into()]];
+    a.prefs.jog = 3.5; a.prefs.ai.key = "my-key".into(); a.prefs.tool_order = vec![vec!["x".into()]]; a.prefs.main_order = vec!["Preview".into()];
     panels::save_json("settings.json", &a.prefs);
     panels::save_json("materials.json", &vec![panels::MatEntry { material: "Plywood".into(), thickness: 3.0, title: "Cut".into(), layer: serde_json::Value::Null }]);
     let (p, t) = (a.panels.iter().position(|x| !x).unwrap(), a.bars.iter().position(|x| *x).unwrap());
@@ -102,7 +102,7 @@ fn reset_to_default_puts_settings_back_and_keeps_your_things() {
     assert_eq!(a.prefs.ai.key, "my-key", "the AI set-up is kept");
     let b = App::default();
     assert_eq!(b.prefs.jog, panels::Prefs::default().jog);
-    assert!(b.prefs.tool_order.is_empty());
+    assert!(b.prefs.tool_order.is_empty() && b.prefs.main_order.is_empty());
     assert!(!b.panels[p] && b.bars[t], "panels and toolbars as usual");
     assert_eq!(feel::side_width_or_default(b.side_width), feel::SIDE_WIDTH);
     assert_ne!(b.ed.doc.layers[2].speed, 3300.0, "layers start as usual");

@@ -102,12 +102,14 @@ pub struct Prefs {
     /// Your own order of the tool column's buttons, one list of button names per group (Tools, Sketch, Shape tools).
     /// Empty: the usual order. Buttons added in later versions go at the end of their group.
     pub tool_order: Vec<Vec<String>>,
+    /// Your own order of the Main and Arrange toolbars' buttons and dividing lines. Empty: the usual order.
+    pub main_order: Vec<String>,
 }
 impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, split_guides: true, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, reopen_projects: true, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, split_guides: true, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, reopen_projects: true, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], main_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
     }
 }
 impl Prefs {
@@ -133,6 +135,7 @@ impl Prefs {
         let bed = |v: f64| v == 0.0 || (v.is_finite() && (10.0..=5000.0).contains(&v));
         if !bed(self.bed_w) || !bed(self.bed_h) || (self.bed_w == 0.0) != (self.bed_h == 0.0) { return false; }
         if self.tool_order.len() > 3 || self.tool_order.iter().any(|g| g.len() > 100 || g.iter().any(|k| k.len() > 60)) { return false; }
+        if self.main_order.len() > 100 || self.main_order.iter().any(|k| k.len() > 60) { return false; }
         let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && v >= lo && v <= hi;
         let step = |v: f64| v == 0.0 || ok(v, 0.1, 1000.0);
         ok(self.jog, 0.05, 200.0) && ok(self.jog_speed, 10.0, 20000.0) && ok(self.frame_speed, 10.0, 20000.0) && ok(self.frame_power, 0.0, 0.5) && self.tune <= crate::tune::TUNES.len() && self.tune_own.len() <= 2000 && ok(self.zjog.0, 0.01, 50.0) && ok(self.zjog.1, 10.0, 5000.0) && ok(self.tab_size, 0.05, 20.0) && ok(self.text_height, 0.1, 2000.0) && self.text_font.len() < 200

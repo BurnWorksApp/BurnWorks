@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.62.0 (2026-12-17) - beta
+
+Put the toolbar buttons in your own order
+
+- Window > Rearrange buttons now covers the top toolbar as well as the tool column: drag any button to the place you want, then press Done. Your order is remembered.
+- The dividing lines can be dragged too, so you can make your own groups.
+- Reset button order (Window menu) puts everything back as it was.
+- When a toolbar down the side is longer than the screen, it scrolls while you drag a button to its end.
+
 ## 0.61.0 (2026-12-17) - beta
 
 Big designs and photos are much faster

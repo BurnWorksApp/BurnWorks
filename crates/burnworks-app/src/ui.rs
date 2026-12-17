@@ -134,6 +134,8 @@ mod trace_canvas;
 mod measure_ui;
 #[path = "tool_order.rs"]
 mod tool_order;
+#[path = "bar_order.rs"]
+mod bar_order;
 #[path = "feel.rs"]
 pub mod feel;
 #[path = "release_notes.rs"]
@@ -269,6 +271,8 @@ pub struct App {
     /// Rearrange buttons (tool column): on, and the button being dragged (group, place).
     arrange: bool,
     arrange_drag: Option<(usize, usize)>,
+    /// The Main or Arrange button being dragged to a new place (see bar_order.rs).
+    main_drag: Option<String>,
     /// The AI chat bar (ai_ui.rs).
     ai: ai_ui::AiChat,
     two: Vec<Pt>,
@@ -497,7 +501,7 @@ impl Default for App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
             start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
-            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
+            lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, ai: Default::default(), two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
@@ -990,47 +994,13 @@ impl App {
         });
     }
 
-    /// Main and Arrange toolbars.
+    /// Main and Arrange toolbars, their buttons in your own order (bar_order.rs).
     fn toolbar(&mut self, ui: &mut egui::Ui, s: &Snap) {
-        use Act::*;
         bars::flow(ui, self.bar_down, "main bar", |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
             self.grip(ui, 0);
-            if self.bars[0] {
-                for (a, ic) in [(New, Icon::New), (Open, Icon::Open), (Save, Icon::Save), (Import, Icon::Import)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                for (a, ic) in [(Undo, Icon::Undo), (Redo, Icon::Redo)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                for (a, ic) in [(Cut, Icon::Cut), (Copy, Icon::Copy), (Paste, Icon::Paste), (Delete, Icon::Delete)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                for (a, ic) in [(PanView, Icon::Pan), (ZoomPage, Icon::ZoomFit), (ZoomIn, Icon::ZoomIn), (ZoomOut, Icon::ZoomOut), (ZoomSelection, Icon::ZoomSel)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                self.tb(ui, Preview, Icon::Preview, s);
-                icons::divider(ui);
-                for (a, ic) in [(Settings, Icon::Settings), (DeviceSettings, Icon::Device)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-            }
-            if self.bars[5] {
-                for (a, ic) in [(Group, Icon::Group), (Ungroup, Icon::Ungroup)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                for (a, ic) in [(FlipV, Icon::MirrorV), (FlipH, Icon::MirrorH), (MirrorLine, Icon::MirrorLine)] { self.tb(ui, a, ic, s); }
-                icons::divider(ui);
-                let two = self.ed.sel.len() > 1;
-                self.tb(ui, AlignCenters, Icon::AlignCenters, s);
-                self.tb_menu(ui, Icon::AlignCx, "Align Vertically (choose an edge)", false, &[AlignLeft, AlignHCenter, AlignRight], s);
-                self.tb_menu(ui, Icon::AlignCy, "Align Horizontally (choose an edge)", false, &[AlignTop, AlignVCenter, AlignBottom], s);
-                icons::divider(ui);
-                self.tb_menu(ui, Icon::DistV, "Distribute Vertically", false, &[DistVSpaced, DistVCentered, MoveVTogether], s);
-                self.tb_menu(ui, Icon::DistH, "Distribute Horizontally", false, &[DistHSpaced, DistHCentered, MoveHTogether], s);
-                icons::divider(ui);
-                let _ = two;
-                for (a, ic) in [(SameWidth, Icon::SameW), (SameHeight, Icon::SameH), (MoveSelection, Icon::MoveSel)] { self.tb(ui, a, ic, s); }
-            }
-            if self.bars[6] {
-                icons::divider(ui);
-                for (a, ic) in [(AlignLeft, Icon::AlignL), (AlignHCenter, Icon::AlignCx), (AlignRight, Icon::AlignR), (AlignTop, Icon::AlignT), (AlignVCenter, Icon::AlignCy), (AlignBottom, Icon::AlignB),
-                    (Rot90Ccw, Icon::RotCcw), (Rot90Cw, Icon::RotCw), (PushFront, Icon::Front), (PushBack, Icon::Back), (Lock, Icon::Lock), (Unlock, Icon::Unlock)] { self.tb(ui, a, ic, s); }
-            }
+            if self.arrange { tool_order::arrange_note(ui, &mut self.arrange, self.bar_down); }
+            self.main_buttons(ui, s);
         });
     }
 
@@ -1134,7 +1104,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             self.grip(ui, 2);
             // The three groups' buttons, in your own order (Rearrange buttons on the column's right-click menu).
-            if self.arrange { tool_order::arrange_note(ui, &mut self.arrange); }
+            if self.arrange { tool_order::arrange_note(ui, &mut self.arrange, self.bar_down); }
             for (g, bar) in [(0usize, 2usize), (1, 10), (2, 4)] {
                 if !self.bars[bar] { continue; }
                 self.tool_group(ui, g, s);
