@@ -453,7 +453,7 @@ impl App {
             egui::ComboBox::from_id_salt("art-sort").selected_text(self.tray.view.sort.name()).width(110.0).show_ui(ui, |ui| for s in Sort::ALL { ui.selectable_value(&mut self.tray.view.sort, s, s.name()); });
             ui.label("Size");
             if ui.small_button("−").on_hover_text("Smaller pictures (more fit)").clicked() { self.tray.view.icon = (self.tray.view.icon - 12.0).max(ICON_MIN); }
-            ui.add(egui::Slider::new(&mut self.tray.view.icon, ICON_MIN..=ICON_MAX).show_value(false)).on_hover_text("Picture size");
+            crate::ui::feel::slide(ui, egui::Slider::new(&mut self.tray.view.icon, ICON_MIN..=ICON_MAX).show_value(false)).on_hover_text("Picture size");
             if ui.small_button("+").on_hover_text("Bigger pictures").clicked() { self.tray.view.icon = (self.tray.view.icon + 12.0).min(ICON_MAX); }
         });
         if self.tray.view != before && !cfg!(test) { panels::save_json("art-view.json", &self.tray.view); }
@@ -788,10 +788,10 @@ impl App {
                     ui.selectable_value(&mut t.set.background, tp::Background::Black, "Black board (light tools)");
                     ui.selectable_value(&mut t.set.background, tp::Background::Auto, "Detect contrasting colours");
                 }); ui.end_row();
-                ui.label("Sensitivity"); ui.add(egui::Slider::new(&mut t.set.sensitivity, 0..=254).custom_formatter(|v, _| if v == 0.0 { "automatic".into() } else { format!("{v:.0}") })).on_hover_text("0 picks it by itself. Raise it if parts of shiny tools are missing; lower it if shadows are included."); ui.end_row();
-                ui.label("Clearance"); ui.add(egui::Slider::new(&mut t.set.clearance, 0.0..=20.0).step_by(0.1).len_unit()).on_hover_text("Gap added all round each tool, so it drops in and lifts out easily"); ui.end_row();
-                ui.label("Smoothing"); ui.add(egui::Slider::new(&mut t.set.smooth, 0.0..=3.0).step_by(0.05).len_unit()).on_hover_text("Rounds off small bumps in the outlines."); ui.end_row();
-                ui.label("Ignore smaller than"); ui.add(egui::Slider::new(&mut t.set.min_area, 1.0..=5000.0).logarithmic(true).suffix(" mm²")).on_hover_text("Specks, dust and crumbs smaller than this are left out."); ui.end_row();
+                ui.label("Sensitivity"); crate::ui::feel::slide(ui, egui::Slider::new(&mut t.set.sensitivity, 0..=254).custom_formatter(|v, _| if v == 0.0 { "automatic".into() } else { format!("{v:.0}") })).on_hover_text("0 picks it by itself. Raise it if parts of shiny tools are missing; lower it if shadows are included."); ui.end_row();
+                ui.label("Clearance"); crate::ui::feel::slide(ui, egui::Slider::new(&mut t.set.clearance, 0.0..=20.0).step_by(0.1).len_unit()).on_hover_text("Gap added all round each tool, so it drops in and lifts out easily"); ui.end_row();
+                ui.label("Smoothing"); crate::ui::feel::slide(ui, egui::Slider::new(&mut t.set.smooth, 0.0..=3.0).step_by(0.05).len_unit()).on_hover_text("Rounds off small bumps in the outlines."); ui.end_row();
+                ui.label("Ignore smaller than"); crate::ui::feel::slide(ui, egui::Slider::new(&mut t.set.min_area, 1.0..=5000.0).logarithmic(true).suffix(" mm²")).on_hover_text("Specks, dust and crumbs smaller than this are left out."); ui.end_row();
                 ui.label(""); ui.checkbox(&mut t.set.fill_holes, "Fill holes (the pocket is the tool's whole shape)").on_hover_text("Off: holes in a tool (such as the eye of a ring spanner) are left standing as islands in the pocket, made smaller by the clearance."); ui.end_row();
             });
             ui.horizontal(|ui| {

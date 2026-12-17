@@ -287,14 +287,40 @@ pub fn beside_line(a: Pos2, b: Pos2, size: Vec2, gap: f32) -> Vec2 {
 /// next box (the hand check: a double-click on the bed width typed into the height). Use instead of ui.add(DragValue).
 pub(crate) fn num(ui: &mut egui::Ui, dv: egui::DragValue<'_>) -> egui::Response {
     // The typing box is made as wide as the box was, so both clicks of a double-click land inside it and nothing to
-    // its right moves.
-    let key = ui.next_auto_id().with("number box width");
-    let was: Option<f32> = ui.data(|d| d.get_temp(key));
+    // its right moves. Only while typing: a box in another place can get the same id when the bar changes.
+    let id = ui.next_auto_id();
+    let key = id.with("number box width");
+    let was: Option<f32> = if ui.memory(|m| m.has_focus(id)) { ui.data(|d| d.get_temp(key)) } else { None };
     let dv = match was { Some(w) => dv.min_size(Vec2::new(w, ui.spacing().interact_size.y)), None => dv };
     let r = ui.add(dv);
-    if !r.has_focus() { ui.data_mut(|d| d.insert_temp(key, r.rect.width())); }
+    if was.is_none() { ui.data_mut(|d| d.insert_temp(key, r.rect.width())); }
+    pick_whole(ui, &r);
     r
-}/// `num`, greyed out when `on` is false.
+}
+const TYPING: &str = "number box typed in";
+/// Is a number being typed in a number box (not with the mouse at work)? And is it another box than last time?
+pub(super) fn typing_number(ctx: &egui::Context) -> (bool, bool) {
+    let on = ctx.memory(|m| m.focused()).filter(|f| ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::unique(TYPING))) == Some(*f))
+        .filter(|_| !ctx.input(|i| i.pointer.any_down() || i.pointer.any_released()));
+    let seen = egui::Id::unique("number box seen");
+    let was: Option<egui::Id> = ctx.data(|d| d.get_temp::<Option<egui::Id>>(seen)).flatten();
+    ctx.data_mut(|d| d.insert_temp(seen, on));
+    (on.is_some(), on != was)
+}
+/// A double-click on a number picks all of it, so what is typed next replaces it. (Left alone it picks one "word", and
+/// the dot ends a word: 3 typed over 0.0 gave 0.3.)
+fn pick_whole(ui: &egui::Ui, r: &egui::Response) {
+    if !ui.memory(|m| m.has_focus(r.id)) { return; }
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique(TYPING), r.id));
+    if !r.double_clicked() { return; }
+    let Some(mut s) = egui::TextEdit::load_state(ui.ctx(), r.id) else { return };
+    let (from, to) = (egui::text::CCursor::new(0usize), egui::text::CCursor::new(1000usize)); // cut off at the end of the number
+    s.cursor.set_char_range(Some(egui::text::CCursorRange::two(from, to)));
+    s.store(ui.ctx(), r.id);
+}
+/// A slider whose number box also picks the whole number on a double-click. Use instead of ui.add(Slider).
+pub(crate) fn slide(ui: &mut egui::Ui, s: egui::Slider<'_>) -> egui::Response { let r = ui.add(s); pick_whole(ui, &r); r }
+/// `num`, greyed out when `on` is false.
 pub(crate) fn num_on(ui: &mut egui::Ui, on: bool, dv: egui::DragValue<'_>) -> egui::Response { if on { num(ui, dv) } else { ui.add_enabled(false, dv) } }
 /// The best n, best first, with their scores.
 /// Bend Text: the bend after the mouse moved `up_px` pixels up (down is less than 0) from where the drag started at

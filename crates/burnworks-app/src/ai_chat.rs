@@ -83,9 +83,9 @@ pub enum Out {
     Done(Vec<Value>),
 }
 
-const SYSTEM: &str = "You are the AI helper inside BurnWorks, a laser cutting and engraving design program. You can look at and change the user's design only with the tools given. Units are millimetres; x goes right and y goes up from the bed's corner; keep shapes on the bed (get_design gives its size). You cannot start, frame or fire the laser, or move its head: a person checks the design and presses Start in BurnWorks. Every change can be undone with Ctrl+Z. Keep answers short and plain.";
+const SYSTEM: &str = "You are the AI helper inside BurnWorks, a laser cutting and engraving design program. You can look at and change the user's design only with the tools given. Units are millimetres; x goes right and y goes up from the bed's corner; keep shapes on the bed (get_design gives its size). When the user says this, it or these, they mean the shapes get_design lists as selected. Shape ids change when shapes are deleted or combined: call get_design again then. Export or save files only when the user asks. You cannot start, frame or fire the laser, or move its head: a person checks the design and presses Start in BurnWorks. Every change can be undone with Ctrl+Z. Keep answers short and plain.";
 /// Most model requests for one question (each tool round is one).
-pub const MAX_ROUNDS: usize = 12;
+pub const MAX_ROUNDS: usize = 20;
 const MAX_RESULT: usize = 20_000;
 
 /// The tools, in each service's shape.

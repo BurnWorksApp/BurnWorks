@@ -247,12 +247,12 @@ impl App {
         icons::divider(ui);
         if self.tool == Tool::Wand {
             ui.label("Tolerance").on_hover_text("How different a shade may be from the one you click and still be picked: 0 only the very same shade, 100 every shade.");
-            ui.add(egui::Slider::new(&mut self.picsel.tol, 0.0..=100.0).integer());
+            crate::ui::feel::slide(ui, egui::Slider::new(&mut self.picsel.tol, 0.0..=100.0).integer());
             ui.checkbox(&mut self.picsel.contiguous, "Contiguous").on_hover_text("On: only matching pixels joined to the one you click. Off: every matching pixel in the picture.");
         }
         if self.tool == Tool::Magnet {
             ui.label("Reach").on_hover_text("How far, in picture pixels, the line looks for an edge to snap to (the circle round the pointer). Smaller follows your hand more closely; larger grabs edges from further away.");
-            ui.add(egui::Slider::new(&mut self.picsel.reach, 2.0..=40.0).integer().suffix(" px"));
+            crate::ui::feel::slide(ui, egui::Slider::new(&mut self.picsel.reach, 2.0..=40.0).integer().suffix(" px"));
         }
         if let Some(h) = match self.tool {
             Tool::Wand => Some("Click the picture. Shift adds, Alt takes away. Esc clears."),

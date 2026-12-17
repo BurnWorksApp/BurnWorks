@@ -114,7 +114,7 @@ impl App {
             Tool::Knife => { ui.weak("Drag a straight line across closed shapes to cut them in two. Select shapes first to cut only those."); }
             Tool::Eraser => {
                 ui.label("Width").on_hover_text("How wide the eraser is.");
-                ui.add(egui::Slider::new(&mut self.cut.eraser_w, 0.2..=30.0).logarithmic(true).len_unit());
+                crate::ui::feel::slide(ui, egui::Slider::new(&mut self.cut.eraser_w, 0.2..=30.0).logarithmic(true).len_unit());
                 ui.weak("Drag over shapes or lines to rub part away.");
             }
             _ => { ui.weak("Drag to draw. End near the start to close the shape."); }

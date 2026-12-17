@@ -14,6 +14,17 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.64.0 (2026-12-17) - beta
+
+The AI can do more of your design work
+
+- AI chat: the AI can now size, turn, copy and line up shapes, join them or cut one out of another, outline them, draw polygons, change and bend text, run text round a circle, trace a picture, and save or export a file when you ask. It still works on the design only and can never start the laser. Each change is one Undo step.
+- Apply Path to Text round a circle or other closed shape now always reads the right way up: outside over the top, or inside along the bottom, with a gap you choose. Before, it could come out upside down.
+- Fixed: text longer than its line no longer piles up at the end of the line.
+- Fixed: a double-click on a number box picks the whole number, so 3 typed over 0.0 is 3 and not 0.3.
+- Fixed: a number typed into Width, Height or any other number box is one Undo step, not one for every key.
+- Fixed: the Bend box no longer changes its width when the selection changes.
+
 ## 0.63.0 (2026-12-17) - beta
 
 Give pictures your own names

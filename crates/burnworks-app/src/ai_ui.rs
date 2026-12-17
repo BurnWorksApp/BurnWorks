@@ -225,7 +225,7 @@ impl App {
 
     fn ai_transcript(&mut self, ui: &mut egui::Ui) {
         if self.prefs.ai.provider == ai_chat::CLAUDE_CODE { self.ai_link_row(ui); }        egui::ScrollArea::vertical().id_salt("ai-lines").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
-            if self.ai.lines.is_empty() { ui.weak("Ask for a change, for example: \"add a 50 mm circle in the middle\" or \"set layer 1 to 300 mm/min at 40%\". The AI can change the design (Ctrl+Z undoes it); it never starts the laser."); }
+            if self.ai.lines.is_empty() { ui.weak("Ask for a change, for example: \"add a 50 mm circle in the middle\", \"bend this text like a rainbow\", \"cut the circles out of the plate\", \"trace the picture onto layer 3\" or \"export it as sign.svg\". The AI can change the design (Ctrl+Z undoes it); it never starts the laser."); }
             for l in &self.ai.lines {
                 match l {
                     Line::You(t) => { ui.label(RichText::new(format!("You: {t}")).strong()); }

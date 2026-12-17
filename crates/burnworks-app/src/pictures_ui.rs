@@ -96,7 +96,7 @@ impl App {
                         self.ed.keep(); self.ed.doc.objs[i].locked = lk; self.ed.changed = true;
                     }
                     let mut v = see;
-                    let r = ui.add(egui::Slider::new(&mut v, 0.0..=90.0).step_by(5.0).suffix("%").show_value(true).text("See-through")).on_hover_text("See-through: fades the picture on the design so lines over it are easy to see. Does not change the burn.");
+                    let r = crate::ui::feel::slide(ui, egui::Slider::new(&mut v, 0.0..=90.0).step_by(5.0).suffix("%").show_value(true).text("See-through")).on_hover_text("See-through: fades the picture on the design so lines over it are easy to see. Does not change the burn.");
                     if v != see {
                         if !r.dragged() || r.drag_started() { self.ed.keep(); }
                         self.ed.doc.objs[i].opts.see_through = v; self.ed.changed = true;

@@ -313,9 +313,14 @@ pub fn pic_key(w: usize, h: usize, px: &[u8]) -> u64 {
 pub struct Page { pub name: String, pub objs: Vec<Obj> }
 
 /// `undo` holds each earlier design with roughly how much memory it takes (see `weight`).
-pub struct Editor { pub doc: Doc, pub sel: Vec<usize>, undo: Vec<(Doc, usize)>, redo: Vec<Doc>, clip: Vec<Obj>, pub changed: bool }
+pub struct Editor { pub doc: Doc, pub sel: Vec<usize>, undo: Vec<(Doc, usize)>, redo: Vec<Doc>, clip: Vec<Obj>, pub changed: bool, typing: Typing }
+/// Whether a number is being typed in a number box. The design follows each key, but all of it is one Undo step.
+#[derive(Clone, Copy, PartialEq, Default)]
+pub enum Typing { #[default] No, /// Nothing changed yet.
+    Started, /// The design before the typing is already kept.
+    Kept }
 
-impl Default for Editor { fn default() -> Self { Editor { doc: Doc { notes: String::new(), notes_on_open: false, objs: vec![], layers: default_layers(), hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] }, sel: vec![], undo: vec![], redo: vec![], clip: vec![], changed: false } } }
+impl Default for Editor { fn default() -> Self { Editor { doc: Doc { notes: String::new(), notes_on_open: false, objs: vec![], layers: default_layers(), hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] }, sel: vec![], undo: vec![], redo: vec![], clip: vec![], changed: false, typing: Typing::No } } }
 
 /// Undo keeps at most this many steps, and at most about this much memory of earlier designs (a design with millions
 /// of points, such as a big trace, takes tens of MB a copy). The step before the last change is always kept.
@@ -330,14 +335,23 @@ fn weight(d: &Doc) -> usize {
 impl Editor {
     /// Call before any change.
     pub fn keep(&mut self) {
+        match self.typing {
+            Typing::Kept => { self.redo.clear(); self.changed = true; return; }
+            Typing::Started => self.typing = Typing::Kept,
+            Typing::No => {}
+        }
         self.undo.push((self.doc.clone(), weight(&self.doc)));
         let mut total: usize = self.undo.iter().map(|u| u.1).sum();
         while self.undo.len() > 1 && (self.undo.len() > UNDO_STEPS || total > UNDO_BYTES) { total -= self.undo.remove(0).1; }
         self.redo.clear();
         self.changed = true;
     }
-    pub fn undo(&mut self) { if let Some((d, _)) = self.undo.pop() { self.redo.push(std::mem::replace(&mut self.doc, d)); self.sel.clear(); } }
-    pub fn redo(&mut self) { if let Some(d) = self.redo.pop() { let w = weight(&self.doc); self.undo.push((std::mem::replace(&mut self.doc, d), w)); self.sel.clear(); } }
+    /// Called every frame: `on` while a number is being typed, `fresh` when that is in another box than before.
+    pub fn typing(&mut self, on: bool, fresh: bool) {
+        if !on { self.typing = Typing::No; } else if fresh || self.typing == Typing::No { self.typing = Typing::Started; }
+    }
+    pub fn undo(&mut self) { self.typing = Typing::No; if let Some((d, _)) = self.undo.pop() { self.redo.push(std::mem::replace(&mut self.doc, d)); self.sel.clear(); } }
+    pub fn redo(&mut self) { self.typing = Typing::No; if let Some(d) = self.redo.pop() { let w = weight(&self.doc); self.undo.push((std::mem::replace(&mut self.doc, d), w)); self.sel.clear(); } }
     /// Takes over what was copied in another design.
     pub fn take_clip(&mut self, from: &mut Editor) { if !from.clip.is_empty() { self.clip = from.clip.clone(); } }
     pub fn can_undo(&self) -> bool { !self.undo.is_empty() }
@@ -631,6 +645,8 @@ impl Editor {
     /// The closed outlines of a shape, on the bed.
     fn rings(&self, i: usize) -> Rings { self.doc.objs[i].outlines().into_iter().filter(|p| p.closed && p.pts.len() > 2).map(|p| p.pts).collect() }
     fn closed_sel(&self) -> Vec<usize> { self.sel.iter().copied().filter(|&i| !matches!(self.doc.objs[i].kind, Kind::Image { .. }) && !self.rings(i).is_empty()).collect() }
+    /// A closed shape (not a picture or an open line), so it can be combined with others.
+    pub fn is_closed(&self, i: usize) -> bool { !matches!(self.doc.objs[i].kind, Kind::Image { .. }) && !self.rings(i).is_empty() }
     /// Locked shapes are never changed or removed by a shape tool ("stops the shape being moved, sized or changed").
     fn is_locked(&self, i: usize) -> bool { self.doc.objs.get(i).is_some_and(|o| o.locked) }
     fn refuse_locked(&self, s: &[usize]) -> Result<(), String> {
@@ -667,11 +683,17 @@ impl Editor {
     }
     /// Union, subtract (second-selected cut out of first-selected) or intersect two closed shapes.
     pub fn boolean(&mut self, op: Bool) -> Result<usize, String> {
+        if self.closed_sel().len() != 2 { return Err("Select exactly two closed shapes (the first one you click, then the second).".into()); }
+        self.combine(op)
+    }
+    /// The same for two or more closed shapes: all joined, the others cut out of the first (or the first cut out of
+    /// the others), or only what all of them share.
+    pub fn combine(&mut self, op: Bool) -> Result<usize, String> {
         let s = self.closed_sel();
-        if s.len() != 2 { return Err("Select exactly two closed shapes (the first one you click, then the second).".into()); }
+        if s.len() < 2 { return Err("Select two or more closed shapes.".into()); }
         self.refuse_locked(&s)?;
-        let (a, b) = (self.rings(s[0]), self.rings(s[1]));
-        let r = match op { Bool::Union => shapeops::union_all(&[a, b]), Bool::Subtract => shapeops::subtract(&a, &b), Bool::SubtractOther => shapeops::subtract(&b, &a), Bool::Intersect => shapeops::intersect(&a, &b) };
+        let all: Vec<Rings> = s.iter().map(|&i| self.rings(i)).collect();
+        let r = match op { Bool::Union => shapeops::union_all(&all), Bool::Subtract => shapeops::subtract(&all[0], &shapeops::union_all(&all[1..])), Bool::SubtractOther => shapeops::subtract(&shapeops::union_all(&all[1..]), &all[0]), Bool::Intersect => all[1..].iter().fold(all[0].clone(), |r, x| shapeops::intersect(&r, x)) };
         if r.is_empty() { return Err("That leaves nothing (the shapes do not overlap that way).\n\nHow to fix it: move the shapes so they overlap, or choose the other order (click the shape to keep first).".into()); }
         let layer = self.doc.objs[s[0]].layer;
         self.keep();
@@ -1252,6 +1274,16 @@ impl Editor {
     }
 
     /// How many steps can be undone and redone (Undo History).
+    /// Makes everything done since there were `from` Undo steps one single step.
+    pub fn one_step(&mut self, from: usize) { if self.undo.len() > from + 1 { self.undo.truncate(from + 1); } }
+    /// A layer for traced outlines when layer `l` is a Picture layer: the first one nothing is on yet (made a Line
+    /// layer), or else the first Line layer.
+    pub fn line_layer(&mut self, l: usize) -> usize {
+        use burnworks_job::model::Mode;
+        let used = |l: usize, objs: &[Obj]| objs.iter().any(|o| o.layer == l);
+        if let Some(l) = (0..BURN_LAYERS).find(|&l| !used(l, &self.doc.objs) && self.doc.layers[l].mode != Mode::Image) { self.doc.layers[l].mode = Mode::Line; return l; }
+        (0..BURN_LAYERS).find(|&l| self.doc.layers[l].mode == Mode::Line).unwrap_or(l)
+    }
     pub fn undo_steps(&self) -> usize { self.undo.len() }
     pub fn redo_steps(&self) -> usize { self.redo.len() }
     pub fn undo_many(&mut self, n: usize) { for _ in 0..n { self.undo(); } }
@@ -1399,17 +1431,40 @@ impl Editor {
         true
     }
 
-    /// Bends text along a line: select the text and the line. The letters sit on the line, `offset` mm from its start.
-    pub fn text_on_path(&mut self, offset: f64) -> Result<(), String> {
+    /// Bends text along a line: select the text and the line. The letters sit `gap` mm above an open line, starting
+    /// `offset` mm from its start. Round a closed shape they read the right way up whichever way it was drawn: over
+    /// the top on the outside, or with `inside` along the bottom on the inside; `offset` moves them along from the
+    /// middle. Letters that do not fit on an open line carry on straight past its end.
+    pub fn text_on_path(&mut self, offset: f64, inside: bool, gap: f64) -> Result<(), String> {
         let t = self.sel.iter().copied().find(|&i| matches!(self.doc.objs[i].kind, Kind::Text { .. }));
         let l = self.sel.iter().copied().find(|&i| Some(i) != t && !matches!(self.doc.objs[i].kind, Kind::Image { .. }));
         let (Some(t), Some(l), 2) = (t, l, self.sel.len()) else { return Err("Select one piece of text and one line or shape.".into()) };
         self.refuse_locked(&[t])?;
-        let line = self.doc.objs[l].outlines().remove(0);
+        let mut line = self.doc.objs[l].outlines().remove(0);
         let len = shapeops::length(&line.pts, line.closed);
         let rings: Rings = self.doc.objs[t].outlines().into_iter().map(|p| p.pts).filter(|p| p.len() > 2).collect();
         if rings.is_empty() || len < 1e-6 { return Err("There is nothing to bend.\n\nHow to fix it: select a piece of text that has letters and a line that has some length.".into()); }
         let tb = rings.iter().flatten().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
+        let begin = if line.closed {
+            let n = line.pts.len();
+            let twice: f64 = (0..n).map(|k| { let (a, b) = (line.pts[k], line.pts[(k + 1) % n]); a.0 * b.1 - b.0 * a.1 }).sum();
+            // Letters stand to the left of the way along the line: clockwise puts them outside.
+            if (twice > 0.0) != inside { line.pts.reverse(); }
+            // Where the shape is highest (inside: lowest) above its middle.
+            let (lo, hi) = line.pts.iter().fold((f64::MAX, f64::MIN), |b, p| (b.0.min(p.0), b.1.max(p.0)));
+            let x = (lo + hi) / 2.0;
+            let (mut run, mut best) = (0.0, (f64::MIN, 0.0));
+            for k in 0..n {
+                let (a, b) = (line.pts[k], line.pts[(k + 1) % n]);
+                if (a.0 <= x) != (b.0 <= x) {
+                    let t = (x - a.0) / (b.0 - a.0);
+                    let y = (a.1 + (b.1 - a.1) * t) * if inside { -1.0 } else { 1.0 };
+                    if y > best.0 { best = (y, run + (b.0 - a.0).hypot(b.1 - a.1) * t); }
+                }
+                run += (b.0 - a.0).hypot(b.1 - a.1);
+            }
+            best.1 - (tb[2] - tb[0]) / 2.0 + offset
+        } else { offset };
         // Letters: each outer outline with the holes inside it.
         let refs: Vec<&Vec<Pt>> = rings.iter().collect();
         let depth: Vec<usize> = (0..refs.len()).map(|i| geom::depth(&refs, i)).collect();
@@ -1419,8 +1474,11 @@ impl Editor {
             group.extend(refs.iter().enumerate().filter(|(j, h)| depth[*j] == depth[i] + 1 && geom::inside(r, h[0])).map(|(_, h)| *h));
             let gb = r.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
             let cx = (gb.0 + gb.1) / 2.0;
-            let Some((p, a)) = shapeops::along(&line.pts, line.closed, offset + cx - tb[0]) else { continue };
+            let at = begin + cx - tb[0];
+            let Some((p, a)) = shapeops::along(&line.pts, line.closed, if line.closed { at.rem_euclid(len) } else { at.clamp(0.0, len) }) else { continue };
             let (s, c) = a.sin_cos();
+            let past = if line.closed { 0.0 } else { at - at.clamp(0.0, len) };
+            let p = (p.0 + c * past - s * gap, p.1 + s * past + c * gap);
             for g in group { out.push((g.iter().map(|q| { let (x, y) = (q.0 - cx, q.1 - tb[1]); (p.0 + x * c - y * s, p.1 + x * s + y * c) }).collect(), true)); }
         }
         let layer = self.doc.objs[t].layer;

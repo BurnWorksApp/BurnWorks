@@ -1,8 +1,8 @@
 //! Local MCP server: lets an AI agent on this computer (one the user sets up, such as Claude Code) work on the design
 //! through the Model Context Protocol, over HTTP on 127.0.0.1 only, with a secret key.
 //!
-//! What an agent can do is fixed by `TOOLS` below: look at the design, add shapes and text, move and delete shapes,
-//! change a layer's settings, import a file and save the project. There is no tool that starts, frames, fires or
+//! What an agent can do is fixed by `TOOLS` below: look at the design, add, change, combine and delete shapes and
+//! text, trace a picture, change a layer's settings, import and export files and save the project. There is no tool that starts, frames, fires or
 //! moves the laser, and the tools only ever touch the design (never the laser connection): a person always presses
 //! Start. Every change goes through the editor's undo, so Ctrl+Z takes it back.
 //!
@@ -11,6 +11,7 @@
 
 use crate::chat_link::{self, Hub};
 use crate::doc::*;
+use crate::mcp_shapes;
 use burnworks_core::checker::Pt;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -32,7 +33,9 @@ pub const WAIT_HEADER: &str = "x-burnworks-wait";
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// The tools an agent can use. None of them reaches the laser.
-pub const TOOLS: [&str; 11] = ["get_design", "add_rectangle", "add_ellipse", "add_path", "add_text", "move_shapes", "move_to_layer", "delete_shapes", "set_layer", "import_file", "save_project"];
+pub const TOOLS: [&str; 23] = ["get_design", "add_rectangle", "add_ellipse", "add_path", "add_text", "move_shapes", "move_to_layer", "delete_shapes", "set_layer", "import_file", "save_project",
+    // In mcp_shapes.rs:
+    "change_shapes", "copy_shapes", "combine_shapes", "outline_shapes", "align_shapes", "group_shapes", "add_polygon", "change_text", "text_on_line", "trace_picture", "export_file", "undo_change"];
 
 /// A tool call waiting for the design (answered on the screen's thread, where the design lives).
 pub struct Call { pub tool: String, pub args: Value, pub reply: Sender<Result<Value, String>> }
@@ -202,8 +205,8 @@ pub fn tool_list() -> Value {
     let num = |d: &str| json!({ "type": "number", "description": d });
     let layer = json!({ "type": "integer", "minimum": 0, "maximum": 29, "description": "Layer number (0 to 29). Leave out for the current layer." });
     let ids = json!({ "type": "array", "items": { "type": "integer" }, "description": "Shape ids from get_design" });
-    json!([
-        { "name": "get_design", "description": "The design: every shape with its id, kind, layer and box (mm), the layers in use with their settings, and the bed size.", "inputSchema": { "type": "object", "properties": {} } },
+    let mut v = json!([
+        { "name": "get_design", "description": "The design: every shape with its id, kind, layer and box (mm: left, bottom, right, top), text with its words, pictures with their names; which shapes the user has selected; the layers in use with their settings; and the bed size.", "inputSchema": { "type": "object", "properties": {} } },
         { "name": "add_rectangle", "description": "Adds a rectangle (mm), centred on centre_x, centre_y.", "inputSchema": { "type": "object", "properties": { "centre_x": num("Centre x, mm"), "centre_y": num("Centre y, mm"), "width": num("Width, mm"), "height": num("Height, mm"), "corner_radius": num("Rounded corners, mm (0: square)"), "layer": layer }, "required": ["centre_x", "centre_y", "width", "height"] } },
         { "name": "add_ellipse", "description": "Adds an ellipse or circle (mm), centred on centre_x, centre_y.", "inputSchema": { "type": "object", "properties": { "centre_x": num("Centre x, mm"), "centre_y": num("Centre y, mm"), "width": num("Width, mm"), "height": num("Height, mm"), "layer": layer }, "required": ["centre_x", "centre_y", "width", "height"] } },
         { "name": "add_path", "description": "Adds a line through points (mm), closed into a shape if closed is true.", "inputSchema": { "type": "object", "properties": { "points": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "description": "[[x, y], ...] in mm" }, "closed": { "type": "boolean" }, "layer": layer }, "required": ["points"] } },
@@ -213,18 +216,20 @@ pub fn tool_list() -> Value {
         { "name": "delete_shapes", "description": "Deletes shapes (Ctrl+Z in BurnWorks brings them back).", "inputSchema": { "type": "object", "properties": { "ids": ids }, "required": ["ids"] } },
         { "name": "set_layer", "description": "Changes a layer's settings for when a person burns the job: mode (line, fill, outline_fill, picture), speed (mm/min), power (percent of the laser's maximum) and passes.", "inputSchema": { "type": "object", "properties": { "layer": layer, "mode": { "type": "string", "enum": ["line", "fill", "outline_fill", "picture"] }, "speed": num("mm/min, 10 to 100000"), "power": num("0 to 100 percent"), "passes": { "type": "integer", "minimum": 1, "maximum": 100 } }, "required": ["layer"] } },
         { "name": "import_file", "description": "Imports a drawing or picture file from this computer (SVG, DXF, PDF, AI, HPGL, G-code, STL, PNG, JPG and more) into the design.", "inputSchema": { "type": "object", "properties": { "path": { "type": "string", "description": "Full path of the file" } }, "required": ["path"] } },
-        { "name": "save_project", "description": "Saves the design as a BurnWorks project (.bcraft). Will not replace an existing file unless overwrite is true.", "inputSchema": { "type": "object", "properties": { "path": { "type": "string", "description": "Full path ending in .bcraft" }, "overwrite": { "type": "boolean" } }, "required": ["path"] } }
-    ])
+        { "name": "save_project", "description": "Saves the design as a BurnWorks project (.bcraft). A name without a folder goes in Documents. Will not replace an existing file unless overwrite is true.", "inputSchema": { "type": "object", "properties": { "path": { "type": "string", "description": "File name or full path, ending in .bcraft" }, "overwrite": { "type": "boolean" } }, "required": ["path"] } }
+    ]);
+    if let Some(a) = v.as_array_mut() { a.extend(mcp_shapes::list(&layer, &ids)); }
+    v
 }
 
-fn f(a: &Value, k: &str) -> Option<f64> { a.get(k).and_then(|v| v.as_f64()).filter(|v| v.is_finite()) }
+pub(crate) fn f(a: &Value, k: &str) -> Option<f64> { a.get(k).and_then(|v| v.as_f64()).filter(|v| v.is_finite()) }
 fn need(a: &Value, k: &str) -> Result<f64, String> { f(a, k).ok_or_else(|| format!("{k} is missing or not a number.")) }
-fn size(a: &Value, k: &str) -> Result<f64, String> { let v = need(a, k)?; if (0.01..=100_000.0).contains(&v) { Ok(v) } else { Err(format!("{k} must be between 0.01 and 100000 mm.")) } }
-fn place(a: &Value, k: &str) -> Result<f64, String> { let v = need(a, k)?; if v.abs() <= 1_000_000.0 { Ok(v) } else { Err(format!("{k} is too far away.")) } }
-fn layer_of(a: &Value, current: usize) -> Result<usize, String> {
+pub(crate) fn size(a: &Value, k: &str) -> Result<f64, String> { let v = need(a, k)?; if (0.01..=100_000.0).contains(&v) { Ok(v) } else { Err(format!("{k} must be between 0.01 and 100000 mm.")) } }
+pub(crate) fn place(a: &Value, k: &str) -> Result<f64, String> { let v = need(a, k)?; if v.abs() <= 1_000_000.0 { Ok(v) } else { Err(format!("{k} is too far away.")) } }
+pub(crate) fn layer_of(a: &Value, current: usize) -> Result<usize, String> {
     match a.get("layer") { None | Some(Value::Null) => Ok(current), Some(v) => v.as_u64().filter(|l| *l < 30).map(|l| l as usize).ok_or_else(|| "layer must be 0 to 29.".into()) }
 }
-fn ids_of(ed: &Editor, a: &Value) -> Result<Vec<usize>, String> {
+pub(crate) fn ids_of(ed: &Editor, a: &Value) -> Result<Vec<usize>, String> {
     let v = a.get("ids").and_then(|v| v.as_array()).ok_or("ids is missing (a list of shape ids from get_design).")?;
     let mut out = vec![];
     for x in v { let i = x.as_u64().map(|i| i as usize).filter(|&i| i < ed.doc.objs.len()).ok_or_else(|| format!("{x} is not a shape id (see get_design)."))?; if !out.contains(&i) { out.push(i); } }
@@ -235,19 +240,47 @@ fn ids_of(ed: &Editor, a: &Value) -> Result<Vec<usize>, String> {
 fn kind_name(k: &Kind) -> &'static str {
     match k { Kind::Rect { .. } => "rectangle", Kind::Ellipse { .. } => "ellipse", Kind::Polygon { .. } => "polygon", Kind::Star { .. } => "star", Kind::Path { .. } => "path", Kind::Multi { .. } => "shapes", Kind::Sketch { .. } => "sketch", Kind::Text { .. } => "text", Kind::Image { .. } => "picture" }
 }
-fn new_obj(kind: Kind, at: Mat, layer: usize) -> Obj { Obj { kind, at, layer, group: None, locked: false, opts: Default::default() } }
+pub(crate) fn new_obj(kind: Kind, at: Mat, layer: usize) -> Obj { Obj { kind, at, layer, group: None, locked: false, opts: Default::default() } }
+
+/// What get_design says about a shape: the usual facts, and the less usual ones only where they apply.
+fn shape_note(i: usize, o: &Obj, b: [f64; 4]) -> Value {
+    let mut v = json!({ "id": i, "kind": kind_name(&o.kind), "layer": o.layer, "box_mm": b.map(|x| (x * 1000.0).round() / 1000.0) });
+    if o.locked { v["locked"] = json!(true); }
+    if o.opts.hide { v["hidden"] = json!(true); }
+    if let Some(g) = o.group { v["group"] = json!(g); }
+    if !o.opts.name.is_empty() { v["name"] = json!(o.opts.name); }
+    if is_open(o) { v["open_line"] = json!(true); }
+    if let Kind::Text { style } = &o.kind {
+        v["text"] = json!(style.text.chars().take(200).collect::<String>());
+        v["font"] = json!(style.font);
+        v["letter_height"] = json!(style.height);
+        if style.bend != 0.0 { v["bend"] = json!(style.bend); }
+    }
+    v
+}
 
 /// Carries out one tool call on the design. `layer` is the current layer and `bed` the bed size (mm). Returns what
 /// to tell the agent and a short line for the activity list.
 pub fn run(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)) -> Result<(Value, String), String> {
+    let (mut v, line) = carry_out(ed, tool, a, layer, bed)?;
+    // Shapes on a Picture layer do not burn as lines: say so, or the agent would not know.
+    if ["add_rectangle", "add_ellipse", "add_path", "add_text", "add_polygon", "outline_shapes", "move_to_layer"].contains(&tool) {
+        if let Some(l) = ed.sel.iter().filter_map(|&i| ed.doc.objs.get(i)).find(|o| !matches!(o.kind, Kind::Image { .. }) && ed.doc.layers[o.layer].mode == burnworks_job::model::Mode::Image).map(|o| o.layer) {
+            v["warning"] = json!(format!("Layer {l} is in picture mode, so these shapes will not be cut as lines or filled there. Use move_to_layer to put them on a layer in line or fill mode."));
+        }
+    }
+    Ok((v, line))
+}
+
+fn carry_out(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)) -> Result<(Value, String), String> {
     let mode_name = |m: burnworks_job::model::Mode| match m { burnworks_job::model::Mode::Line => "line", burnworks_job::model::Mode::Fill => "fill", burnworks_job::model::Mode::OffsetFill => "outline_fill", burnworks_job::model::Mode::Image => "picture" };
     match tool {
         "get_design" => {
-            let shapes: Vec<Value> = ed.doc.objs.iter().enumerate().take(2000).map(|(i, o)| { let b = o.bounds(); json!({ "id": i, "kind": kind_name(&o.kind), "layer": o.layer, "box_mm": [b[0], b[1], b[2], b[3]], "locked": o.locked }) }).collect();
+            let shapes: Vec<Value> = ed.doc.objs.iter().enumerate().take(2000).map(|(i, o)| { let b = o.bounds(); shape_note(i, o, b) }).collect();
             let mut used: Vec<usize> = ed.doc.objs.iter().map(|o| o.layer).collect();
             used.sort_unstable(); used.dedup();
             let layers: Vec<Value> = used.iter().filter_map(|&l| ed.doc.layers.get(l).map(|x| json!({ "layer": l, "mode": mode_name(x.mode), "speed_mm_min": x.speed, "power_percent": x.power.percent(), "passes": x.passes, "burns": x.output }))).collect();
-            Ok((json!({ "bed_mm": [bed.0, bed.1], "current_layer": layer, "shape_count": ed.doc.objs.len(), "shapes": shapes, "layers": layers }), String::new()))
+            Ok((json!({ "bed_mm": [bed.0, bed.1], "current_layer": layer, "shape_count": ed.doc.objs.len(), "selected": ed.sel.iter().take(2000).collect::<Vec<_>>(), "shapes": shapes, "layers": layers }), String::new()))
         }
         "add_rectangle" | "add_ellipse" => {
             let (cx, cy, w, h, l) = (place(a, "centre_x")?, place(a, "centre_y")?, size(a, "width")?, size(a, "height")?, layer_of(a, layer)?);
@@ -272,7 +305,7 @@ pub fn run(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)
             let (x, y, l) = (place(a, "x")?, place(a, "y")?, layer_of(a, layer)?);
             let mut style = crate::text::TextStyle { text: text.clone(), ..Default::default() };
             if let Some(hh) = f(a, "height") { style.height = hh.clamp(0.1, 2000.0); }
-            if let Some(fo) = a.get("font").and_then(|v| v.as_str()) { if !fo.trim().is_empty() && fo.len() < 200 { style.font = fo.to_string(); } }
+            if let Some(fo) = a.get("font").and_then(|v| v.as_str()) { if !fo.trim().is_empty() { style.font = mcp_shapes::font(fo)?; } }
             if !style.valid() { return Err("Those text settings are not usable.".into()); }
             ed.add(new_obj(Kind::Text { style }, [1.0, 0.0, 0.0, 1.0, x, y], l));
             Ok((json!({ "id": ed.doc.objs.len() - 1 }), format!("added text {:?} on layer {l:02}", text.chars().take(40).collect::<String>())))
@@ -327,13 +360,14 @@ pub fn run(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)
         }
         "save_project" => {
             let p = a.get("path").and_then(|v| v.as_str()).ok_or("path is missing.")?;
-            let path = std::path::Path::new(p);
+            let path = &mcp_shapes::target(p)?;
             if path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()) != Some("bcraft".into()) { return Err("path must end in .bcraft.".into()); }
+            let p = path.display();
             if path.exists() && !a.get("overwrite").and_then(|v| v.as_bool()).unwrap_or(false) { return Err(format!("{p} already exists. Pass overwrite: true to replace it.")); }
             let data = crate::files::save_project(&ed.doc)?;
             crate::files::write(path, &data)?;
-            Ok((json!({ "saved": p }), format!("saved the project as {}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())))
+            Ok((json!({ "saved": p.to_string() }), format!("saved the project as {}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())))
         }
-        _ => Err(format!("There is no tool called {tool:?}.")),
+        _ => mcp_shapes::run(ed, tool, a, layer, bed).unwrap_or_else(|| Err(format!("There is no tool called {tool:?}."))),
     }
 }

@@ -880,8 +880,8 @@ impl App {
                         mm(ui, "Height", &mut m.jig.h, 10.0, 2000.0, ""); ui.end_row();
                         ui.label("Pieces across"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.cols).range(1..=60)); ui.end_row();
                         ui.label("Pieces up"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.rows).range(1..=60)); ui.end_row();
-                        ui.label("Knob size"); ui.add(egui::Slider::new(&mut m.jig.tab, 0.1..=0.3)); ui.end_row();
-                        ui.label("Variety"); ui.add(egui::Slider::new(&mut m.jig.jitter, 0.0..=1.0)).on_hover_text("How much the knobs differ from piece to piece."); ui.end_row();
+                        ui.label("Knob size"); crate::ui::feel::slide(ui, egui::Slider::new(&mut m.jig.tab, 0.1..=0.3)); ui.end_row();
+                        ui.label("Variety"); crate::ui::feel::slide(ui, egui::Slider::new(&mut m.jig.jitter, 0.0..=1.0)).on_hover_text("How much the knobs differ from piece to piece."); ui.end_row();
                         ui.label("Pattern number"); crate::ui::feel::num(ui, egui::DragValue::new(&mut m.jig.seed).range(1..=99999)).on_hover_text("Change this for a different puzzle with the same pieces."); ui.end_row();
                     });
                     if ui.button("Make puzzle").clicked() { made = Some(jigsaw(&m.jig).map(|l| (vec![(Kind::Multi { paths: l }, self.layer)], true))); }

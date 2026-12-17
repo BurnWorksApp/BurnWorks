@@ -289,7 +289,7 @@ impl App {
             let r3 = if matches!(o.kind, Kind::Image { .. }) {
                 ui.label("See-through");
                 // Works on locked pictures too: it only changes how the picture looks on screen.
-                let r = ui.add(egui::Slider::new(&mut op.see_through, 0.0..=90.0).step_by(5.0).suffix("%")).on_hover_text("Shows the picture faded on the design, so lines drawn or traced over it are easy to see. It does not change how the picture burns, and is saved with the project.");
+                let r = crate::ui::feel::slide(ui, egui::Slider::new(&mut op.see_through, 0.0..=90.0).step_by(5.0).suffix("%")).on_hover_text("Shows the picture faded on the design, so lines drawn or traced over it are easy to see. It does not change how the picture burns, and is saved with the project.");
                 ui.end_row();
                 Some(r)
             } else { None };

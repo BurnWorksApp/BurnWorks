@@ -148,7 +148,7 @@ impl App {
                 .on_hover_text(if factor == 1.0 { "From the moves and speeds, and how fast your laser speeds up and slows down. After each finished job BurnWorks learns how long jobs really take on your laser." } else { "From the moves and speeds, and how fast your laser speeds up and slows down, corrected by how long your finished jobs really took." });
             ui.horizontal(|ui| {
                 if ui.button(if p.play { "Pause" } else { "Play" }).clicked() { if p.at >= p.stats.2 { p.at = 0.0; } p.play = !p.play; }
-                ui.add(egui::Slider::new(&mut p.at, 0.0..=p.stats.2.max(0.001)).show_value(false));
+                crate::ui::feel::slide(ui, egui::Slider::new(&mut p.at, 0.0..=p.stats.2.max(0.001)).show_value(false));
                 ui.label(jobsim::clock(p.at));
                 ui.checkbox(&mut p.travel, "Show travel moves");
             });

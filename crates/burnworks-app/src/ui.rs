@@ -480,9 +480,9 @@ pub struct App {
 
 /// Settings remembered by the shape tool windows.
 #[derive(Clone)]
-struct ToolParams { focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
+struct ToolParams { focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, path_in: bool, path_gap: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
 impl Default for ToolParams {
-    fn default() -> Self { ToolParams { focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
+    fn default() -> Self { ToolParams { focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, path_in: false, path_gap: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
 }
 
 /// What a picture preview was made from; any change makes a new one.
@@ -568,6 +568,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let snap = self.snap();
         self.keys_stop(&ctx);
+        let (typing, fresh) = feel::typing_number(&ctx); self.ed.typing(typing, fresh);
         self.after_job(&snap);
         self.job_time(&ctx, &snap);
         self.debug_log(&snap);
@@ -1052,7 +1053,7 @@ impl App {
             if i == 4 { self.anchor_grid(ui); }
             ui.label(*l);
             let dv = egui::DragValue::new(&mut v[i]).speed(0.2).max_decimals(3);
-            let r = ui.add(if i == 4 { dv.suffix("°") } else { dv.len_unit() });
+            let r = feel::num(ui, if i == 4 { dv.suffix("°") } else { dv.len_unit() });
             // Arrows and the mouse wheel: 1 mm (0.1 inch) or 1 degree a click or notch; Ctrl ten.
             let step = if i == 4 { 1.0 } else if units::inch() { 2.54 } else { 1.0 };
             let turned = feel::wheel(ui, &r).map(|d| (d, true));
@@ -1132,11 +1133,11 @@ impl App {
         egui::Window::new("Adjust picture").fits(ctx, feel::title_id("Adjust picture")).open(&mut open).collapsible(false).default_width(360.0).show(ctx, |ui| {
             ui.label("Changes how the picture burns. The original picture is kept, so you can always reset.");
             egui::Grid::new("adj").num_columns(2).show(ui, |ui| {
-                ui.label("Brightness"); ui.add(egui::Slider::new(&mut a.brightness, -100.0..=100.0)); ui.end_row();
-                ui.label("Contrast"); ui.add(egui::Slider::new(&mut a.contrast, -100.0..=100.0)); ui.end_row();
-                ui.label("Gamma (mid-tones)"); ui.add(egui::Slider::new(&mut a.gamma, 0.1..=10.0).logarithmic(true)); ui.end_row();
-                ui.label("Sharpen radius"); ui.add(egui::Slider::new(&mut a.sharpen_radius, 0.0..=50.0).suffix(" px")); ui.end_row();
-                ui.label("Sharpen amount"); ui.add(egui::Slider::new(&mut a.sharpen_amount, 0.0..=1500.0).suffix("%")); ui.end_row();
+                ui.label("Brightness"); crate::ui::feel::slide(ui, egui::Slider::new(&mut a.brightness, -100.0..=100.0)); ui.end_row();
+                ui.label("Contrast"); crate::ui::feel::slide(ui, egui::Slider::new(&mut a.contrast, -100.0..=100.0)); ui.end_row();
+                ui.label("Gamma (mid-tones)"); crate::ui::feel::slide(ui, egui::Slider::new(&mut a.gamma, 0.1..=10.0).logarithmic(true)); ui.end_row();
+                ui.label("Sharpen radius"); crate::ui::feel::slide(ui, egui::Slider::new(&mut a.sharpen_radius, 0.0..=50.0).suffix(" px")); ui.end_row();
+                ui.label("Sharpen amount"); crate::ui::feel::slide(ui, egui::Slider::new(&mut a.sharpen_amount, 0.0..=1500.0).suffix("%")); ui.end_row();
             });
             if ui.button("Reset").clicked() { a = Adjust::default(); }
             ui.separator();
@@ -1234,18 +1235,18 @@ impl App {
                     ui.label("Colour");
                     ui.horizontal(|ui| { let (sw, _) = ui.allocate_exact_size(Vec2::new(28.0, 16.0), Sense::hover()); ui.painter().rect_filled(sw, CornerRadius::same(2), Color32::from_rgb(c[0], c[1], c[2])); ui.painter().rect_stroke(sw, CornerRadius::same(2), Stroke::new(1.0, Color32::GRAY), StrokeKind::Middle); ui.weak("click the picture above to pick another"); }); ui.end_row();
                     ui.label("Tolerance").on_hover_text("How different a colour may be from the one picked and still be traced: 0 only that very colour, higher takes in more shades of it.");
-                    if ui.add(egui::Slider::new(&mut tol, 0.0..=100.0).integer()).changed() { tu.color_tol = tol; s.by_color = Some((c, tol)); }
+                    if crate::ui::feel::slide(ui, egui::Slider::new(&mut tol, 0.0..=100.0).integer()).changed() { tu.color_tol = tol; s.by_color = Some((c, tol)); }
                     ui.end_row();
                 } else {
-                ui.label("Threshold").on_hover_text("How dark a part must be to be traced. Raise it to take in lighter parts too."); let mut t = s.threshold as f64; if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { s.threshold = t as u8; } ui.end_row();
+                ui.label("Threshold").on_hover_text("How dark a part must be to be traced. Raise it to take in lighter parts too."); let mut t = s.threshold as f64; if crate::ui::feel::slide(ui, egui::Slider::new(&mut t, 1.0..=255.0)).changed() { s.threshold = t as u8; } ui.end_row();
                 let mut hp = s.high_pass > 0.0;
                 if ui.checkbox(&mut hp, "High pass").on_hover_text("Traces what is darker than the area round it, so a shaded background or uneven light matters less. Good for photos; it finds edges and fine detail.").changed() { s.high_pass = if hp { tu.hp_last.max(1.0) } else { 0.0 }; }
-                ui.add_enabled_ui(hp, |ui| { let mut v = if hp { s.high_pass } else { tu.hp_last }; if ui.add(egui::Slider::new(&mut v, 1.0..=100.0).logarithmic(true).suffix(" px")).changed() { tu.hp_last = v; if hp { s.high_pass = v; } } }); ui.end_row();
+                ui.add_enabled_ui(hp, |ui| { let mut v = if hp { s.high_pass } else { tu.hp_last }; if crate::ui::feel::slide(ui, egui::Slider::new(&mut v, 1.0..=100.0).logarithmic(true).suffix(" px")).changed() { tu.hp_last = v; if hp { s.high_pass = v; } } }); ui.end_row();
                 }
-                ui.label("Low pass (smoothing)").on_hover_text("Blurs the picture a little first, so specks and rough edges are smoothed away."); ui.add(egui::Slider::new(&mut s.smooth, 0.0..=10.0).step_by(1.0).suffix(" px")); ui.end_row();
-                ui.label("Scale").on_hover_text("Lower: quicker and rounder, with less detail. Higher: smoother edges on small or pixelated pictures."); ui.add(egui::Slider::new(&mut s.scale, 25.0..=400.0).logarithmic(true).suffix(" %")); ui.end_row();
-                ui.label(if s.centre_line { "Leave out lines shorter than" } else { "Leave out specks smaller than" }); ui.add(egui::Slider::new(&mut s.ignore, 0.0..=500.0).logarithmic(true).suffix(if s.centre_line { " px" } else { " px²" })); ui.end_row();
-                ui.label("Allowed wander"); ui.add(egui::Slider::new(&mut s.tolerance, 0.0..=5.0).suffix(" px")); ui.end_row();
+                ui.label("Low pass (smoothing)").on_hover_text("Blurs the picture a little first, so specks and rough edges are smoothed away."); crate::ui::feel::slide(ui, egui::Slider::new(&mut s.smooth, 0.0..=10.0).step_by(1.0).suffix(" px")); ui.end_row();
+                ui.label("Scale").on_hover_text("Lower: quicker and rounder, with less detail. Higher: smoother edges on small or pixelated pictures."); crate::ui::feel::slide(ui, egui::Slider::new(&mut s.scale, 25.0..=400.0).logarithmic(true).suffix(" %")); ui.end_row();
+                ui.label(if s.centre_line { "Leave out lines shorter than" } else { "Leave out specks smaller than" }); crate::ui::feel::slide(ui, egui::Slider::new(&mut s.ignore, 0.0..=500.0).logarithmic(true).suffix(if s.centre_line { " px" } else { " px²" })); ui.end_row();
+                ui.label("Allowed wander"); crate::ui::feel::slide(ui, egui::Slider::new(&mut s.tolerance, 0.0..=5.0).suffix(" px")); ui.end_row();
                 ui.label("Centre line"); ui.checkbox(&mut s.centre_line, "follow the middle of strokes"); ui.end_row();
                 ui.label(""); ui.checkbox(&mut self.trace_del, "Delete the picture after tracing").on_hover_text("Remove the picture from the design once the shapes are made (Ctrl+Z brings it back). Not used by Trace and detach, which keeps the traced part of the picture."); ui.end_row();
             });
@@ -1264,7 +1265,7 @@ impl App {
         self.trace_set = s;
         if go > 0 {
             // Outlines on a Picture layer would be burned as a picture, not cut: they go on a free line layer instead.
-            if go != 3 && self.ed.doc.layers[self.layer].mode == Mode::Image { self.layer = self.trace_layer(); }
+            if go != 3 && self.ed.doc.layers[self.layer].mode == Mode::Image { self.layer = self.ed.line_layer(self.layer); }
             let len0 = self.ed.doc.objs.len();
             let n = match go { 2 => self.ed.trace(i, &TraceSettings { outer_only: true, ..s }, self.layer), 3 => self.ed.trace_detach(i, &s, self.layer), _ => self.ed.trace(i, &s, self.layer) };
             let made = self.ed.doc.objs.len() > len0;
@@ -1279,13 +1280,6 @@ impl App {
         if !open { self.trace_win = None; self.trace_prev = None; self.trace_ui.tex = None; self.trace_ui.drag = None; }
     }
 
-    /// A layer for traced outlines when the current one is a Picture layer: the first one nothing is on yet (made a
-    /// Line layer), or else the first Line layer.
-    fn trace_layer(&mut self) -> usize {
-        let used = |l: usize, objs: &[Obj]| objs.iter().any(|o| o.layer == l);
-        if let Some(l) = (0..BURN_LAYERS).find(|&l| !used(l, &self.ed.doc.objs) && self.ed.doc.layers[l].mode != Mode::Image) { self.ed.doc.layers[l].mode = Mode::Line; return l; }
-        (0..BURN_LAYERS).find(|&l| self.ed.doc.layers[l].mode == Mode::Line).unwrap_or(self.layer)
-    }
     /// The picture as it will burn, for the screen. Kept until anything that affects it changes.
     fn preview_texture(&mut self, ctx: &egui::Context, o: &Obj, l: &Layer) -> Option<(egui::TextureId, [f64; 4])> {
         let Kind::Image { px, adj, .. } = &o.kind else { return None };
@@ -1501,7 +1495,7 @@ impl App {
                 ui.label("Speed"); units::speed_edit(ui, &mut l.speed, 1.0, 60000.0).on_hover_text("How fast the head moves while burning this layer (Edit > Settings chooses mm/min or mm/s)"); ui.end_row();
                 let mut p = l.power.percent();
                 ui.label("Max Power");
-                if ui.add(egui::Slider::new(&mut p, 0.0..=100.0).suffix("%")).on_hover_text("Power at full speed. Never above 100%.").changed() { l.power = Power::saturating(p); if l.min_power.percent() > p { l.min_power = l.power; } }
+                if crate::ui::feel::slide(ui, egui::Slider::new(&mut p, 0.0..=100.0).suffix("%")).on_hover_text("Power at full speed. Never above 100%.").changed() { l.power = Power::saturating(p); if l.min_power.percent() > p { l.min_power = l.power; } }
                 ui.end_row();
                 ui.label("Constant Power Mode"); ui.checkbox(&mut l.constant_power, "").on_hover_text("On: the same power everywhere (M3). Off: the laser lowers the power by itself while slowing down for corners (laser mode, M4), which stops corners burning darker."); ui.end_row();
                 ui.label("Air Assist"); ui.checkbox(&mut l.air, "").on_hover_text("Use air assist for this layer. Your pump is switched by hand, so the Start window asks you to switch it on."); ui.end_row();
@@ -1541,7 +1535,7 @@ impl App {
                     ui.end_row();
                     ui.label(""); ui.add(egui::Label::new(RichText::new(l.pic.dither.about()).small()).wrap()); ui.end_row();
                     match l.pic.dither {
-                        Dither::Threshold => { let mut t = l.pic.threshold as f64; ui.label("Cut-off (darker burns)"); if ui.add(egui::Slider::new(&mut t, 1.0..=255.0)).changed() { l.pic.threshold = t as u8; } ui.end_row(); }
+                        Dither::Threshold => { let mut t = l.pic.threshold as f64; ui.label("Cut-off (darker burns)"); if crate::ui::feel::slide(ui, egui::Slider::new(&mut t, 1.0..=255.0)).changed() { l.pic.threshold = t as u8; } ui.end_row(); }
                         Dither::Halftone => {
                             ui.label("Dots per inch"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
                             ui.label("Dot grid angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
@@ -1549,7 +1543,7 @@ impl App {
                         Dither::Sliced => { ui.label(""); ui.add(egui::Label::new(RichText::new("Each pass is one slice, so set Passes to how many depth steps you want (for example 10). On a Z laser, 'Z change each pass' can follow the depth.").small()).wrap()); ui.end_row(); }
                         _ => {}
                     }
-                    if l.pic.dither == Dither::Grayscale { let mut q = l.min_power.percent(); ui.label("Lowest power"); if ui.add(egui::Slider::new(&mut q, 0.0..=l.power.percent()).suffix("%")).changed() { l.min_power = Power::saturating(q.min(l.power.percent())); } ui.end_row(); }
+                    if l.pic.dither == Dither::Grayscale { let mut q = l.min_power.percent(); ui.label("Lowest power"); if crate::ui::feel::slide(ui, egui::Slider::new(&mut q, 0.0..=l.power.percent()).suffix("%")).changed() { l.min_power = Power::saturating(q.min(l.power.percent())); } ui.end_row(); }
                     ui.label("Negative"); ui.checkbox(&mut l.pic.negative, "swap light and dark").on_hover_text("For slate, dark tiles, anodised metal and mirrors"); ui.end_row();
                     ui.label("Pass-through"); ui.checkbox(&mut l.pic.pass_through, "one line per picture pixel").on_hover_text("Skips resampling. Only for pictures that are not turned; the line spacing comes from the picture size."); ui.end_row();
                     ui.label("Lines per inch"); ui.label(format!("{:.0} (from line spacing)", 25.4 / l.interval.max(0.01))); ui.end_row();
@@ -2047,7 +2041,7 @@ impl App {
                 CloseWithTolerance | AutoJoin | OptimizeShapes => {
                     ui.label(match a { CloseWithTolerance => "Closes selected lines whose two ends are this close.", AutoJoin => "Joins selected lines whose ends are this close into longer lines (and closes them where they meet).", _ => "Removes points that lie this close to a straight line." });
                     crate::ui::feel::num(ui, egui::DragValue::new(&mut p.tol).range(0.001..=20.0).speed(0.01).prefix("Tolerance ").len_unit());
-                    if a == OptimizeShapes { ui.add(egui::Slider::new(&mut p.smooth, 0..=5).text("Smooth source shapes")).on_hover_text("Round off corners and jagged edges first (0: off; each step smoother). Good for traced pictures."); }
+                    if a == OptimizeShapes { crate::ui::feel::slide(ui, egui::Slider::new(&mut p.smooth, 0..=5).text("Smooth source shapes")).on_hover_text("Round off corners and jagged edges first (0: off; each step smoother). Good for traced pictures."); }
                     go = ui.button("OK").clicked();
                 }
                 GridArray => {
@@ -2162,8 +2156,10 @@ impl App {
                     go = ui.button("OK").clicked();
                 }
                 PathToText => {
-                    ui.label("Select one piece of text and one line or shape. The letters are placed along the line.");
-                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.path_off).range(-10000.0..=10000.0).speed(0.2).prefix("Start ").suffix(" mm along the line"));
+                    ui.label("Select one piece of text and one line or shape. The letters are placed along the line, or round the shape.");
+                    ui.horizontal(|ui| { ui.label("Round a shape:"); ui.radio_value(&mut p.path_in, false, "Outside, over the top"); ui.radio_value(&mut p.path_in, true, "Inside, along the bottom"); });
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.path_off).range(-10000.0..=10000.0).speed(0.2).prefix("Move ").suffix(" mm along")).on_hover_text("On a line: where the text starts. Round a shape: how far it moves from the middle.");
+                    crate::ui::feel::num(ui, egui::DragValue::new(&mut p.path_gap).range(-1000.0..=1000.0).speed(0.1).prefix("Gap ").suffix(" mm above the line")).on_hover_text("0: the letters stand on the line. A small gap keeps them clear of a line that is cut.");
                     go = ui.button("OK").clicked();
                 }
                 Nesting => {
@@ -2279,7 +2275,7 @@ impl App {
                 },
                 ResizeSlots => { let n = if p.slot_mode < 3 { self.ed.resize_notches(p.slot_mode, p.slot_old, p.slot_w, p.slot_tol) } else { self.ed.resize_slots(p.slot_w, p.slot_max) }; if n == 0 { Err(format!("No {} of that size were found in the selection.\n\nHow to fix it: check the old size (measure it with the Measure tool), or raise the tolerance a little.", if p.slot_mode == 2 { "tabs" } else { "slots" })) } else { Ok(format!("Changed {n} {}.", if p.slot_mode == 2 { "tab(s)" } else { "slot(s)" })) } }
                 ConvertToBitmap => if self.ed.to_bitmap_as(p.bmp, self.layer, p.bmp_how) { Ok(String::new()) } else { Err("Could not make a picture of that (too large at that pixel size?).".into()) },
-                PathToText => self.ed.text_on_path(p.path_off).map(|_| String::new()),
+                PathToText => self.ed.text_on_path(p.path_off, p.path_in, p.path_gap).map(|_| String::new()),
                 Nesting => match self.ed.nest_container() {
                     None => Err("Nesting needs a rectangle to fill: none is selected.\n\nHow to fix it: draw a rectangle the size of your material (or the part of it you want to use), then select it together with the shapes to nest.".into()),
                     Some(c) => {
@@ -3203,7 +3199,8 @@ fn load_recent() -> Vec<PathBuf> {
     if cfg!(test) { return vec![]; }
     recent_file().and_then(|f| std::fs::read_to_string(f).ok()).map(|t| t.lines().filter(|l| !l.trim().is_empty()).map(PathBuf::from).take(10).collect()).unwrap_or_default()
 }
-fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
+/// The Documents folder (or the user's own folder when there is none).
+pub fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
 /// The title of the window for choosing a file.
 pub(crate) fn title(what: Do) -> &'static str {
     match what { Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }

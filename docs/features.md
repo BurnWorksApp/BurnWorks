@@ -40,7 +40,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
-- Warp and deform, text on a path, tabs, finger notches
+- Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches
 - **Bend Text**: drag the blue dot in a selected text up (rainbow) or down (smile) to curve it around a circle, or type the angle in Bend; double-click the dot to straighten. Distort decides whether the letters curve too; the text stays editable
 - Undo history, snapping to the grid and to other shapes
 - Box select by direction: drag right (red box) to pick shapes wholly inside it, drag left (green box) to pick every shape it touches; Shift-click adds, Ctrl-click adds or takes away
@@ -112,10 +112,10 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - An Art Library for your saved shapes
 
 ## AI agents (optional)
-- **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, a model on your PC with Ollama, or your own Claude Code session. Design tools only, every change can be undone, and it can never start, frame or fire the laser
+- **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, a model on your PC with Ollama, or your own Claude Code session. It can size, turn, copy and line up shapes, join them or cut one out of another, outline them, write and bend text, run text round a circle, trace a picture, and save or export a file when you ask. Design tools only, every change can be undone, and it can never start, frame or fire the laser
 
 - **Claude Code in the AI chat**: your own Claude Code session answers what you type in BurnWorks, with no key and no session id. Open Claude Code starts one that can only use BurnWorks's design tools, or connect a session you already have
-- Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add and change shapes and text, set layer speed and power, import files and save the project
+- Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add, change, combine and line up shapes and text, trace pictures, set layer speed and power, import and export files and save the project
 - An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
 - Agents that start their servers as programs can run BurnWorks.exe --mcp-stdio, so the secret key stays out of their settings; Help > Connect an AI agent opens the setup
 
