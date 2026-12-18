@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.68.0 (2026-12-18) - beta
+
+Line shapes up with dots, and merge shapes with holes, like Tinkercad.
+
+- Align with Dots (key L, Arrange > Align, or the new button in the tool column): three dots along the top of the selection and three down each side. Point at a dot to see where every shape would go; click it to line them up. Click one of the selected shapes first and the others line up with it (it stays put, marked in orange). Esc or a click on empty space closes the dots.
+- Merge (Ctrl+M, Arrange, or the tool column): the selected shapes become one shape. Shapes marked as holes are cut out of it.
+- Make Hole / Make Solid (H): marks shapes as holes, drawn grey. A hole on its own still burns like any shape; it only cuts out when merged.
+- Unmerge (Ctrl+Shift+U, or Ungroup): gives back the shapes a merged shape was made from, moved, turned and sized as the merged shape has been since. Saved projects keep them.
+
 ## 0.67.1 (2026-12-18) - beta
 
 Attach files in the Claude Code chat

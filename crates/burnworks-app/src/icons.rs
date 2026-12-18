@@ -15,10 +15,10 @@ pub enum Icon {
     Pan, ZoomSel, Preview, Settings, Device, MirrorLine, AlignCenters, DistH, DistV, SameW, SameH, MoveSel, Shapes,
     Nodes, Trim, Tabs, Text, Pin, Measure, Knife, Eraser, Freehand, Offset, Boolean, Array, Rotary, Dock, RotCw, RotCcw, Unlock,
     Spline, Arc3, SketchLine, Sketch, Join, Unsnap, Fillet, Chamfer, Trim2, Extend, SketchMirror, Helper, Makers, Bridges, Wand,
-    BoxSel, Lasso, PolyLasso, Magnet, PicMenu,
+    BoxSel, Lasso, PolyLasso, Magnet, PicMenu, AlignDots, Merge, Hole,
 }
 
-pub const ALL: [Icon; 90] = [
+pub const ALL: [Icon; 93] = [
     Icon::New, Icon::Open, Icon::Save, Icon::Import, Icon::Export, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste, Icon::Duplicate, Icon::Delete,
     Icon::ZoomIn, Icon::ZoomOut, Icon::ZoomFit, Icon::Select, Icon::Pen, Icon::Rect, Icon::Ellipse, Icon::Polygon, Icon::Star,
     Icon::Group, Icon::Ungroup, Icon::Lock, Icon::MirrorH, Icon::MirrorV, Icon::AlignL, Icon::AlignCx, Icon::AlignR, Icon::AlignT, Icon::AlignCy, Icon::AlignB,
@@ -26,7 +26,7 @@ pub const ALL: [Icon; 90] = [
     Icon::Pan, Icon::ZoomSel, Icon::Preview, Icon::Settings, Icon::Device, Icon::MirrorLine, Icon::AlignCenters, Icon::DistH, Icon::DistV, Icon::SameW, Icon::SameH, Icon::MoveSel, Icon::Shapes,
     Icon::Nodes, Icon::Trim, Icon::Tabs, Icon::Text, Icon::Pin, Icon::Measure, Icon::Knife, Icon::Eraser, Icon::Freehand, Icon::Offset, Icon::Boolean, Icon::Array, Icon::Rotary, Icon::Dock, Icon::RotCw, Icon::RotCcw, Icon::Unlock,
     Icon::Spline, Icon::Arc3, Icon::SketchLine, Icon::Sketch, Icon::Join, Icon::Unsnap, Icon::Fillet, Icon::Chamfer, Icon::Trim2, Icon::Extend, Icon::SketchMirror, Icon::Helper, Icon::Makers, Icon::Bridges, Icon::Wand,
-    Icon::BoxSel, Icon::Lasso, Icon::PolyLasso, Icon::Magnet, Icon::PicMenu,
+    Icon::BoxSel, Icon::Lasso, Icon::PolyLasso, Icon::Magnet, Icon::PicMenu, Icon::AlignDots, Icon::Merge, Icon::Hole,
 ];
 
 /// A square toolbar button. Returns true when clicked (never when disabled).
@@ -114,6 +114,9 @@ pub fn paint(p: &Painter, r: Rect, ic: Icon, col: Color32, acc: Color32, bg: Col
         // An opened-out box: a middle panel with fingers along its sides.
         Icon::Makers => { rect((0.3, 0.3), (0.7, 0.7), st); for k in 0..2 { let y = 0.36 + k as f32 * 0.18; line(&[(0.3, y), (0.14, y), (0.14, y + 0.1), (0.3, y + 0.1)], sa); line(&[(0.7, y), (0.86, y), (0.86, y + 0.1), (0.7, y + 0.1)], sa); } line(&[(0.36, 0.3), (0.36, 0.12), (0.64, 0.12), (0.64, 0.3)], st); line(&[(0.36, 0.7), (0.36, 0.88), (0.64, 0.88), (0.64, 0.7)], st); }
         // An O held by two bridges.
+        Icon::AlignDots => { rect((0.3, 0.34), (0.86, 0.9), st); for x in [0.3, 0.58, 0.86] { p.circle_filled(q(x, 0.12), 0.075 * s, acc); } for y in [0.34, 0.62, 0.9] { p.circle_filled(q(0.08, y), 0.075 * s, acc); } }
+        Icon::Merge => { line(&arc((0.36, 0.5), 0.28, 48.0, 312.0), st); line(&arc((0.64, 0.5), 0.28, -132.0, 132.0), st); circ((0.64, 0.5), 0.1, sa); }
+        Icon::Hole => { circ((0.5, 0.5), 0.38, st); for (a, b) in [((0.24, 0.62), (0.62, 0.24)), ((0.32, 0.78), (0.78, 0.32)), ((0.2, 0.44), (0.44, 0.2)), ((0.56, 0.8), (0.8, 0.56))] { line(&[a, b], sa); } }
         Icon::Bridges => { line(&arc((0.5, 0.5), 0.36, 100.0, 260.0), st); line(&arc((0.5, 0.5), 0.36, -80.0, 80.0), st); line(&arc((0.5, 0.5), 0.18, 115.0, 245.0), st); line(&arc((0.5, 0.5), 0.18, -65.0, 65.0), st); for y in [(0.14, 0.32), (0.68, 0.86)] { line(&[(0.44, y.0), (0.44, y.1)], sa); line(&[(0.56, y.0), (0.56, y.1)], sa); } }
         Icon::Sketch => { rect((0.14, 0.3), (0.62, 0.86), st); line(&arc((0.62, 0.58), 0.28, -90.0, 90.0), st); for a in [(0.14, 0.3), (0.62, 0.3), (0.62, 0.86), (0.14, 0.86)] { p.circle_filled(q(a.0, a.1), 0.07 * s, acc); } line(&[(0.14, 0.14), (0.62, 0.14)], sa); line(&[(0.14, 0.08), (0.14, 0.2)], sa); line(&[(0.62, 0.08), (0.62, 0.2)], sa); }
         // A wand with a sparkle at its tip.

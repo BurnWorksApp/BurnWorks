@@ -26,7 +26,7 @@ pub enum Act {
     MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,
     // Arrange
     Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate,
-    AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter,
+    AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter, AlignDots, Merge, Unmerge, ToggleHole,
     DistHSpaced, DistHCentered, DistVSpaced, DistVCentered, MoveHTogether, MoveVTogether, Nesting, SvgNest,
     DockLeft, DockRight, DockUp, DockDown,
     MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom,
@@ -87,6 +87,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         MirrorLine => ("Mirror Across Line...", "Ctrl+Shift+M", 0), Rot90Cw => ("Rotate 90° Clockwise", ".", 0), Rot90Ccw => ("Rotate 90° Counter-Clockwise", ",", 0), TwoPointRotate => ("Two-Point Rotate / Scale", "Ctrl+2", 0),
         AlignCenters => ("Align Centers", "Alt+Home", 0), AlignLeft => ("Align Left", "Alt+Left", 0), AlignRight => ("Align Right", "Alt+Right", 0), AlignTop => ("Align Top", "Alt+Up", 0), AlignBottom => ("Align Bottom", "Alt+Down", 0),
         AlignHCenter => ("Align H-Center", "Alt+PgDown", 0), AlignVCenter => ("Align V-Center", "Alt+PgUp", 0),
+        AlignDots => ("Align with Dots", "L", 0), Merge => ("Merge", "Ctrl+M", 0), Unmerge => ("Unmerge", "Ctrl+Shift+U", 0), ToggleHole => ("Make Hole / Make Solid", "H", 0),
         DistHSpaced => ("Distribute H-Spaced", "", 0), DistHCentered => ("Distribute H-Centered", "", 0), DistVSpaced => ("Distribute V-Spaced", "", 0), DistVCentered => ("Distribute V-Centered", "", 0),
         MoveHTogether => ("Move H-Together", "Alt+Shift+H", 0), MoveVTogether => ("Move V-Together", "Alt+Shift+V", 0), Nesting => ("Nesting", "Ctrl+Shift+N", 0), SvgNest => ("Nest Shapes (opens the built-in Nesting)", "", 0),
         DockLeft => ("Dock Left", "", 0), DockRight => ("Dock Right", "", 0), DockUp => ("Dock Up", "", 0), DockDown => ("Dock Down", "", 0),
@@ -266,7 +267,9 @@ impl App {
             Union | Subtract | Intersect | BoolAssistant => n == 2,
             Offset | ConvertToPath | CloseWithTolerance | AutoJoin | OptimizeShapes | RubberBand | GridArray | CircularArray | MirrorLine => n > 0,
             BreakApart => self.ed.sel.iter().any(|&i| matches!(self.ed.doc.objs[i].kind, Kind::Multi { .. })),
-            AlignCenters | AlignLeft | AlignRight | AlignTop | AlignBottom | AlignHCenter | AlignVCenter | MoveHTogether | MoveVTogether | SameWidth | SameHeight => n > 1,
+            AlignCenters | AlignLeft | AlignRight | AlignTop | AlignBottom | AlignHCenter | AlignVCenter | MoveHTogether | MoveVTogether | SameWidth | SameHeight | AlignDots | Merge => n > 1,
+            Unmerge => self.ed.has_merged(),
+            ToggleHole => n > 0,
             DistHSpaced | DistHCentered | DistVSpaced | DistVCentered => n > 2,
             AdjustImage | TraceImage => pic,
             ToolWand | ToolBoxSel | ToolLasso | ToolPolyLasso | ToolMagnet => self.picsel_target().is_some(),
@@ -300,7 +303,7 @@ impl App {
         Some(match a {
             ToolSelect => self.tool == Tool::Select, ToolPen => self.tool == Tool::Pen, ToolRect => self.tool == Tool::Rect, ToolEllipse => self.tool == Tool::Ellipse, ToolCircle => self.tool == Tool::Circle,
             ToolTriangle => poly(3), ToolPentagon => poly(5), ToolOctagon => poly(8), ToolPolygon => self.tool == Tool::Polygon && ![3, 5, 8].contains(&self.sides),
-            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolBoxSel => self.tool == Tool::BoxSel, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden,
+            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolBoxSel => self.tool == Tool::BoxSel, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden, AlignDots => self.align_dots.is_some(),
             _ => return None,
         })
     }
@@ -375,6 +378,10 @@ impl App {
             TwoPointRotate => { self.pick(Tool::TwoPoint, None); self.two.clear(); }
             ToolDualStar => self.pick(Tool::DualStar, Some(if self.sides > 12 { 3 } else { self.sides })),
             Weld => { if let Err(e) = self.ed.weld() { self.message = Some(e); } }
+            Merge => { if let Err(e) = self.ed.merge() { self.message = Some(e); } }
+            Unmerge => { if let Err(e) = self.ed.unmerge() { self.message = Some(e); } }
+            ToggleHole => { self.ed.toggle_hole(); }
+            AlignDots => self.open_align_dots(),
             Union | Subtract | Intersect => { let op = match a { Union => Bool::Union, Subtract => Bool::Subtract, _ => Bool::Intersect }; if let Err(e) = self.ed.boolean(op) { self.message = Some(e); } }
             CutShapes => match self.ed.cut_shapes() { Ok(n) => self.message = Some(format!("Cut into {n} pieces.")), Err(e) => self.message = Some(e) },
             ConvertToPath => { let n = self.ed.convert_to_path(); if n == 0 { self.message = Some("Only rectangles, ellipses, polygons and stars need converting; lines already are paths.".into()); } }
@@ -447,7 +454,7 @@ impl App {
             PathFromCut => self.path_from_cut(s),
             Offset | BoolAssistant | CloseWithTolerance | AutoJoin | OptimizeShapes | GridArray | CircularArray | CopyAlongPath | MirrorLine | UserTools | MyLaserTools => self.tool_win = Some(a),            SvgNest => self.tool_win = Some(Nesting),            Cuttle => self.open_web("https://cuttle.xyz"),
             ImportHelp => self.message = Some(IMPORT_HELP.into()),
-            Group => self.ed.group(), Ungroup => { self.ed.ungroup(); self.ed.break_apart(); } AutoGroup => self.ed.auto_group(),
+            Group => self.ed.group(), Ungroup => if self.ed.has_merged() { if let Err(e) = self.ed.unmerge() { self.message = Some(e); } } else { self.ed.ungroup(); self.ed.break_apart(); } AutoGroup => self.ed.auto_group(),
             FlipH => self.mirror(true), FlipV => self.mirror(false),
             Rot90Cw | Rot90Ccw => if let Some(c) = self.sel_point(0.5, 0.5) { let k = if a == Rot90Cw { -1.0 } else { 1.0 }; self.ed.keep(); self.ed.transform(&about(c, [0.0, k, -k, 0.0, 0.0, 0.0])); },
             AlignCenters => self.ed.align_with(Some(0.5), Some(0.5), self.prefs.align_to_last),
@@ -553,7 +560,7 @@ pub const ALL_ACTS: &[Act] = {
       ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
       MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerPack,
-      Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate, AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter,
+      Group, Ungroup, AutoGroup, FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate, AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter, AlignDots, Merge, Unmerge, ToggleHole,
       DistHSpaced, DistHCentered, DistVSpaced, DistVCentered, MoveHTogether, MoveVTogether, Nesting, SvgNest, DockLeft, DockRight, DockUp, DockDown,
       MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom, LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight,
       JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand, PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, SameWidth, SameHeight, MoveSelection,

@@ -146,6 +146,8 @@ pub mod feel;
 mod release_notes; use feel::Fits;
 #[path = "menu_places.rs"]
 mod menu_places;
+#[path = "align_dots.rs"]
+mod align_dots;
 pub use camera::{apply_h, homography};
 
 
@@ -228,6 +230,10 @@ pub struct App {
     trace_ui: trace_ui::TraceUi,
     /// Where files dropped now land, in the window (tests only; otherwise Windows is asked).
     drop_at: Option<Pos2>,
+    /// Align with Dots (align_dots.rs): Some while its dots show; true once a shape was clicked to line up with.
+    align_dots: Option<bool>,
+    /// Where its dots were on screen in the last frame.
+    align_spots: Vec<align_dots::Dot>,
     /// Knife, Eraser and Freehand (cut_tools.rs).
     cut: cut_tools::CutTools,
     /// Window menu: which toolbars and panels are shown.
@@ -508,7 +514,7 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -527,6 +533,9 @@ impl Default for App {
         a
     }
 }
+
+/// Shapes marked as holes (Arrange > Make Hole) are drawn grey, like Tinkercad's holes, whatever their layer.
+pub fn hole_color(light: bool) -> Color32 { if light { Color32::from_gray(110) } else { Color32::from_gray(175) } }
 
 pub fn layer_color(i: usize) -> Color32 {
     if i == T1 { return Color32::from_rgb(255, 140, 60); }
@@ -567,7 +576,7 @@ impl App {
         let s = self.snap();
         let (f9, esc) = ctx.input(|i| (i.key_pressed(Key::F9), i.key_pressed(Key::Escape)));
         if f9 || (esc && (s.may_be_on || s.busy)) { self.stop(); }
-        else if esc && !ctx.memory(|m| m.focused().is_some()) && (self.picsel_esc() || self.cut_esc()) {}
+        else if esc && !ctx.memory(|m| m.focused().is_some()) && (self.picsel_esc() || self.cut_esc() || self.align_dots_esc()) {}
         else if esc && self.tool != Tool::Select && !ctx.memory(|m| m.focused().is_some()) { self.tool = Tool::Select; self.drag = None; }
     }
 
@@ -952,8 +961,9 @@ impl App {
             });
             feel::menu(ui, "Arrange", |ui| {
                 self.items(ui, &[Group, Ungroup, AutoGroup], s); ui.separator();
+                self.items(ui, &[Merge, Unmerge, ToggleHole], s); ui.separator();
                 self.items(ui, &[FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate], s); ui.separator();
-                ui.menu_button("Align", |ui| { self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s); self.align_to_ui(ui); });
+                ui.menu_button("Align", |ui| { self.items(ui, &[AlignDots], s); ui.separator(); self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s); self.align_to_ui(ui); });
                 ui.menu_button("Distribute", |ui| { self.items(ui, &[DistHSpaced, DistHCentered, DistVSpaced, DistVCentered], s); ui.separator(); self.items(ui, &[MoveHTogether, MoveVTogether], s); });
                 ui.separator(); self.items(ui, &[Nesting, SvgNest, SplitPlates], s);
                 ui.menu_button("Dock", |ui| self.items(ui, &DOCKS, s));
@@ -2977,7 +2987,7 @@ impl App {
                     self.fill_cache[i] = Some((o.clone(), tris));
                 }
                 if let Some((_, tris)) = &self.fill_cache[i] {
-                    let fc = layer_color(o.layer).gamma_multiply(0.3);
+                    let fc = if o.opts.hole { hole_color(light).gamma_multiply(0.3) } else { layer_color(o.layer).gamma_multiply(0.3) };
                     let mut m = egui::Mesh::default();
                     for t in tris { let b = m.vertices.len() as u32; for p in t { m.colored_vertex(to(*p), fc); } m.add_triangle(b, b + 1, b + 2); }
                     pa.add(egui::Shape::mesh(m));
@@ -2985,12 +2995,12 @@ impl App {
             }
             let lit = flash.is_some_and(|f| f.0 == o.layer && f.1);
             let w = if lit { 4.0 } else if picked[i] { 2.6 } else { 1.4 };
-            let mut col = if lit { ink.sel } else { feel::line_color(o.layer, light) };
+            let mut col = if lit { ink.sel } else if o.opts.hole { hole_color(light) } else { feel::line_color(o.layer, light) };
             if !self.ed.doc.layers[o.layer].output { col = col.gamma_multiply(0.35); }
             let st = Stroke::new(w, col);
             screen_lines::draw(&pa, &mut self.line_cache[i], o, &to, (c, z, r.expand(10.0)), st);
         }
-        if self.tool == Tool::Select {
+        if self.tool == Tool::Select && self.align_dots.is_none() {
             if let Some(b) = self.ed.bounds() {
                 pa.rect_stroke(Rect::from_two_pos(to((b[0], b[1])), to((b[2], b[3]))), CornerRadius::ZERO, Stroke::new(1.0, ink.sel), StrokeKind::Outside);
                 for h in handles(b) { pa.rect_filled(Rect::from_center_size(to(h), Vec2::splat(8.0)), CornerRadius::ZERO, ink.sel); }
@@ -3006,6 +3016,7 @@ impl App {
             for p in paths { if let Some(v) = screen_lines::seen(p.pts.iter().map(|q| to(*q)), r.expand(10.0)) { pa.add(if p.closed { egui::Shape::closed_line(v, st) } else { egui::Shape::line(v, st) }); } }
         }
         self.canvas_tools_draw(&pa, &to);
+        self.align_dots_draw(&pa, &to);
         self.picsel_draw(ui.ctx(), &pa, &to);
         self.trace_canvas_draw(&pa, &to);
         self.picture_measures_draw(&pa, &to);
@@ -3096,7 +3107,7 @@ impl App {
     }
 
     fn tool_input(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) {
-        if self.trace_canvas(ui, resp, from) || self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
+        if self.align_dots_input(ui, resp, to, from) || self.trace_canvas(ui, resp, from) || self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
         let shift = ui.input(|i| i.modifiers.shift);
         self.square = shift;

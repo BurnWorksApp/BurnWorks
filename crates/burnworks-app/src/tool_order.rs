@@ -24,7 +24,7 @@ pub fn defaults(g: usize) -> Vec<Item> {
         0 => vec![Tool(ToolSelect, Icon::Select), Tool(ToolPen, Icon::Pen), Menu("shapes"), Tool(EditNodes, Icon::Nodes), Tool(TrimShapes, Icon::Trim), Tool(AddTabs, Icon::Tabs), Tool(EditText, Icon::Text), Tool(PositionLaser, Icon::Pin), Tool(Measure, Icon::Measure), Tool(ToolFreehand, Icon::Freehand), Tool(ToolKnife, Icon::Knife), Tool(ToolEraser, Icon::Eraser),
             Tool(ToolWand, Icon::Wand), Tool(ToolBoxSel, Icon::BoxSel), Tool(ToolLasso, Icon::Lasso), Tool(ToolPolyLasso, Icon::PolyLasso), Tool(ToolMagnet, Icon::Magnet), Tool(TraceImage, Icon::Trace), Menu("picsel"), Menu("makers")],
         1 => vec![Tool(ToolSpline, Icon::Spline), Tool(ToolArc3, Icon::Arc3), Tool(ToolSketchLine, Icon::SketchLine), Tool(EditSketch, Icon::Sketch), Tool(SketchJoin, Icon::Join), Tool(SketchUnsnap, Icon::Unsnap), Tool(SketchFillet, Icon::Fillet), Tool(SketchChamfer, Icon::Chamfer), Tool(SketchTrim, Icon::Trim2), Tool(SketchExtend, Icon::Extend), Tool(SketchMirror, Icon::SketchMirror), Tool(SketchHelper, Icon::Helper)],
-        _ => vec![Tool(Offset, Icon::Offset), Menu("boolean"), Menu("array"), Tool(StencilBridges, Icon::Bridges)],
+        _ => vec![Tool(Offset, Icon::Offset), Menu("boolean"), Menu("array"), Tool(StencilBridges, Icon::Bridges), Tool(AlignDots, Icon::AlignDots), Tool(Merge, Icon::Merge), Tool(ToggleHole, Icon::Hole)],
     }
 }
 

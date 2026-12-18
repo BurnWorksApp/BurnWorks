@@ -144,6 +144,8 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (Rot90Ccw, "Arrange"),
     (TwoPointRotate, "Arrange"),
     (AlignCenters, "Arrange > Align"),
+    (AlignDots, "Arrange > Align"),
+    (Merge, "Arrange"), (Unmerge, "Arrange"), (ToggleHole, "Arrange"),
     (AlignLeft, "Arrange > Align"),
     (AlignRight, "Arrange > Align"),
     (AlignTop, "Arrange > Align"),

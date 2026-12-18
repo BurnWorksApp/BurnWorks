@@ -37,7 +37,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
 - Knife (cut shapes in two along a line) and Eraser (rub part of a shape away)
 - Arrays: grid (with Fill the bed), circular, and copies along a path
-- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes. Align lines shapes up with the whole selection or with the shape clicked last, which stays put (marked in orange); a group moves as one piece. Example: an ornament's hanger centred on its top in two clicks
+- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes. Align lines shapes up with the whole selection or with the shape clicked last, which stays put (marked in orange); a group moves as one piece. Example: an ornament's hanger centred on its top in two clicks **Align with Dots** (key L, also in the tool column), the way Tinkercad does it: three dots along the top of the selection and three down each side; point at a dot to see where the shapes would go, click it to line them up, and click one of the selected shapes first to line the others up with it.
+- **Merge** (Ctrl+M, also in the tool column), like Tinkercad's Group: the selected shapes become one shape, and shapes marked as holes (H, drawn grey) are cut out of it. **Unmerge** (Ctrl+Shift+U, or Ungroup) gives the shapes back, moved and sized as the merged shape has been since.
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches

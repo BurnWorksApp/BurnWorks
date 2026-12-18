@@ -127,13 +127,18 @@ pub struct Obj { pub kind: Kind, pub at: Mat, pub layer: usize, pub group: Optio
 /// never changes how the picture burns. `name`: a picture's name in the Pictures list (its file name when imported).
 /// `hide`: a hidden picture is neither shown nor burned (Pictures list > Show). `measures`: Measure lines kept on a
 /// picture, [x0, y0, x1, y1] in its pixels, so they move and resize with it (never burned).
-pub struct ShapeOpts { pub priority: i32, pub power_scale: f64, pub see_through: f64, pub name: String, pub hide: bool, pub measures: Vec<[f64; 4]> }
-impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0, see_through: 0.0, name: String::new(), hide: false, measures: vec![] } } }
+/// `hole`: a hole shape (Arrange > Make Hole) is cut out of the solid shapes when they are merged; on its own it
+/// burns like any other shape. `parts`: a merged shape keeps the shapes it was made from (as they were, on the bed
+/// when it was made), so Unmerge gives them back where the merged shape is now.
+pub struct ShapeOpts { pub priority: i32, pub power_scale: f64, pub see_through: f64, pub name: String, pub hide: bool, pub measures: Vec<[f64; 4]>, pub hole: bool, pub parts: Vec<Obj> }
+impl Default for ShapeOpts { fn default() -> Self { ShapeOpts { priority: 0, power_scale: 100.0, see_through: 0.0, name: String::new(), hide: false, measures: vec![], hole: false, parts: vec![] } } }
 /// The most Measure lines one picture keeps.
 pub const MAX_MEASURES: usize = 50;
+/// The most shapes one merged shape keeps inside it.
+pub const MAX_PARTS: usize = 10_000;
 impl ShapeOpts {
     pub fn is_default(&self) -> bool { *self == ShapeOpts::default() }
-    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) && (0.0..=90.0).contains(&self.see_through) && self.name.chars().count() <= 200 && self.measures.len() <= MAX_MEASURES && self.measures.iter().flatten().all(|v| v.is_finite()) }
+    pub fn valid(&self) -> bool { (-1000..=1000).contains(&self.priority) && self.power_scale.is_finite() && (0.0..=100.0).contains(&self.power_scale) && (0.0..=90.0).contains(&self.see_through) && self.name.chars().count() <= 200 && self.measures.len() <= MAX_MEASURES && self.measures.iter().flatten().all(|v| v.is_finite()) && self.parts.len() <= MAX_PARTS && self.parts.iter().all(|p| p.at.iter().all(|v| v.is_finite()) && p.opts.valid()) }
 }
 
 impl Obj {
@@ -439,20 +444,41 @@ impl Editor {
     /// Lines up each piece (a group moves as one) with the whole selection, or with `to_last`, the piece selected
     /// last, which stays where it is: 0 left/bottom, 0.5 middle, 1 right/top. Locked shapes stay put.
     pub fn align_with(&mut self, across: Option<f64>, up: Option<f64>, to_last: bool) {
+        let moves = self.align_moves(across, up, to_last);
+        if moves.is_empty() { return; }
+        self.keep();
+        for (u, dx, dy) in moves { for i in u { let o = &mut self.doc.objs[i]; if !o.locked { o.at[4] += dx; o.at[5] += dy; } } }
+    }
+    /// The box the pieces line up with: the piece selected last with `to_last`, else the whole selection.
+    pub fn align_box(&self, to_last: bool) -> Option<[f64; 4]> {
+        match if to_last { self.align_key() } else { None } { Some(k) => Some(self.box_of(&k)), None => self.bounds() }
+    }
+    /// How far each piece would move for `align_with` (pieces that would not move are left out), without moving them.
+    pub fn align_moves(&self, across: Option<f64>, up: Option<f64>, to_last: bool) -> Vec<(Vec<usize>, f64, f64)> {
         let mut units = self.sel_units();
         // Only one group selected: its own shapes line up with each other.
         if units.len() == 1 { units = units[0].iter().map(|&i| vec![i]).collect(); }
-        if units.len() < 2 { return; }
+        if units.len() < 2 { return vec![]; }
         let key = if to_last { self.align_key() } else { None };
-        let Some(b) = (match &key { Some(k) => Some(self.box_of(k)), None => self.bounds() }) else { return };
-        self.keep();
+        let Some(b) = (match &key { Some(k) => Some(self.box_of(k)), None => self.bounds() }) else { return vec![] };
+        let mut out = vec![];
         for u in units {
             if key.as_ref() == Some(&u) { continue; }
             let q = self.box_of(&u);
             let dx = across.map_or(0.0, |t| (b[0] + (b[2] - b[0]) * t) - (q[0] + (q[2] - q[0]) * t));
             let dy = up.map_or(0.0, |t| (b[1] + (b[3] - b[1]) * t) - (q[1] + (q[3] - q[1]) * t));
-            for i in u { let o = &mut self.doc.objs[i]; if !o.locked { o.at[4] += dx; o.at[5] += dy; } }
+            if dx.abs() > 1e-9 || dy.abs() > 1e-9 { out.push((u, dx, dy)); }
         }
+        out
+    }
+    /// Makes the piece holding shape `i` the one the others line up with (it goes last in the selection).
+    /// False if `i` is not selected.
+    pub fn make_align_key(&mut self, i: usize) -> bool {
+        let Some(u) = self.sel_units().into_iter().find(|u| u.contains(&i)) else { return false };
+        self.sel.retain(|k| !u.contains(k));
+        self.sel.extend(u.iter().filter(|&&k| k != i));
+        self.sel.push(i);
+        true
     }
     pub fn raise(&mut self, up: bool) {
         if self.sel.is_empty() { return; }
@@ -698,7 +724,7 @@ impl Editor {
     fn opts_of(&self, s: &[usize]) -> ShapeOpts {
         let v: Vec<ShapeOpts> = s.iter().filter_map(|&i| self.doc.objs.get(i)).map(|o| o.opts.clone()).collect();
         let Some(first) = v.first().cloned() else { return ShapeOpts::default() };
-        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min), see_through: first.see_through, name: String::new(), hide: false, measures: vec![] }
+        ShapeOpts { priority: first.priority, power_scale: v.iter().map(|o| o.power_scale).fold(first.power_scale, f64::min), see_through: first.see_through, name: String::new(), hide: false, measures: vec![], hole: false, parts: vec![] }
     }
 
     /// Weld: all the selected closed shapes become one outline.
@@ -732,6 +758,52 @@ impl Editor {
         let opts = self.opts_of(&s);
         self.swap_in(&s, vec![Self::shape_of(r, layer, opts)]);
         Ok(1)
+    }
+    /// Merge: the selected closed shapes become one shape, with the shapes marked as holes cut out of the rest. The
+    /// shapes it was made from are kept inside it, so Unmerge gives them back.
+    pub fn merge(&mut self) -> Result<usize, String> {
+        let s = self.closed_sel();
+        if s.len() < 2 { return Err("Select two or more closed shapes to merge.".into()); }
+        self.refuse_locked(&s)?;
+        let (holes, solids): (Vec<usize>, Vec<usize>) = s.iter().copied().partition(|&i| self.doc.objs[i].opts.hole);
+        if solids.is_empty() { return Err("All the selected shapes are holes, so nothing would be left.\n\nHow to fix it: select a solid shape too, or turn one back with Arrange > Make Solid.".into()); }
+        let all = |v: &[usize]| shapeops::union_all(&v.iter().map(|&i| self.rings(i)).collect::<Vec<_>>());
+        let solid = all(&solids);
+        let r = if holes.is_empty() { solid } else { shapeops::subtract(&solid, &all(&holes)) };
+        if r.is_empty() { return Err("The holes cover the solid shapes completely, so nothing would be left.\n\nHow to fix it: move the holes so they only cover part of the solid shapes.".into()); }
+        let layer = self.doc.objs[solids[0]].layer;
+        self.keep();
+        let mut opts = self.opts_of(&solids);
+        opts.parts = s.iter().map(|&i| { let mut o = self.doc.objs[i].clone(); o.group = None; o }).collect();
+        self.swap_in(&s, vec![Self::shape_of(r, layer, opts)]);
+        Ok(1)
+    }
+    /// Whether any selected shape is a merged one that Unmerge can take apart.
+    pub fn has_merged(&self) -> bool { self.sel.iter().any(|&i| self.doc.objs.get(i).is_some_and(|o| !o.opts.parts.is_empty())) }
+    /// Unmerge: each selected merged shape is replaced by the shapes it was made from, moved, turned and sized the
+    /// way the merged shape has been since. Returns how many shapes came back.
+    pub fn unmerge(&mut self) -> Result<usize, String> {
+        let s: Vec<usize> = self.sel.iter().copied().filter(|&i| self.doc.objs.get(i).is_some_and(|o| !o.opts.parts.is_empty())).collect();
+        if s.is_empty() { return Err("Select a merged shape first (one made with Arrange > Merge).".into()); }
+        self.refuse_locked(&s)?;
+        self.keep();
+        let layers = self.doc.layers.len();
+        let mut back = vec![];
+        for &i in &s {
+            let o = &self.doc.objs[i];
+            for p in &o.opts.parts { let mut q = p.clone(); q.at = mul(&o.at, &p.at); if q.layer >= layers { q.layer = o.layer; } back.push(q); }
+        }
+        let n = back.len();
+        self.swap_in(&s, back);
+        Ok(n)
+    }
+    /// Make Hole / Make Solid: marks the selected shapes as holes, or, when they all are holes already, as solid.
+    pub fn toggle_hole(&mut self) -> Option<bool> {
+        if self.sel.is_empty() { return None; }
+        let v = !self.sel.iter().all(|&i| self.doc.objs[i].opts.hole);
+        self.keep();
+        for &i in &self.sel { self.doc.objs[i].opts.hole = v; }
+        Some(v)
     }
     /// Stencil bridges: for every middle that would fall out when the selection is cut (the inside of the O, the
     /// A and the B), a strip `width` mm wide is left uncut through it, up and down (or across), from edge to edge of

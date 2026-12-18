@@ -467,7 +467,7 @@ fn crop_picture(o: &Obj, b: [f64; 4]) -> Option<Obj> {
     if x0 >= x1 || y0 >= y1 { return None; }
     let part = |v: &[u8], n: usize| -> Arc<Vec<u8>> { Arc::new((y0..y1).flat_map(|y| &v[(y * w + x0) * n..(y * w + x1) * n]).copied().collect()) };
     let by = ((x0 + x1) as f64 / 2.0 - w as f64 / 2.0, h as f64 / 2.0 - (y0 + y1) as f64 / 2.0);
-    let opts = crate::doc::ShapeOpts { measures: vec![], ..o.opts.clone() };
+    let opts = crate::doc::ShapeOpts { measures: vec![], parts: vec![], ..o.opts.clone() };
     Some(Obj { kind: Kind::Image { w: x1 - x0, h: y1 - y0, px: part(px, 1), adj: *adj, rgb: rgb.as_ref().filter(|c| c.len() == w * h * 3).map(|c| part(c, 3)) }, at: crate::doc::mul(m, &[1.0, 0.0, 0.0, 1.0, by.0, by.1]), layer: o.layer, group: o.group, locked: false, opts })
 }
 
