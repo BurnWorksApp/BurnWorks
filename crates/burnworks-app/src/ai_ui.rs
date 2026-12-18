@@ -45,16 +45,29 @@ pub struct AiChat {
     pub http: ai_chat::Http,
     /// The Claude Code set-up steps.
     pub cc: super::cc_setup::CcSetup,
+    /// Files attached to the next message (Claude Code only), the + button's file window while it is open, and
+    /// files dropped on BurnWorks while the chat is open, waiting to be told where they go.
+    pub files: Vec<PathBuf>,
+    pick: Option<Receiver<Vec<PathBuf>>>,
+    pub drop_ask: Option<Vec<PathBuf>>,
+    /// Dropped files the user chose to put on the design (handled with the other dropped files).
+    pub to_design: Vec<PathBuf>,
 }
 impl Default for AiChat {
     fn default() -> Self {
         let (calls_tx, calls_rx) = std::sync::mpsc::channel();
-        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http(), cc: Default::default() }
+        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http(), cc: Default::default(), files: vec![], pick: None, drop_ask: None, to_design: vec![] }
     }
 }
 impl AiChat {
     pub fn save(&self) { panels::save_json(FILE, &self.place); }
     pub fn busy(&self) -> bool { self.run.is_some() || self.link.busy() }
+    /// Adds files to the next message: no file twice, at most `chat_link::MAX_FILES`. False if some did not fit.
+    pub fn attach(&mut self, files: Vec<PathBuf>) -> bool {
+        let mut all = true;
+        for f in files { if self.files.contains(&f) { continue; } if self.files.len() >= chat_link::MAX_FILES { all = false; break; } self.files.push(f); }
+        all
+    }
     /// A design change by the connected session, for the conversation.
     pub fn step(&mut self, tool: &str, r: Result<(), String>) { self.lines.push(Line::Step(match r { Ok(()) => format!("used {tool}"), Err(e) => format!("{tool} was refused: {}", e.lines().next().unwrap_or("")) })); }
 }
@@ -95,7 +108,7 @@ impl App {
                 head(self, ui); self.ai_input_row(ui, side); self.ai_transcript(ui);
             } else {
                 head(self, ui);
-                let input_h = if side { 70.0 } else { 30.0 };
+                let input_h = if side { 70.0 } else { 30.0 } + if self.ai.files.is_empty() { 0.0 } else { 24.0 };
                 let h = (ui.available_height() - input_h).max(40.0);
                 ui.allocate_ui(Vec2::new(ui.available_width(), h), |ui| self.ai_transcript(ui));
                 self.ai_input_row(ui, side);
@@ -136,18 +149,71 @@ impl App {
 
     fn ai_toggle(&mut self) { self.ai.place.open = !self.ai.place.open; self.ai.save(); }
 
-    /// The question box with Send (or Stop while the AI works).
+    /// The + button's file window, on its own thread so BurnWorks keeps drawing.
+    fn ai_pick_files(&mut self) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let started = std::thread::Builder::new().name("attach files".into()).spawn(move || {
+            #[cfg(windows)]
+            let r = rfd::FileDialog::new().set_title("Attach files to your message").add_filter("Pictures and drawings", &["png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff", "svg", "dxf", "pdf", "ai", "eps", "hpgl", "plt", "stl", "lbrn", "lbrn2", "bcraft", "gcode", "nc", "txt", "csv"]).add_filter("All files", &["*"]).pick_files().unwrap_or_default();
+            #[cfg(not(windows))]
+            let r: Vec<PathBuf> = vec![];
+            let _ = tx.send(r);
+        });
+        match started { Ok(_) => self.ai.pick = Some(rx), Err(e) => self.message = Some(format!("Windows' file window could not be opened ({e}).")) }
+    }
+
+    /// The files attached to the next message, each with an x to take it off.
+    fn ai_attached(&mut self, ui: &mut egui::Ui) {
+        if let Some(rx) = &self.ai.pick { if let Ok(f) = rx.try_recv() { self.ai.pick = None; if !self.ai.attach(f) { self.ai.lines.push(Line::Problem(format!("Only {} files can go with one message.", chat_link::MAX_FILES))); } } }
+        if self.ai.files.is_empty() { return; }
+        let mut gone = None;
+        ui.horizontal_wrapped(|ui| {
+            ui.weak("Attached:");
+            for (i, f) in self.ai.files.iter().enumerate() {
+                let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                ui.label(RichText::new(&name).small()).on_hover_text(f.display().to_string());
+                if ui.small_button("x").on_hover_text(format!("Take {name} off")).clicked() { gone = Some(i); }
+            }
+        });
+        if let Some(i) = gone { self.ai.files.remove(i); }
+    }
+
+    /// Files dropped on BurnWorks while the Claude Code chat is open: into the chat, or onto the design?
+    pub(super) fn ai_drop_window(&mut self, ctx: &egui::Context) {
+        let Some(files) = self.ai.drop_ask.clone() else { return };
+        let mut pick = None;
+        egui::Modal::new(egui::Id::unique("ai-drop")).show(ctx, |ui| {
+            ui.label(RichText::new("Where should these go?").strong());
+            for f in files.iter().take(8) { ui.label(f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()); }
+            if files.len() > 8 { ui.weak(format!("and {} more", files.len() - 8)); }
+            ui.horizontal(|ui| {
+                if ui.button("Attach to the AI chat").on_hover_text("They go with your next message to Claude Code").clicked() { pick = Some(true); }
+                if ui.button("Put on the design").on_hover_text("Open or import them, as usual").clicked() { pick = Some(false); }
+                if ui.button("Cancel").clicked() { pick = Some(false); self.ai.drop_ask = None; }
+            });
+        });
+        match pick {
+            Some(true) => { self.ai.drop_ask = None; if !self.ai.attach(files) { self.ai.lines.push(Line::Problem(format!("Only {} files can go with one message.", chat_link::MAX_FILES))); } }
+            Some(false) => { if let Some(f) = self.ai.drop_ask.take() { self.ai.to_design = f; } }
+            None => {}
+        }
+    }
+
+    /// The question box with Send (or Stop while the AI works); with Claude Code, a + to attach files.
     fn ai_input_row(&mut self, ui: &mut egui::Ui, side: bool) {
         let busy = self.ai.busy();
         let mut go = false;
+        let cc = self.prefs.ai.provider == ai_chat::CLAUDE_CODE;
+        if cc { self.ai_attached(ui); }
         let layout = |ui: &mut egui::Ui, me: &mut Self, go: &mut bool| {
+            if cc && ui.add_enabled(me.ai.pick.is_none() && me.ai.files.len() < chat_link::MAX_FILES, egui::Button::new(RichText::new("+").strong())).on_hover_text("Attach files to your message: pictures Claude can look at, or drawings to put on the design. You can also drop files on BurnWorks.").clicked() { me.ai_pick_files(); }
             let w = if side { ui.available_width() } else { (ui.available_width() - 70.0).max(80.0) };
             let te = if side { egui::TextEdit::multiline(&mut me.ai.input).desired_rows(2) } else { egui::TextEdit::singleline(&mut me.ai.input) };
             let r = ui.add(te.hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));
             if (r.gained_focus() || r.clicked()) && me.ai_needs_setup() { r.surrender_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) { *go = true; }
             if busy { if ui.button("Stop").on_hover_text("Stop the AI after its current step.").clicked() { if let Some((_, c)) = &me.ai.run { c.store(true, std::sync::atomic::Ordering::Relaxed); } if me.ai.link.busy() { me.ai.link.stop(); me.ai.lines.push(Line::Problem("Stopped.".into())); } } }
-            else if ui.add_enabled(!me.ai.input.trim().is_empty(), egui::Button::new("Send")).clicked() { *go = true; }
+            else if ui.add_enabled(!me.ai.input.trim().is_empty() || (cc && !me.ai.files.is_empty()), egui::Button::new("Send")).clicked() { *go = true; }
         };
         if side { ui.vertical(|ui| layout(ui, self, &mut go)); } else { ui.horizontal(|ui| layout(ui, self, &mut go)); }
         if go { let ctx = ui.ctx().clone(); self.ai_send(&ctx); }
@@ -163,11 +229,14 @@ impl App {
     /// Sends the question in the box.
     pub(super) fn ai_send(&mut self, ctx: &egui::Context) {
         let q = self.ai.input.trim().to_string();
-        if q.is_empty() || self.ai.busy() || self.ai_needs_setup() { return; }
+        let cc = self.prefs.ai.provider == ai_chat::CLAUDE_CODE;
+        let files = if cc { std::mem::take(&mut self.ai.files) } else { vec![] };
+        if (q.is_empty() && files.is_empty()) || self.ai.busy() || self.ai_needs_setup() { self.ai.files = files; return; }
         self.ai.input.clear();
-        self.ai.lines.push(Line::You(q.clone()));
+        let names: Vec<String> = files.iter().map(|f| f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).collect();
+        self.ai.lines.push(Line::You(if names.is_empty() { q.clone() } else { format!("{q}{}[attached: {}]", if q.is_empty() { "" } else { "  " }, names.join(", ")) }));
         if !self.ai.place.open { self.ai.place.open = true; self.ai.save(); }
-        if self.prefs.ai.provider == ai_chat::CLAUDE_CODE { self.ai.link.ask(q); return; }
+        if cc { self.ai.link.ask(chat_link::with_files(if q.is_empty() { "Here are some files." } else { &q }, &files)); return; }
         let skip = self.ai.turns.len().saturating_sub(KEEP_TURNS);
         let history: Vec<Value> = self.ai.turns[skip..].iter().flatten().cloned().collect();
         let cancel = Arc::new(AtomicBool::new(false));

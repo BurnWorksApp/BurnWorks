@@ -643,6 +643,7 @@ impl App {
         self.ai_step(&ctx);
         self.ai_setup_window(&ctx);
         self.import_ask_window(&ctx);
+        self.ai_drop_window(&ctx);
         self.finish_windows(&ctx);
         self.reset_all_window(&ctx);
         self.home_here_window(&ctx, &snap);
@@ -681,6 +682,9 @@ impl App {
         self.stop_button(&ctx);
     }
 
+    /// Dropped files may be meant for the AI chat: it is open and answered by Claude Code.
+    fn chat_takes_drops(&self) -> bool { self.ai.place.show && self.ai.place.open && self.prefs.ai.provider == crate::ai_chat::CLAUDE_CODE }
+
     /// Files dragged onto the window from Explorer: projects open (if nothing unsaved would be lost), everything
     /// else is imported, exactly as with File > Open and File > Import.
     fn dropped_files(&mut self, ctx: &egui::Context, s: &Snap) {
@@ -688,9 +692,12 @@ impl App {
             let r = ctx.content_rect();
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("drop")));
             p.rect_filled(r, CornerRadius::ZERO, Color32::from_black_alpha(140));
-            p.text(r.center(), Align2::CENTER_CENTER, "Drop to open or import", FontId::proportional(28.0), Color32::WHITE);
+            p.text(r.center(), Align2::CENTER_CENTER, if self.chat_takes_drops() { "Drop to import, or to attach to the AI chat" } else { "Drop to open or import" }, FontId::proportional(28.0), Color32::WHITE);
         }
-        let files: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
+        let mut files: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
+        // With the Claude Code chat open, the user is asked where they go (Windows does not say where they were dropped).
+        if !files.is_empty() && self.chat_takes_drops() && self.ai.drop_ask.is_none() { self.ai.drop_ask = Some(files); files = vec![]; }
+        files.append(&mut self.ai.to_design);
         let mut problems = vec![];
         for p in files {
             let project = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bcraft"));

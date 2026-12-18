@@ -100,10 +100,78 @@ impl Hub {
     pub fn give_back(&self, q: String) { let mut s = self.state(); s.working = false; s.seen = None; s.queue.push_front(q); self.bell.notify_all(); }
 }
 
-/// What the agent is told with a question, or when nothing was typed.
+/// Between a question and the paths of the files attached to it (a character nobody types).
+const FILES_MARK: char = '\u{1e}';
+/// At most this many files go with one message.
+pub const MAX_FILES: usize = 6;
+/// Text files up to this size are handed over whole; pictures are shrunk to at most this many pixels across.
+const MAX_TEXT: u64 = 200 * 1024;
+const MAX_SIDE: u32 = 1568;
+
+/// A question with files attached (`split_files` takes them apart again).
+pub fn with_files(text: &str, files: &[PathBuf]) -> String {
+    let mut q = text.replace(FILES_MARK, " ");
+    for f in files.iter().take(MAX_FILES) { q.push(FILES_MARK); q.push_str(&f.to_string_lossy()); }
+    q
+}
+pub fn split_files(q: &str) -> (&str, Vec<PathBuf>) {
+    let mut parts = q.split(FILES_MARK);
+    let text = parts.next().unwrap_or("");
+    (text, parts.filter(|p| !p.is_empty()).map(PathBuf::from).collect())
+}
+
+/// Kinds of file the agent is given the words of.
+fn is_text(ext: &str) -> bool { ["svg", "txt", "csv", "gcode", "nc", "gc", "ngc", "tap", "json", "dxf", "hpgl", "plt", "md", "xml", "lbrn", "lbrn2"].contains(&ext) }
+fn is_picture(ext: &str) -> bool { ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff"].contains(&ext) }
+
+/// A picture made small enough to hand over, as JPEG (see-through parts on white).
+fn picture_for_agent(p: &std::path::Path) -> Option<Vec<u8>> {
+    let img = image::open(p).ok()?;
+    let img = if img.width().max(img.height()) > MAX_SIDE { img.resize(MAX_SIDE, MAX_SIDE, image::imageops::FilterType::Triangle) } else { img };
+    let rgba = img.to_rgba8();
+    let mut rgb = image::RgbImage::new(rgba.width(), rgba.height());
+    for (d, s) in rgb.pixels_mut().zip(rgba.pixels()) { let a = s[3] as u32; for k in 0..3 { d[k] = ((s[k] as u32 * a + 255 * (255 - a)) / 255) as u8; } }
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85).encode_image(&rgb).ok()?;
+    Some(out)
+}
+
+/// One attached file for the agent: its name and path, and its words if it is a text file; a picture's data goes
+/// in `images` (shown to the agent as a picture).
+fn attachment(p: &std::path::Path, images: &mut Vec<Value>) -> Value {
+    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let mut f = json!({ "name": name, "path": p.to_string_lossy() });
+    let Ok(meta) = std::fs::metadata(p) else { f["note"] = json!("This file could not be found any more."); return f };
+    f["bytes"] = json!(meta.len());
+    if is_picture(&ext) {
+        match picture_for_agent(p) {
+            Some(jpg) => { images.push(json!({ "data": crate::netcam::base64(&jpg), "mimeType": "image/jpeg" })); f["note"] = json!("A picture: it is shown to you with this message."); }
+            None => f["note"] = json!("A picture that could not be read."),
+        }
+    } else if is_text(&ext) && meta.len() <= MAX_TEXT {
+        match std::fs::read(p) { Ok(b) => f["text"] = json!(String::from_utf8_lossy(&b)), Err(_) => f["note"] = json!("This file could not be read.") }
+    } else if is_text(&ext) {
+        f["note"] = json!("Too big to show here; it can still be imported.");
+    }
+    f
+}
+
+/// What the agent is told with a question, or when nothing was typed. Files attached to the question are listed
+/// (text files with their words); pictures come in "_images", which BurnWorks sends as pictures.
 pub fn answer(q: Option<&str>) -> Value {
     match q {
-        Some(q) => json!({ "message": q, "next": "Do this with the BurnWorks design tools, then call chat again with your answer in reply." }),
+        Some(q) => {
+            let (text, files) = split_files(q);
+            let mut v = json!({ "message": text, "next": "Do this with the BurnWorks design tools, then call chat again with your answer in reply." });
+            if !files.is_empty() {
+                let mut images = vec![];
+                v["files"] = Value::Array(files.iter().map(|f| attachment(f, &mut images)).collect());
+                v["next"] = json!("The user attached the files listed in files. To put one on the design, call import_file with its path. Then call chat again with your answer in reply.");
+                if !images.is_empty() { v["_images"] = Value::Array(images); }
+            }
+            v
+        }
         None => json!({ "message": null, "next": "Nothing typed yet. Call chat again to keep listening." }),
     }
 }

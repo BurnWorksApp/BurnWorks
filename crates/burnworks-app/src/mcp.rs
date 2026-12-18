@@ -188,7 +188,13 @@ pub fn answer(req: &Req, key: &str, call: &mut dyn FnMut(Call) -> bool) -> (u16,
             let (tx, rx) = channel();
             if !call(Call { tool: name, args, reply: tx }) { return (200, rpc_error(id, -32603, "BurnWorks is closing.")); }
             match rx.recv_timeout(Duration::from_secs(20)) {
-                Ok(Ok(v)) => json!({ "content": [{ "type": "text", "text": v.to_string() }], "structuredContent": v, "isError": false }),
+                Ok(Ok(mut v)) => {
+                    // Pictures attached in the chat go to the agent as pictures, not as text.
+                    let pics = v.as_object_mut().and_then(|o| o.remove("_images")).and_then(|i| i.as_array().cloned()).unwrap_or_default();
+                    let mut content = vec![json!({ "type": "text", "text": v.to_string() })];
+                    content.extend(pics.into_iter().map(|i| json!({ "type": "image", "data": i["data"], "mimeType": i["mimeType"] })));
+                    json!({ "content": content, "structuredContent": v, "isError": false })
+                }
                 Ok(Err(e)) => json!({ "content": [{ "type": "text", "text": e }], "isError": true }),
                 Err(_) => json!({ "content": [{ "type": "text", "text": "BurnWorks did not answer in time (it may be busy or showing a message). Try again." }], "isError": true }),
             }
