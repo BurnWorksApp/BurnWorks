@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.67.1 (2026-12-18) - beta
+
+Attach files in the Claude Code chat
+
+- With Claude Code answering the AI chat, the + button beside the chat box attaches files to your message: up to 6. Claude sees pictures, reads drawings such as SVG and G-code, and can put any of them on the design.
+- Drag files onto the chat bar to attach them. Dropped anywhere else, they go on the design as before.
+
 ## 0.67.0 (2026-12-18) - beta
 
 Attach files in the Claude Code chat

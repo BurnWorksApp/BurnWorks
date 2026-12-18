@@ -45,18 +45,16 @@ pub struct AiChat {
     pub http: ai_chat::Http,
     /// The Claude Code set-up steps.
     pub cc: super::cc_setup::CcSetup,
-    /// Files attached to the next message (Claude Code only), the + button's file window while it is open, and
-    /// files dropped on BurnWorks while the chat is open, waiting to be told where they go.
+    /// Files attached to the next message (Claude Code only), and the + button's file window while it is open.
     pub files: Vec<PathBuf>,
     pick: Option<Receiver<Vec<PathBuf>>>,
-    pub drop_ask: Option<Vec<PathBuf>>,
-    /// Dropped files the user chose to put on the design (handled with the other dropped files).
-    pub to_design: Vec<PathBuf>,
+    /// Where the bar was drawn last (files dropped there are attached).
+    pub bar_rect: Option<Rect>,
 }
 impl Default for AiChat {
     fn default() -> Self {
         let (calls_tx, calls_rx) = std::sync::mpsc::channel();
-        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http(), cc: Default::default(), files: vec![], pick: None, drop_ask: None, to_design: vec![] }
+        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http(), cc: Default::default(), files: vec![], pick: None, bar_rect: None }
     }
 }
 impl AiChat {
@@ -81,7 +79,8 @@ fn arrow_dir(edge: Edge, open: bool) -> Vec2 {
 impl App {
     /// Draws the bar if it sits at `edge`.
     pub(super) fn ai_bar_at(&mut self, ui: &mut egui::Ui, edge: Edge) {
-        if !self.ai.place.show || self.ai.place.edge != edge { return; }
+        if !self.ai.place.show { self.ai.bar_rect = None; return; }
+        if self.ai.place.edge != edge { return; }
         let side = matches!(edge, Edge::Left | Edge::Right);
         let open = self.ai.place.open;
         let id = egui::Id::unique(("ai-bar", edge));
@@ -90,7 +89,7 @@ impl App {
             Edge::Left => egui::Panel::left(id).exact_size(if open { 320.0 } else { 40.0 }), Edge::Right => egui::Panel::right(id).exact_size(if open { 320.0 } else { 40.0 }),
         };
         let panel = if !side && open { panel.exact_size(260.0) } else { panel };
-        panel.show(ui, |ui| {
+        let shown = panel.show(ui, |ui| {
             if side && !open {
                 ui.vertical_centered(|ui| { self.ai_grip(ui, true); self.ai_arrow(ui); if ui.button("AI").on_hover_text("AI chat: ask an AI to change the design").clicked() { self.ai_toggle(); } });
                 return;
@@ -114,6 +113,7 @@ impl App {
                 self.ai_input_row(ui, side);
             }
         });
+        self.ai.bar_rect = Some(shown.response.rect);
     }
 
     fn ai_grip(&mut self, ui: &mut egui::Ui, across: bool) {
@@ -178,27 +178,6 @@ impl App {
         if let Some(i) = gone { self.ai.files.remove(i); }
     }
 
-    /// Files dropped on BurnWorks while the Claude Code chat is open: into the chat, or onto the design?
-    pub(super) fn ai_drop_window(&mut self, ctx: &egui::Context) {
-        let Some(files) = self.ai.drop_ask.clone() else { return };
-        let mut pick = None;
-        egui::Modal::new(egui::Id::unique("ai-drop")).show(ctx, |ui| {
-            ui.label(RichText::new("Where should these go?").strong());
-            for f in files.iter().take(8) { ui.label(f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()); }
-            if files.len() > 8 { ui.weak(format!("and {} more", files.len() - 8)); }
-            ui.horizontal(|ui| {
-                if ui.button("Attach to the AI chat").on_hover_text("They go with your next message to Claude Code").clicked() { pick = Some(true); }
-                if ui.button("Put on the design").on_hover_text("Open or import them, as usual").clicked() { pick = Some(false); }
-                if ui.button("Cancel").clicked() { pick = Some(false); self.ai.drop_ask = None; }
-            });
-        });
-        match pick {
-            Some(true) => { self.ai.drop_ask = None; if !self.ai.attach(files) { self.ai.lines.push(Line::Problem(format!("Only {} files can go with one message.", chat_link::MAX_FILES))); } }
-            Some(false) => { if let Some(f) = self.ai.drop_ask.take() { self.ai.to_design = f; } }
-            None => {}
-        }
-    }
-
     /// The question box with Send (or Stop while the AI works); with Claude Code, a + to attach files.
     fn ai_input_row(&mut self, ui: &mut egui::Ui, side: bool) {
         let busy = self.ai.busy();
@@ -206,7 +185,7 @@ impl App {
         let cc = self.prefs.ai.provider == ai_chat::CLAUDE_CODE;
         if cc { self.ai_attached(ui); }
         let layout = |ui: &mut egui::Ui, me: &mut Self, go: &mut bool| {
-            if cc && ui.add_enabled(me.ai.pick.is_none() && me.ai.files.len() < chat_link::MAX_FILES, egui::Button::new(RichText::new("+").strong())).on_hover_text("Attach files to your message: pictures Claude can look at, or drawings to put on the design. You can also drop files on BurnWorks.").clicked() { me.ai_pick_files(); }
+            if cc && ui.add_enabled(me.ai.pick.is_none() && me.ai.files.len() < chat_link::MAX_FILES, egui::Button::new(RichText::new("+").strong())).on_hover_text("Attach files to your message: pictures Claude can look at, or drawings to put on the design. You can also drop files on the chat.").clicked() { me.ai_pick_files(); }
             let w = if side { ui.available_width() } else { (ui.available_width() - 70.0).max(80.0) };
             let te = if side { egui::TextEdit::multiline(&mut me.ai.input).desired_rows(2) } else { egui::TextEdit::singleline(&mut me.ai.input) };
             let r = ui.add(te.hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));

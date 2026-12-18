@@ -75,6 +75,15 @@ pub fn start(on_stop: OnStop) -> Guard {
     { let _ = on_stop; Guard { state, thread: None, thread_id: 0 } }
 }
 
+/// Where the mouse pointer is, in screen pixels. While files are dragged in from Explorer, Windows tells the window
+/// nothing about the pointer, so BurnWorks asks here, to put a dropped file where it was let go. Only reads.
+pub fn pointer_on_screen() -> Option<(i32, i32)> {
+    #[cfg(windows)]
+    { win::pointer() }
+    #[cfg(not(windows))]
+    { None }
+}
+
 #[cfg(windows)]
 mod win {
     use super::*;
@@ -98,6 +107,12 @@ mod win {
     fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
     fn press() { ON_STOP.with(|f| if let Some(f) = f.borrow().as_ref() { f(); }); }
+
+    pub fn pointer() -> Option<(i32, i32)> {
+        let mut p = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        // SAFETY: GetCursorPos only writes the POINT it is given, which lives until it returns.
+        (unsafe { GetCursorPos(&mut p) } != 0).then_some((p.x, p.y))
+    }
 
     /// Wakes the STOP thread so it notices it should end.
     pub fn wake(thread_id: u32) { unsafe { PostThreadMessageW(thread_id, WM_QUIT, 0, 0); } }

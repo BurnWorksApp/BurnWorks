@@ -226,6 +226,8 @@ pub struct App {
     trace_set: TraceSettings,
     trace_prev: Option<(usize, TraceSettings, Adjust, Vec<Path>)>,
     trace_ui: trace_ui::TraceUi,
+    /// Where files dropped now land, in the window (tests only; otherwise Windows is asked).
+    drop_at: Option<Pos2>,
     /// Knife, Eraser and Freehand (cut_tools.rs).
     cut: cut_tools::CutTools,
     /// Window menu: which toolbars and panels are shown.
@@ -506,7 +508,7 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -643,7 +645,6 @@ impl App {
         self.ai_step(&ctx);
         self.ai_setup_window(&ctx);
         self.import_ask_window(&ctx);
-        self.ai_drop_window(&ctx);
         self.finish_windows(&ctx);
         self.reset_all_window(&ctx);
         self.home_here_window(&ctx, &snap);
@@ -682,8 +683,18 @@ impl App {
         self.stop_button(&ctx);
     }
 
-    /// Dropped files may be meant for the AI chat: it is open and answered by Claude Code.
-    fn chat_takes_drops(&self) -> bool { self.ai.place.show && self.ai.place.open && self.prefs.ai.provider == crate::ai_chat::CLAUDE_CODE }
+    /// The AI chat bar, where dropped files are attached, when Claude Code answers it.
+    fn chat_drop_rect(&self) -> Option<Rect> { if self.prefs.ai.provider == crate::ai_chat::CLAUDE_CODE { self.ai.bar_rect } else { None } }
+    /// Where the pointer is in the window while files are dragged in. Windows sends the window no pointer moves
+    /// then, so it is asked directly (tests set `drop_at`).
+    fn drop_point(&self, ctx: &egui::Context) -> Option<Pos2> {
+        if let Some(p) = self.drop_at { return Some(p); }
+        let inner = ctx.input(|i| i.viewport().inner_rect);
+        match (burnworks_stop::pointer_on_screen(), inner) {
+            (Some((x, y)), Some(w)) => { let k = ctx.pixels_per_point(); Some(Pos2::new(x as f32 / k, y as f32 / k) - w.min.to_vec2()) }
+            _ => ctx.pointer_latest_pos(),
+        }
+    }
 
     /// Files dragged onto the window from Explorer: projects open (if nothing unsaved would be lost), everything
     /// else is imported, exactly as with File > Open and File > Import.
@@ -691,13 +702,27 @@ impl App {
         if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
             let r = ctx.content_rect();
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("drop")));
-            p.rect_filled(r, CornerRadius::ZERO, Color32::from_black_alpha(140));
-            p.text(r.center(), Align2::CENTER_CENTER, if self.chat_takes_drops() { "Drop to import, or to attach to the AI chat" } else { "Drop to open or import" }, FontId::proportional(28.0), Color32::WHITE);
+            // Over the Claude Code chat bar they are attached to the next message; anywhere else they go on the design.
+            let chat = self.chat_drop_rect().filter(|c| self.drop_point(ctx).is_some_and(|q| c.contains(q)));
+            match chat {
+                Some(c) => {
+                    p.rect_filled(c, CornerRadius::same(4), icons::ACCENT.gamma_multiply(0.5));
+                    p.text(c.center(), Align2::CENTER_CENTER, "Drop to attach to the AI chat", FontId::proportional(22.0), Color32::WHITE);
+                }
+                None => {
+                    p.rect_filled(r, CornerRadius::ZERO, Color32::from_black_alpha(140));
+                    p.text(r.center(), Align2::CENTER_CENTER, "Drop to open or import", FontId::proportional(28.0), Color32::WHITE);
+                    if let Some(c) = self.chat_drop_rect() { p.rect_stroke(c, CornerRadius::same(4), Stroke::new(2.0, icons::ACCENT), StrokeKind::Inside); }
+                }
+            }
+            // Windows sends no pointer moves while files are dragged in: keep drawing to follow the pointer.
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
         let mut files: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
-        // With the Claude Code chat open, the user is asked where they go (Windows does not say where they were dropped).
-        if !files.is_empty() && self.chat_takes_drops() && self.ai.drop_ask.is_none() { self.ai.drop_ask = Some(files); files = vec![]; }
-        files.append(&mut self.ai.to_design);
+        if !files.is_empty() && self.chat_drop_rect().is_some_and(|c| self.drop_point(ctx).is_some_and(|q| c.contains(q))) {
+            if !self.ai.attach(std::mem::take(&mut files)) { self.ai.lines.push(ai_ui::Line::Problem(format!("Only {} files can go with one message.", crate::chat_link::MAX_FILES))); }
+            if !self.ai.place.open { self.ai.place.open = true; self.ai.save(); }
+        }
         let mut problems = vec![];
         for p in files {
             let project = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bcraft"));
