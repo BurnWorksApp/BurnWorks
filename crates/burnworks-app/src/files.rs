@@ -714,6 +714,12 @@ pub fn add(ed: &mut Editor, found: Vec<Found>, center: Option<Pt>) -> Result<(),
 /// Opens any supported drawing or picture by its extension.
 /// Brings a file's shapes in, centred on `center`.
 pub fn import(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<(), String> { import_notes(ed, p, center).map(|_| ()) }
+/// As `import_notes`; a project file's layers that fill and then outline come in as `both` says (None: the
+/// sub-layer way, without its note, for the caller to ask), and are returned (BurnWorks layer, name).
+pub fn import_notes_with(ed: &mut Editor, p: &FsPath, center: Pt, both: Option<crate::project_import::Both>) -> Result<(Vec<String>, Vec<(usize, String)>), String> {
+    if crate::project_import::is_project(p) { return crate::project_import::add_with(ed, crate::project_import::load(&read(p)?)?, Some(center), both.unwrap_or_default()); }
+    import_notes(ed, p, center).map(|n| (n, vec![]))
+}
 /// As `import`, and returns notes on what the file had that was not brought in (each with how to fix it).
 pub fn import_notes(ed: &mut Editor, p: &FsPath, center: Pt) -> Result<Vec<String>, String> {
     let data = read(p)?;

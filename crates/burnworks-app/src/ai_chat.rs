@@ -25,6 +25,8 @@ pub struct AiPrefs {
     /// The service's address (empty: the usual one).
     pub url: String,
     pub key: String,
+    /// Where the user said Claude Code is, when it is not in the usual places (empty: look there).
+    pub claude_path: String,
 }
 
 pub const PROVIDERS: [&str; 4] = ["Claude (Anthropic)", "OpenAI-style service", "Ollama on this PC", "Claude Code (your own session)"];
@@ -44,7 +46,7 @@ impl AiPrefs {
         if !(u.starts_with("https://") || u.starts_with("http://localhost") || u.starts_with("http://127.0.0.1")) { return Err("the service's address must start with https:// (or be on this PC). How to fix it: check the address in the AI chat set-up".into()); }
         Ok(())
     }
-    pub fn valid(&self) -> bool { self.provider <= CLAUDE_CODE && self.model.len() <= 200 && self.url.len() <= 500 && self.key.len() <= 1000 }
+    pub fn valid(&self) -> bool { self.provider <= CLAUDE_CODE && self.model.len() <= 200 && self.url.len() <= 500 && self.key.len() <= 1000 && self.claude_path.len() <= 1000 }
     fn base(&self) -> String { let u = if self.url.trim().is_empty() { default_url(self.provider) } else { self.url.trim() }; u.trim_end_matches('/').to_string() }
     fn claude(&self) -> bool { self.provider == 1 }
     /// Where requests go.

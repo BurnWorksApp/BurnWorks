@@ -52,7 +52,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 - Open and save BurnWorks projects (`.bcraft`), with notes and pages
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
-- Open or import project files saved as `.lbrn` or `.lbrn2`: shapes, curves, groups, pictures and outlined text, with each layer's mode, speed, power, passes, interval and dithering (power is never set above 100%)
+- Open or import project files saved as `.lbrn` or `.lbrn2`: shapes, curves, groups, pictures and outlined text, with each layer's mode, speed, power, passes, interval and dithering (power is never set above 100%). A layer that fills and then outlines comes in as one layer with an outline sub-layer, or as two layers with each shape grouped with its copy: asked the first time, or set in Edit > Settings > Import
 - Bring a G-code file in as shapes you can edit (one layer per power level)
 - Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
@@ -114,7 +114,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 ## AI agents (optional)
 - **AI chat bar**: ask in plain words ("add a 50 mm circle in the middle") and the AI changes the design. Docks to any edge; its arrow opens the conversation; the first click opens the set-up: Claude with your own key, any OpenAI-style service, a model on your PC with Ollama, or your own Claude Code session. It can size, turn, copy and line up shapes, join them or cut one out of another, outline them, write and bend text, run text round a circle, trace a picture, and save or export a file when you ask. Design tools only, every change can be undone, and it can never start, frame or fire the laser
 
-- **Claude Code in the AI chat**: your own Claude Code session answers what you type in BurnWorks, with no key and no session id. Open Claude Code starts one that can only use BurnWorks's design tools, or connect a session you already have
+- **Claude Code in the AI chat**: your own Claude Code session answers what you type in BurnWorks, with no key and no session id. Open Claude Code starts one that can only use BurnWorks's design tools, or connect a session you already have. New to Claude Code? Walk me through checks the PC, installs Claude Code with its official installer, opens it for you to sign in and ticks each step off by itself
 - Off unless you turn it on (Edit > Settings > AI agents). An AI agent on your PC that speaks MCP, such as Claude Code, can look at the design, add, change, combine and line up shapes and text, trace pictures, set layer speed and power, import and export files and save the project
 - An agent can never start, frame or fire the laser, or move the head: you press Start. Every change can be undone, and the AI agents window lists what agents did
 - Agents that start their servers as programs can run BurnWorks.exe --mcp-stdio, so the secret key stays out of their settings; Help > Connect an AI agent opens the setup

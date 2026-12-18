@@ -43,11 +43,13 @@ pub struct AiChat {
     pub link: Arc<chat_link::Hub>,
     /// Sends requests (tests put a pretend service here).
     pub http: ai_chat::Http,
+    /// The Claude Code set-up steps.
+    pub cc: super::cc_setup::CcSetup,
 }
 impl Default for AiChat {
     fn default() -> Self {
         let (calls_tx, calls_rx) = std::sync::mpsc::channel();
-        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http() }
+        AiChat { place: panels::load_json::<Option<Place>>(FILE).unwrap_or_default(), input: String::new(), lines: vec![], turns: vec![], run: None, calls_tx, calls_rx, setup: None, show_key: false, link: Default::default(), http: ai_chat::real_http(), cc: Default::default() }
     }
 }
 impl AiChat {
@@ -208,7 +210,12 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(Color32::from_rgb(230, 150, 60), "Claude Code is not connected.");
                     if ui.button("Open Claude Code").on_hover_text("Opens Claude Code in its own window, connected to this chat. Sign in there if it asks, and leave the window open. It can use BurnWorks's design tools and nothing else on this PC.").clicked() {
-                        if let Err(e) = chat_link::open_claude() { self.message = Some(e); }
+                        if chat_link::find_claude_at(&self.prefs.ai.claude_path).is_none() {
+                            // Not installed (or moved): the walk-through instead of an error.
+                            self.ai.cc = Default::default();
+                            self.ai.cc.way = super::cc_setup::Way::Guide;
+                            self.ai.setup = Some(self.prefs.ai.clone());
+                        } else if let Err(e) = chat_link::open_claude(&self.prefs.ai.claude_path) { self.message = Some(e); }
                     }
                 });
                 ui.collapsing("Use a session you already have", |ui| {
@@ -240,7 +247,7 @@ impl App {
 
     /// The AI chat set-up window.
     pub(super) fn ai_setup_window(&mut self, ctx: &egui::Context) {
-        let Some(mut d) = self.ai.setup.take() else { return };
+        let Some(mut d) = self.ai.setup.take() else { if self.ai.cc.way != super::cc_setup::Way::Ask { self.ai.cc = Default::default(); } return };
         let mut open = true;
         let mut done: Option<bool> = None;
         egui::Window::new("AI chat set-up").fits(ctx, super::feel::title_id("AI chat set-up")).open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
@@ -257,10 +264,8 @@ impl App {
                 }
             }
             if d.provider == ai_chat::CLAUDE_CODE {
-                ui.add_space(4.0);
-                ui.label("Your own Claude Code session on this PC answers what you type here. No key or session id is needed.");
-                ui.label("Press Save, then Open Claude Code in the chat. To use a session you already have, see the steps there.");
-                ui.weak("Claude Code must be installed and signed in. Its use counts towards your own Claude plan or key. Saving turns on Edit > Settings > AI agents, which lets it reach the design.");
+                if let Some(c) = self.cc_setup_ui(ui, &mut d) { done = Some(c); }
+                ui.weak("Claude Code reaches the design through Edit > Settings > AI agents, which this turns on. It can use BurnWorks's design tools and nothing else on this PC.");
             } else {
             egui::Grid::new("ai-setup").num_columns(2).show(ui, |ui| {
                 ui.label("Model"); ui.add(egui::TextEdit::singleline(&mut d.model).hint_text("the model's name").desired_width(280.0)); ui.end_row();
@@ -276,11 +281,14 @@ impl App {
             let problem = d.ready().err();
             if let Some(p) = &problem { ui.colored_label(Color32::from_rgb(230, 150, 60), format!("Not ready: {p}.")); }
             ui.horizontal(|ui| {
-                if ui.add_enabled(problem.is_none(), egui::Button::new("Save")).clicked() { done = Some(true); }
-                if ui.button("Cancel").clicked() { done = Some(false); }
+                // Claude Code saves with its own buttons above.
+                let cc = d.provider == ai_chat::CLAUDE_CODE;
+                if !cc && ui.add_enabled(problem.is_none(), egui::Button::new("Save")).clicked() { done = Some(true); }
+                if ui.button(if cc { "Close" } else { "Cancel" }).clicked() { done = Some(false); }
                 if self.prefs.ai.provider != 0 && ui.button("Turn the AI chat off").on_hover_text("Forget the service, model and key.").clicked() { d = AiPrefs::default(); done = Some(true); }
             });
         });
+        if done.is_some() || !open { self.ai.cc = Default::default(); }
         match done {
             Some(true) => { if d.provider == ai_chat::CLAUDE_CODE { self.prefs.mcp_on = true; self.ai.place.open = true; self.ai.save(); } self.prefs.ai = d; panels::save_json("settings.json", &self.prefs); }
             Some(false) => {}

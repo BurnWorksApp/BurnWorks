@@ -129,6 +129,76 @@ pub fn find_claude() -> Option<PathBuf> {
     dirs.iter().filter(|d| d.is_absolute()).flat_map(|d| [d.join("claude.exe"), d.join("claude.cmd")]).find(|f| f.is_file())
 }
 
+/// Claude Code where the user pointed (a claude.exe or claude.cmd), else in the usual places.
+pub fn find_claude_at(own: &str) -> Option<PathBuf> {
+    let p = PathBuf::from(own.trim());
+    if !own.trim().is_empty() && claude_named(&p) && p.is_file() { return Some(p); }
+    find_claude()
+}
+
+/// Only a program called claude (.exe or .cmd), named by its whole path, may be started as Claude Code.
+pub fn claude_named(p: &std::path::Path) -> bool {
+    let name = p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    p.is_absolute() && (name == "claude.exe" || name == "claude.cmd")
+}
+
+/// Anthropic's official installer for Windows, as its install page gives it: shown for the user to copy.
+pub const INSTALL_COMMAND: &str = "irm https://claude.ai/install.ps1 | iex";
+
+/// What the PowerShell window BurnWorks opens runs: the official installer (with the secure connection old
+/// PowerShell may not pick by itself), then a line saying what to do next. The window stays open to be read.
+pub fn install_script() -> String {
+    format!("[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; {INSTALL_COMMAND}; Write-Host ''; Write-Host 'Finished. Go back to BurnWorks: it carries on by itself. You can close this window.' -ForegroundColor Green")
+}
+
+/// The Windows version from `ver`'s answer ("Microsoft Windows [Version 10.0.26300.1]"): major and build.
+pub fn windows_build(ver: &str) -> Option<(u32, u32)> {
+    let v = ver.split("Version").nth(1)?.trim().trim_end_matches(']');
+    let mut it = v.split('.').map(|s| s.trim().parse::<u32>());
+    let major = it.next()?.ok()?;
+    let _minor = it.next()?.ok()?;
+    let build = it.next()?.ok()?;
+    Some((major, build))
+}
+
+/// Whether this PC can run Claude Code (64-bit Windows 10 version 1809, build 17763, or newer): a line to show.
+pub fn pc_check() -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let out = std::process::Command::new("cmd").args(["/c", "ver"]).creation_flags(0x0800_0000).output().map_err(|e| format!("Could not read the Windows version ({e})."))?; // CREATE_NO_WINDOW
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        match windows_build(&text) {
+            Some((m, b)) if m > 10 || (m == 10 && b >= 17763) => Ok(format!("64-bit Windows, build {b}: ready.")),
+            Some((_, b)) => Err(format!("This Windows (build {b}) is too old for Claude Code.\nHow to fix it: update Windows to version 1809 or newer with Windows Update, then try again.")),
+            None => Ok("64-bit Windows: ready.".into()),
+        }
+    }
+    #[cfg(not(windows))]
+    { Ok("Ready.".into()) }
+}
+
+/// Starts a program in a new console window that the user can see and read.
+fn new_window(mut c: std::process::Command, what: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x10); } // CREATE_NEW_CONSOLE
+    c.spawn().map(|_| ()).map_err(|e| format!("Could not open {what}: {e}"))
+}
+
+/// Opens PowerShell running the official Claude Code installer.
+pub fn run_installer() -> Result<(), String> {
+    let mut c = std::process::Command::new("powershell.exe");
+    c.args(["-NoProfile", "-NoExit", "-Command", &install_script()]);
+    new_window(c, "PowerShell")
+}
+
+/// Opens an empty PowerShell window, for pasting the install line by hand.
+pub fn open_powershell() -> Result<(), String> {
+    let mut c = std::process::Command::new("powershell.exe");
+    c.args(["-NoProfile", "-NoExit"]);
+    new_window(c, "PowerShell")
+}
+
 /// The command that connects BurnWorks to every Claude Code session of this user (run once in a terminal).
 pub fn add_command(exe: &str) -> String { format!("claude mcp add --scope user burnworks -- \"{exe}\" --mcp-stdio") }
 
@@ -139,8 +209,9 @@ pub fn launch_args(config: &str) -> Vec<String> {
 }
 
 /// Opens Claude Code in a new window, connected to this BurnWorks. The user signs in there if it asks.
-pub fn open_claude() -> Result<(), String> {
-    let claude = find_claude().ok_or("Claude Code was not found on this PC.\nHow to fix it: install it from claude.com/claude-code, sign in once, then press Open Claude Code again.")?;
+/// `own`: where the user said Claude Code is (empty: look in the usual places).
+pub fn open_claude(own: &str) -> Result<(), String> {
+    let claude = find_claude_at(own).ok_or("Claude Code was not found on this PC.\nHow to fix it: open Set up in the AI chat, choose Claude Code and press Walk me through setting up Claude Code.")?;
     let dir = crate::data_dir().ok_or("BurnWorks has no settings folder on this PC.")?.join("claude-code-chat");
     std::fs::create_dir_all(&dir).map_err(|e| format!("Could not make the folder {}: {e}", dir.display()))?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -149,7 +220,5 @@ pub fn open_claude() -> Result<(), String> {
     std::fs::write(&config, body.to_string()).map_err(|e| format!("Could not write {}: {e}", config.display()))?;
     let mut c = std::process::Command::new(claude);
     c.args(launch_args(&config.display().to_string())).current_dir(&dir);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x10); } // CREATE_NEW_CONSOLE
-    c.spawn().map(|_| ()).map_err(|e| format!("Could not open Claude Code: {e}"))
+    new_window(c, "Claude Code")
 }

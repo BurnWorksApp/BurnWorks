@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.65.0 (2026-12-18) - beta
+
+Set up Claude Code for you, and fill-then-outline imports
+
+- AI chat: choosing Claude Code now asks one thing: I have Claude Code installed, or Walk me through setting up Claude Code.
+- The walk-through checks this PC, installs Claude Code with Anthropic's official installer in a PowerShell window, opens it for you to sign in and shows when the chat is connected. Each step ticks itself off. If the one-click install is blocked, one line to copy and an Open PowerShell button are there.
+- Already installed? BurnWorks finds it by itself (or press Find it myself) and opens it, connected to the chat.
+- Importing a project file with a layer that fills and then outlines: choose one layer with an outline sub-layer, or two layers with each shape grouped with its copy. Tick Always use this and it is not asked again; Edit > Settings > Import changes it.
+- Fixed: a tall window could run past the bottom of a small screen instead of scrolling.
+
 ## 0.64.0 (2026-12-17) - beta
 
 The AI can do more of your design work

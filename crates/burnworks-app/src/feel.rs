@@ -731,7 +731,9 @@ impl Fits for egui::Window<'_> {
     fn fits(self, ctx: &egui::Context, id: egui::Id) -> Self {
         let s = ctx.content_rect();
         let tall = (s.height() - 48.0).max(150.0);
-        let w = self.constrain(true).max_width((s.width() - 16.0).max(200.0)).max_height(tall);
+        // The window takes `id` itself, so the size looked up below is surely its own (a hand check found the
+        // Claude Code walk-through, whose own id came out different, growing past the screen).
+        let w = self.id(id).constrain(true).max_width((s.width() - 16.0).max(200.0)).max_height(tall);
         if ctx.memory(|m| m.area_rect(id)).is_some_and(|r| r.height() >= tall - 4.0) { w.vscroll(true) } else { w }
     }
 }

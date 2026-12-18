@@ -46,7 +46,7 @@ pub struct Cut {
     pub image: bool,
     pub name: String,
     pub mode: Option<Mode>,
-    /// The file's "fill and outline" mode, which BurnWorks burns as fill only.
+    /// The file's "fill and then outline" mode: brought in as Fill plus an outline (see `Both`).
     pub fill_and_line: bool,
     /// mm per minute.
     pub speed: Option<f64>,
@@ -413,14 +413,83 @@ fn apply(l: &mut Layer, c: &Cut, image: bool) -> Vec<String> {
     if let Some(p) = c.priority { l.priority = p; }
     if let Some(o) = c.output { l.output = o; }
     if let Some(d) = c.dither { l.pic.dither = d; }
-    if c.fill_and_line && !image { notes.push(format!("Layer {label} was set to fill and then outline; BurnWorks burns it as fill only.\n\nHow to fix it: copy its shapes to another layer set to Line to burn the outlines as well.")); }
     notes
+}
+
+/// The name a layer is called by in notes.
+fn label_of(c: &Cut) -> String { if c.name.is_empty() { format!("number {}", c.index + 1) } else { format!("\"{}\"", c.name) } }
+
+/// How a layer that the file fills and then outlines comes in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Both {
+    /// One layer with a Line sub-layer at the same settings, which burns right after the fill.
+    #[default]
+    SubLayer,
+    /// The fill on its layer, and a copy of each shape on a new Line layer that burns after it; each shape is
+    /// grouped with its copy, so one click picks both.
+    TwoLayers,
+}
+
+/// The sub-layer name that marks an outline added on import.
+const OUTLINE: &str = " (outline)";
+
+/// Choice A: a Line sub-layer with the layer's own settings, unless it has one already.
+pub fn outline_sub(ed: &mut Editor, l: usize) {
+    if ed.doc.subs.iter().any(|(p, s)| *p == l && s.mode == Mode::Line) { return; }
+    let mut s = ed.doc.layers[l].clone();
+    s.name = format!("{}{OUTLINE}", s.name);
+    s.mode = Mode::Line;
+    ed.doc.subs.push((l, s));
+}
+
+/// Choice B: takes away the outline sub-layer added on import, and puts a copy of each shape of layer `l` on a free
+/// layer set to Line with the same settings, burning after `l`. Each shape and its copy share a group (a shape
+/// already in a group takes its copy into that group). The new layer, or None (nothing changed) when no layer is
+/// free. Not a step of its own in Undo: it finishes the import.
+pub fn outline_copies(ed: &mut Editor, l: usize) -> Option<usize> {
+    let used: Vec<usize> = ed.doc.objs.iter().map(|o| o.layer).collect();
+    let free: Vec<usize> = (0..BURN_LAYERS).filter(|i| *i != l && !used.contains(i)).collect();
+    // A later layer burns after it at the same priority; an earlier one needs a later priority.
+    let (nl, later) = match free.iter().find(|i| **i > l) { Some(&i) => (i, false), None => (*free.first()?, true) };
+    ed.doc.subs.retain(|(p, s)| !(*p == l && s.mode == Mode::Line && s.name.ends_with(OUTLINE)));
+    let mut nlayer = ed.doc.layers[l].clone();
+    nlayer.mode = Mode::Line;
+    nlayer.name = format!("{} outline", ed.doc.layers[l].name).trim().to_string();
+    if later { nlayer.priority = (ed.doc.layers[l].priority + 1).min(1000); }
+    ed.doc.layers[nl] = nlayer;
+    let mine: Vec<usize> = ed.doc.objs.iter().enumerate().filter(|(_, o)| o.layer == l && !matches!(o.kind, Kind::Image { .. })).map(|(i, _)| i).collect();
+    for i in mine {
+        let g = match ed.doc.objs[i].group { Some(g) => g, None => { let g = ed.next_group(); ed.doc.objs[i].group = Some(g); g } };
+        let mut c = ed.doc.objs[i].clone();
+        c.layer = nl;
+        c.group = Some(g);
+        ed.doc.objs.push(c);
+    }
+    Some(nl)
+}
+
+/// The note for the Import check-up on how such layers came in (`labels`: their names).
+pub fn both_note(both: Both, labels: &[String]) -> String {
+    let which = labels.join(", ");
+    match both {
+        Both::SubLayer => format!("Layer {which} fills and then outlines: BurnWorks added a Line sub-layer with the same settings, which burns right after the fill.\n\nHow to change it: change its speed or power in the layer's settings, or untick its Output to burn the fill only. Edit > Settings > Import sets how such files come in."),
+        Both::TwoLayers => format!("Layer {which} fills and then outlines: BurnWorks put a copy of its shapes on a new Line layer that burns after the fill. Each shape is grouped with its copy, so one click moves both.\n\nHow to change it: change the new layer's speed or power, or untick its Output to burn the fill only. Edit > Settings > Import sets how such files come in."),
+    }
 }
 
 /// Puts what was read into the design, each file layer on its own BurnWorks layer with the file's settings (the
 /// same layer number when it is free). `center`: move it all there; None keeps the file's positions. Returns notes
 /// on what was left out or changed.
 pub fn add(ed: &mut Editor, f: Loaded, center: Option<Pt>) -> Result<Vec<String>, String> {
+    let (mut notes, both) = add_with(ed, f, center, Both::SubLayer)?;
+    if !both.is_empty() { notes.push(both_note(Both::SubLayer, &both.iter().map(|b| b.1.clone()).collect::<Vec<_>>())); }
+    Ok(notes)
+}
+
+/// As `add`, with layers that fill and then outline brought in as `both` says. Also returns those layers (BurnWorks
+/// layer, name for notes), and leaves their note to the caller. With no layer free for `TwoLayers`, a layer gets the
+/// sub-layer instead (and a note says so).
+pub fn add_with(ed: &mut Editor, f: Loaded, center: Option<Pt>, both: Both) -> Result<(Vec<String>, Vec<(usize, String)>), String> {
     let mut notes = f.left.notes();
     let used: Vec<usize> = ed.doc.objs.iter().map(|o| o.layer).collect();
     let mut free: Vec<usize> = (0..BURN_LAYERS).filter(|i| !used.contains(i)).collect();
@@ -456,14 +525,22 @@ pub fn add(ed: &mut Editor, f: Loaded, center: Option<Pt>) -> Result<Vec<String>
         for o in &mut d.objs { o.at = mul(&m, &o.at); }
     }
     ed.keep();
+    let mut twice: Vec<(usize, String)> = vec![];
     for ((i, img), l) in set {
         let c = f.cuts.iter().find(|c| c.index == i && c.image == img).cloned().unwrap_or(Cut { index: i, ..Default::default() });
         notes.extend(apply(&mut ed.doc.layers[l], &c, img));
+        if c.fill_and_line && !img && !twice.iter().any(|t| t.0 == l) { twice.push((l, label_of(&c))); }
     }
     let n = ed.doc.objs.len();
     ed.doc.objs.extend(d.objs);
+    for (l, _) in &twice { outline_sub(ed, *l); }
+    if both == Both::TwoLayers {
+        let mut full = vec![];
+        for (l, name) in &twice { if outline_copies(ed, *l).is_none() { full.push(name.clone()); } }
+        if !full.is_empty() { notes.push(format!("No layer was free for the outlines of layer {}, so they burn from a Line sub-layer instead.\n\nHow to fix it: nothing to do; or free a layer and import again.", full.join(", "))); }
+    }
     ed.sel = (n..ed.doc.objs.len()).collect();
-    Ok(notes)
+    Ok((notes, twice))
 }
 
 /// Reads a project file and puts it into the design; returns notes on what was left out or changed.
