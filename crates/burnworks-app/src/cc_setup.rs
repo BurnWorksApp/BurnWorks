@@ -28,6 +28,8 @@ pub struct CcSetup {
     pub installing: Option<Instant>,
     /// Claude Code was opened to sign in.
     pub opened: bool,
+    /// When it was last opened.
+    pub opened_at: Option<Instant>,
     pick: Option<Receiver<Option<PathBuf>>>,
     pub problem: Option<String>,
 }
@@ -67,9 +69,12 @@ impl App {
         panels::save_json("settings.json", &self.prefs);
     }
 
-    fn cc_open(&mut self, d: &AiPrefs) {
+    /// Saves, starts BurnWorks' side of the connection (so it is there when the session starts), then opens Claude Code.
+    pub(super) fn cc_open(&mut self, ctx: &egui::Context, d: &AiPrefs) {
         self.cc_save(d);
-        match chat_link::open_claude(&d.claude_path) { Ok(()) => { self.ai.cc.opened = true; self.ai.cc.problem = None; } Err(e) => self.ai.cc.problem = Some(e) }
+        self.agents_start(ctx);
+        if let Some(e) = self.agents.error.clone() { self.ai.cc.problem = Some(e); return; }
+        match chat_link::open_claude(&d.claude_path) { Ok(()) => { self.ai.cc.opened = true; self.ai.cc.opened_at = Some(Instant::now()); self.ai.cc.problem = None; } Err(e) => self.ai.cc.problem = Some(e) }
     }
 
     /// Windows' file window, to point at claude.exe.
@@ -112,7 +117,7 @@ impl App {
                     Some(p) => {
                         ui.horizontal_wrapped(|ui| { tick(ui); ui.colored_label(GREEN, format!("Found Claude Code: {}", p.display())); });
                         if ui.add(egui::Button::new(RichText::new("Save and open Claude Code").strong()).min_size(Vec2::new(240.0, 28.0))).on_hover_text("Opens Claude Code in its own window, connected to this chat. Sign in there if it asks, and leave the window open.").clicked() {
-                            self.cc_open(d);
+                            self.cc_open(&ui.ctx().clone(), d);
                             if self.ai.cc.problem.is_none() { close = Some(true); }
                         }
                         ui.weak("If it asks you to sign in, do that in its window. The chat says when it is connected.");
@@ -177,7 +182,7 @@ impl App {
             ui.label("BurnWorks opens Claude Code in its own window. Answer its questions there (Enter takes the usual choice). When your browser opens, sign in to your Claude account and allow access. Then leave the Claude Code window open.");
             ui.weak("This is the one step BurnWorks cannot do for you: your login stays between you and Claude.");
             let label = if self.ai.cc.opened { "Open Claude Code again" } else { "Open Claude Code to sign in" };
-            if ui.add_enabled(have, egui::Button::new(RichText::new(label).strong()).min_size(Vec2::new(240.0, 28.0))).clicked() { self.cc_open(d); }
+            if ui.add_enabled(have, egui::Button::new(RichText::new(label).strong()).min_size(Vec2::new(240.0, 28.0))).clicked() { self.cc_open(&ui.ctx().clone(), d); }
         }
 
         step(ui, 4, connected, "Connect to the chat");
@@ -186,6 +191,9 @@ impl App {
             if ui.add(egui::Button::new(RichText::new("Done").strong()).min_size(Vec2::new(120.0, 28.0))).clicked() { close = Some(true); }
         } else if self.ai.cc.opened {
             ui.horizontal_wrapped(|ui| { ui.spinner(); ui.label("Waiting for Claude Code. It connects by itself once you have signed in."); });
+            if self.ai.cc.opened_at.is_some_and(|t| t.elapsed() > Duration::from_secs(45)) {
+                ui.colored_label(ORANGE, "Still not connected? If Claude Code says it has no BurnWorks tools or has stopped, close its window and press Open Claude Code again (BurnWorks stays open).");
+            }
         } else {
             ui.weak("Happens by itself after you sign in.");
         }

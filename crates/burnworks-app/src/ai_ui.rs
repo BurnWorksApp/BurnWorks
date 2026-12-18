@@ -215,7 +215,12 @@ impl App {
                             self.ai.cc = Default::default();
                             self.ai.cc.way = super::cc_setup::Way::Guide;
                             self.ai.setup = Some(self.prefs.ai.clone());
-                        } else if let Err(e) = chat_link::open_claude(&self.prefs.ai.claude_path) { self.message = Some(e); }
+                        } else {
+                            let ctx = ui.ctx().clone();
+                            self.agents_start(&ctx);
+                            if let Some(e) = self.agents.error.clone() { self.message = Some(e); }
+                            else if let Err(e) = chat_link::open_claude(&self.prefs.ai.claude_path) { self.message = Some(e); }
+                        }
                     }
                 });
                 ui.collapsing("Use a session you already have", |ui| {

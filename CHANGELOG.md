@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.65.1 (2026-12-18) - beta
+
+Fixed: Claude Code could open without reaching BurnWorks
+
+- Fixed: the first time Claude Code was opened from the AI chat set-up, it could start before BurnWorks was ready and then see none of BurnWorks's tools, so the chat never connected. BurnWorks now gets ready first, and Claude Code waits a few seconds for it.
+- If the chat still has not connected after 45 seconds, the walk-through says what to do.
+
 ## 0.65.0 (2026-12-18) - beta
 
 Set up Claude Code for you, and fill-then-outline imports

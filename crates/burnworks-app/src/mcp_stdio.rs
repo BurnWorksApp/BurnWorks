@@ -14,7 +14,9 @@ use std::time::{Duration, Instant};
 /// The port and key that BurnWorks' settings name, read afresh for every message (so a New key works at once).
 pub fn settings() -> Option<(u16, String)> {
     let f = crate::data_dir()?.join("settings.json");
-    let v: Value = serde_json::from_slice(&std::fs::read(f).ok()?).ok()?;
+    let bytes = std::fs::read(f).ok()?;
+    // A settings file saved by another program may start with a byte order mark.
+    let v: Value = serde_json::from_slice(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)).ok()?;
     let port = v.get("mcp_port").and_then(|p| p.as_u64()).and_then(|p| u16::try_from(p).ok()).unwrap_or(crate::mcp::PORT);
     Some((port, v.get("mcp_key")?.as_str()?.to_string()))
 }
@@ -84,10 +86,27 @@ fn chat<W: Write>(line: &str, msg: &Value, out: &Mutex<W>, cfg: &Cfg, waiting: &
 }
 fn rpc_error(id: Value, msg: &str) -> String { json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32000, "message": msg } }).to_string() }
 
+/// How long the first message waits for BurnWorks to answer. BurnWorks opens Claude Code in the same moment it
+/// turns AI agents on, so its server (and on a new PC its key) may come a moment after the agent starts; an agent
+/// that is refused at the start marks BurnWorks as failed and never asks again (found on a laptop, 0.65.0).
+pub const FIRST_WAIT: Duration = Duration::from_secs(20);
+
 /// One message: the answer to write, or None for a notification (which needs none).
-pub fn forward(line: &str, cfg: &dyn Fn() -> Option<(u16, String)>) -> Option<String> {
+pub fn forward(line: &str, cfg: &dyn Fn() -> Option<(u16, String)>) -> Option<String> { forward_within(line, cfg, FIRST_WAIT) }
+
+/// As `forward`; `initialize` keeps trying for up to `first` while BurnWorks is not there yet (or still has its old key).
+pub fn forward_within(line: &str, cfg: &dyn Fn() -> Option<(u16, String)>, first: Duration) -> Option<String> {
     let Ok(msg) = serde_json::from_str::<Value>(line) else { return Some(json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": "The message is not valid JSON." } }).to_string()) };
     let id = msg.get("id").cloned();
+    if msg["method"] == "initialize" {
+        let t0 = Instant::now();
+        loop {
+            let tried = cfg().and_then(|(port, key)| post(port, &key, line).ok()).filter(|(s, _)| *s != 401);
+            if let Some((status, body)) = tried { return Some(read_answer(id?, status, &body)); }
+            if t0.elapsed() >= first { break; }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    }
     let Some((port, key)) = cfg() else { return id.map(|id| rpc_error(id, NOT_OPEN)) };
     let (status, body) = match post(port, &key, line) { Ok(r) => r, Err(_) => return id.map(|id| rpc_error(id, NOT_OPEN)) };
     Some(read_answer(id?, status, &body))

@@ -18,6 +18,24 @@ pub struct Agents {
 }
 
 impl App {
+    /// With AI agents on: makes the key the first time (saved, so an agent's bridge can read it) and starts the
+    /// server if it is not running with the current port and key. Also called just before BurnWorks opens Claude
+    /// Code, so the server is there when the session starts.
+    pub(super) fn agents_start(&mut self, ctx: &egui::Context) {
+        let link = self.ai.link.clone();
+        if self.prefs.mcp_key.len() < 16 { self.prefs.mcp_key = mcp::new_key(); panels::save_json("settings.json", &self.prefs); }
+        let want = (self.prefs.mcp_port, self.prefs.mcp_key.clone());
+        if self.agents.tried.as_ref() != Some(&want) {
+            self.agents.server = None;
+            let c = ctx.clone();
+            match mcp::start(want.0, want.1.clone(), link, move || c.request_repaint()) {
+                Ok(s) => { self.agents.error = None; self.agent_note(&format!("Listening for AI agents on this PC at http://127.0.0.1:{}/mcp", s.port)); self.agents.server = Some(s); }
+                Err(e) => self.agents.error = Some(e),
+            }
+            self.agents.tried = Some(want);
+        }
+    }
+
     /// Each frame: the server follows the setting, and waiting tool calls are carried out on the design.
     pub(super) fn agents_step(&mut self, ctx: &egui::Context) {
         let link = self.ai.link.clone();
@@ -28,17 +46,7 @@ impl App {
             self.agents.error = None;
             return;
         }
-        if self.prefs.mcp_key.len() < 16 { self.prefs.mcp_key = mcp::new_key(); panels::save_json("settings.json", &self.prefs); }
-        let want = (self.prefs.mcp_port, self.prefs.mcp_key.clone());
-        if self.agents.tried.as_ref() != Some(&want) {
-            self.agents.server = None;
-            let c = ctx.clone();
-            match mcp::start(want.0, want.1.clone(), link.clone(), move || c.request_repaint()) {
-                Ok(s) => { self.agents.error = None; self.agent_note(&format!("Listening for AI agents on this PC at http://127.0.0.1:{}/mcp", s.port)); self.agents.server = Some(s); }
-                Err(e) => self.agents.error = Some(e),
-            }
-            self.agents.tried = Some(want);
-        }
+        self.agents_start(ctx);
         let calls: Vec<mcp::Call> = match &self.agents.server { Some(s) => s.calls.try_iter().take(50).collect(), None => vec![] };
         for c in calls {
             // Stop in the AI chat: the session learns of it at its next change.
