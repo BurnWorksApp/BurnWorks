@@ -450,9 +450,9 @@ impl App {
             Group => self.ed.group(), Ungroup => { self.ed.ungroup(); self.ed.break_apart(); } AutoGroup => self.ed.auto_group(),
             FlipH => self.mirror(true), FlipV => self.mirror(false),
             Rot90Cw | Rot90Ccw => if let Some(c) = self.sel_point(0.5, 0.5) { let k = if a == Rot90Cw { -1.0 } else { 1.0 }; self.ed.keep(); self.ed.transform(&about(c, [0.0, k, -k, 0.0, 0.0, 0.0])); },
-            AlignCenters => { self.ed.align(Some(0.5), None); self.ed.align(None, Some(0.5)); }
-            AlignLeft => self.ed.align(Some(0.0), None), AlignRight => self.ed.align(Some(1.0), None), AlignHCenter => self.ed.align(Some(0.5), None),
-            AlignTop => self.ed.align(None, Some(1.0)), AlignBottom => self.ed.align(None, Some(0.0)), AlignVCenter => self.ed.align(None, Some(0.5)),
+            AlignCenters => self.ed.align_with(Some(0.5), Some(0.5), self.prefs.align_to_last),
+            AlignLeft => self.ed.align_with(Some(0.0), None, self.prefs.align_to_last), AlignRight => self.ed.align_with(Some(1.0), None, self.prefs.align_to_last), AlignHCenter => self.ed.align_with(Some(0.5), None, self.prefs.align_to_last),
+            AlignTop => self.ed.align_with(None, Some(1.0), self.prefs.align_to_last), AlignBottom => self.ed.align_with(None, Some(0.0), self.prefs.align_to_last), AlignVCenter => self.ed.align_with(None, Some(0.5), self.prefs.align_to_last),
             DistHSpaced => self.ed.distribute(true, false), DistHCentered => self.ed.distribute(true, true), DistVSpaced => self.ed.distribute(false, false), DistVCentered => self.ed.distribute(false, true),
             MoveHTogether => self.ed.together(true), MoveVTogether => self.ed.together(false),
             DockLeft => self.ed.dock(-1.0, 0.0, bed), DockRight => self.ed.dock(1.0, 0.0, bed), DockUp => self.ed.dock(0.0, 1.0, bed), DockDown => self.ed.dock(0.0, -1.0, bed),
@@ -521,11 +521,20 @@ impl App {
         if r.clicked() && on { self.run(a, s); }
     }
     /// A toolbar button that drops down a list of commands.
+    /// What Align lines shapes up with: the whole selection, or the shape (or group) clicked last, which stays put.
+    pub(super) fn align_to_ui(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        ui.weak("Line up with:");
+        let mut v = self.prefs.align_to_last;
+        ui.radio_value(&mut v, false, "The whole selection").on_hover_text("Each shape lines up with the box round everything selected");
+        ui.radio_value(&mut v, true, "The last shape clicked").on_hover_text("Shift+click the shape to line up with last: it stays put (marked in orange) and the others move to it. A group counts as one shape.");
+        if v != self.prefs.align_to_last { self.prefs.align_to_last = v; super::panels::save_json("settings.json", &self.prefs); }
+    }
     pub(super) fn tb_menu(&mut self, ui: &mut egui::Ui, ic: Icon, tip: &str, on: bool, list: &[Act], s: &Snap) {
         let r = icons::response(ui, ic, tip, on, true);
         for &a in list { self.spot(help::Spot::Act(a), r.rect); }
         if r.contains_pointer() { self.hovered = list.first().copied(); }
-        egui::Popup::menu(&r).show(|ui| for &a in list { self.mi(ui, a, s); });
+        egui::Popup::menu(&r).show(|ui| { for &a in list { self.mi(ui, a, s); } if list.contains(&Act::AlignLeft) || list.contains(&Act::AlignTop) { self.align_to_ui(ui); } });
     }
 }
 

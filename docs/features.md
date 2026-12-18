@@ -37,7 +37,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
 - Knife (cut shapes in two along a line) and Eraser (rub part of a shape away)
 - Arrays: grid (with Fill the bed), circular, and copies along a path
-- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes
+- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes. Align lines shapes up with the whole selection or with the shape clicked last, which stays put (marked in orange); a group moves as one piece. Example: an ornament's hanger centred on its top in two clicks
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches
@@ -79,6 +79,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Minimum and maximum power, threshold, negative, scan angle and dot width
 - Trace a picture into shapes with a live yellow preview: by shade (threshold, high pass, low pass and scale sliders) or by colour (click a colour, set the tolerance); a box to trace only part of the picture; and Trace, Trace outer edge, or Trace and detach (cuts the picture to the traced part)
 - Select part of a picture with the Magic Wand (it picks by the shades you see, after Adjust Image), Lasso, Polygon Lasso or Magnet Lasso (snaps to edges), then erase it, keep only it, or turn it into a smooth cut line
+- The Trace window resizes both ways; its picture grows with it, zooms with the mouse wheel or the + and − buttons, and scrolls when zoomed in
 - **Trace box on the design**: with the Trace window open, drag over the picture on the design to choose the part to trace
 - **Measure** by dragging or clicking two points; a measure started on a picture stays on it and resizes with it; **Scale picture to match** sizes a picture from a real length
 - **Your own button order**: Window > Rearrange buttons, then drag the buttons of the top toolbar (and its dividing lines) and the tool column into the order you like; it is saved, and Reset button order puts the usual order back
@@ -89,6 +90,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 ## Running jobs
 
 - Preview every move in order, with the time it will take; photos show their real shades
+- Pictures show on the design as smooth shades; View > Pictures as Burn Dots shows the dots the laser will burn
+- The pointer changes over the size handles (arrows) and the turn dot (a hand)
 - Made for big work: traces with a million points and photos of 24 megapixels and more stay quick to draw, preview and start
 - Frame with the laser off, or at very low power, once or continuously, at a speed you set
 - Start from absolute position, the head's current position or a saved origin

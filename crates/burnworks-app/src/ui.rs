@@ -493,7 +493,7 @@ impl Default for ToolParams {
 
 /// What a picture preview was made from; any change makes a new one.
 #[derive(Clone, PartialEq)]
-struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64 }
+struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64, dots: bool }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd }
@@ -921,7 +921,7 @@ impl App {
             feel::menu(ui, "Arrange", |ui| {
                 self.items(ui, &[Group, Ungroup, AutoGroup], s); ui.separator();
                 self.items(ui, &[FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate], s); ui.separator();
-                ui.menu_button("Align", |ui| self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s));
+                ui.menu_button("Align", |ui| { self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s); self.align_to_ui(ui); });
                 ui.menu_button("Distribute", |ui| { self.items(ui, &[DistHSpaced, DistHCentered, DistVSpaced, DistVCentered], s); ui.separator(); self.items(ui, &[MoveHTogether, MoveVTogether], s); });
                 ui.separator(); self.items(ui, &[Nesting, SvgNest, SplitPlates], s);
                 ui.menu_button("Dock", |ui| self.items(ui, &DOCKS, s));
@@ -963,6 +963,7 @@ impl App {
                 ui.checkbox(&mut p.grid, "Grid").on_hover_text("Lines across the bed (never burned). Grid size is in Edit > Settings.");
                 ui.checkbox(&mut p.snap, "Snap to Grid").on_hover_text("New points, shapes, moves and sizing land on the grid. Off: shapes go exactly where you put them.");
                 ui.checkbox(&mut p.guide, "Cursor Guide Lines").on_hover_text("Lines through the mouse pointer, marked on the rulers.");
+                ui.checkbox(&mut p.pic_dots, "Pictures as Burn Dots").on_hover_text("Show pictures on Image layers as the dots the laser will burn. Off: smooth shades, which are easier to look at. The burn is the same either way.");
                 if p != self.prefs { if p.rulers != self.prefs.rulers { self.fitted = false; } self.prefs = p; panels::save_json("settings.json", &self.prefs); }
                 ui.separator();
                 for i in 0..BARS.len() { ui.checkbox(&mut self.bars[i], BARS[i]); }
@@ -1190,7 +1191,7 @@ impl App {
         let (mut open, mut go) = (true, 0u8);
         let fresh = self.trace_ui.tex.as_ref().is_some_and(|t| trace_ui::key(i, &self.ed.doc.objs[i], s) == Some(t.0)) && !self.trace_ui.working();
         let tu = &mut self.trace_ui;
-        egui::Window::new("Trace picture").open(&mut open).collapsible(false).fits(ctx, feel::title_id("Trace picture")).show(ctx, |ui| {
+        egui::Window::new("Trace picture").open(&mut open).collapsible(false).resizable(true).default_height(460.0).fits(ctx, feel::title_id("Trace picture")).show(ctx, |ui| {
             ui.label("Turns parts of the picture into shapes you can cut, fill or edit. What will be traced shows in yellow.");
             ui.horizontal(|ui| {
                 let mut by = s.by_color.is_some();
@@ -1200,11 +1201,40 @@ impl App {
                 if a.changed() || b.clicked() { s.by_color = by.then_some((tu.color, tu.color_tol)); }
             });
             // The picture on the left and the settings beside it, so the window is wide rather than tall and fits a short screen.
+            // The height left in the window (inside the row below, egui gives only one line's height).
+            let tall = ui.available_height();
             ui.horizontal_top(|ui| { ui.vertical(|ui| {
             // The picture with the yellow preview; drag a box on it to trace only that part.
             if let Some((_, tex)) = &tu.tex {
-                let room = (ctx.content_rect().height() - 200.0).clamp(160.0, 420.0); // as big as the screen allows
-                let fit = (room / w.max(h) as f32).min(4.0);
+                // As tall as the window: drag its edge or corner to make the picture bigger. The wheel zooms in
+                // where the pointer is; the scroll bars move about a zoomed picture.
+                let room = (tall - 30.0).min(ctx.content_rect().height() - 190.0).max(160.0);
+                // Its height follows the window; its width may not push the settings off the screen.
+                let wide = (ctx.content_rect().width() - 480.0).max(160.0);
+                let fit = (room / h as f32).min(wide / w as f32).min(8.0);
+                let view = Vec2::new(w as f32 * fit, h as f32 * fit);
+                tu.view = view;
+                let old = tu.zoom;
+                ui.horizontal(|ui| {
+                    if ui.small_button("−").on_hover_text("Zoom out").clicked() { tu.zoom /= 1.5; }
+                    if ui.small_button("+").on_hover_text("Zoom in (or turn the mouse wheel over the picture)").clicked() { tu.zoom *= 1.5; }
+                    if ui.add_enabled(tu.zoom != 1.0, egui::Button::new("Fit").small()).on_hover_text("The whole picture").clicked() { tu.zoom = 1.0; }
+                    ui.weak(format!("{:.0}%", fit * tu.zoom * 100.0));
+                });
+                let over = ui.rect_contains_pointer(Rect::from_min_size(ui.cursor().min, view));
+                let wheel = if over { ui.input(|i| i.events.iter().map(|e| match e { egui::Event::MouseWheel { delta, modifiers, .. } if !modifiers.ctrl && !modifiers.command => delta.y, _ => 0.0 }).sum::<f32>() + i.zoom_delta().ln() * 200.0) } else { 0.0 };
+                if wheel != 0.0 { tu.zoom *= (wheel / 200.0).exp(); }
+                tu.zoom = tu.zoom.clamp(1.0, 64.0 / fit.max(0.01)).max(1.0);
+                // Keep the point under the pointer (or the middle, for the buttons) where it is.
+                if tu.zoom != old {
+                    let at = ui.input(|i| i.pointer.hover_pos()).filter(|_| over).map(|q| q - ui.cursor().min).unwrap_or(view / 2.0);
+                    let off = tu.scroll_to.unwrap_or(Vec2::ZERO);
+                    tu.scroll_to = Some(((off + at) * (tu.zoom / old) - at).max(Vec2::ZERO));
+                }
+                let fit = fit * tu.zoom;
+                let mut sa = egui::ScrollArea::both().id_salt("trace view").max_width(view.x).max_height(view.y).auto_shrink([true, true]).scroll_source(egui::scroll_area::ScrollSource::SCROLL_BAR);
+                if let Some(o) = tu.scroll_to.take().filter(|_| tu.zoom != old) { sa = sa.scroll_offset(o); }
+                let shown = sa.show(ui, |ui| {
                 let (r, resp) = ui.allocate_exact_size(Vec2::new(w as f32 * fit, h as f32 * fit), Sense::click_and_drag());
                 let pa = ui.painter_at(r);
                 pa.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
@@ -1228,7 +1258,9 @@ impl App {
                 }
                 let boxed = match tu.drag { Some((a, b)) => Some(Rect::from_two_pos(to_scr(a), to_scr(b))), None => s.area.map(|a| Rect::from_min_max(to_scr((a[0] as f32, a[1] as f32)), to_scr((a[2] as f32, a[3] as f32)))) };
                 if let Some(b) = boxed { pa.rect_stroke(b, CornerRadius::ZERO, Stroke::new(1.5, Color32::from_rgb(90, 200, 255)), StrokeKind::Middle); }
-                resp.on_hover_cursor(egui::CursorIcon::Crosshair).on_hover_text(if s.by_color.is_some() { "Click a colour to trace it. Drag a box to trace only the part inside it." } else { "Drag a box to trace only the part inside it. Click once to trace the whole picture again." });
+                resp.on_hover_cursor(egui::CursorIcon::Crosshair).on_hover_text(if s.by_color.is_some() { "Click a colour to trace it. Drag a box to trace only the part inside it. The wheel zooms." } else { "Drag a box to trace only the part inside it. Click once to trace the whole picture again. The wheel zooms." });
+                });
+                tu.scroll_to = Some(shown.state.clamped_offset());
             } else {
                 ui.horizontal(|ui| { ui.spinner(); ui.label("Getting the preview ready..."); });
             }
@@ -1290,11 +1322,14 @@ impl App {
     /// The picture as it will burn, for the screen. Kept until anything that affects it changes.
     fn preview_texture(&mut self, ctx: &egui::Context, o: &Obj, l: &Layer) -> Option<(egui::TextureId, [f64; 4])> {
         let Kind::Image { px, adj, .. } = &o.kind else { return None };
-        let key = Prev { px: px.clone(), m: [o.at[0], o.at[1], o.at[2], o.at[3]], adj: *adj, pic: l.pic, interval: l.interval };
+        let dots = self.prefs.pic_dots;
+        let key = Prev { px: px.clone(), m: [o.at[0], o.at[1], o.at[2], o.at[3]], adj: *adj, pic: l.pic, interval: l.interval, dots };
         let b = o.bounds();
         if let Some(p) = self.previews.iter().find(|p| std::sync::Arc::ptr_eq(&p.0.px, px) && p.0 == key) { return Some((p.1.id(), b)); }
-        let (g, rgba) = o.preview(l, 700)?;
-        let t = ctx.load_texture("preview", egui::ColorImage::from_rgba_unmultiplied([g.w, g.h], &rgba), egui::TextureOptions::NEAREST);
+        let (g, rgba) = o.preview(l, 700, dots)?;
+        // Dots are smoothed when shrunk on screen (mipmaps), so a zoomed-out picture shows its tones, not a speckle.
+        let how = if dots { egui::TextureOptions { minification: egui::TextureFilter::Linear, mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::NEAREST } } else { egui::TextureOptions::LINEAR };
+        let t = ctx.load_texture("preview", egui::ColorImage::from_rgba_unmultiplied([g.w, g.h], &rgba), how);
         let id = t.id();
         self.previews.push((key, t));
         if self.previews.len() > 24 { drop(self.previews.remove(0)); }
@@ -2927,6 +2962,8 @@ impl App {
             if let Some(b) = self.ed.bounds() {
                 pa.rect_stroke(Rect::from_two_pos(to((b[0], b[1])), to((b[2], b[3]))), CornerRadius::ZERO, Stroke::new(1.0, ink.sel), StrokeKind::Outside);
                 for h in handles(b) { pa.rect_filled(Rect::from_center_size(to(h), Vec2::splat(8.0)), CornerRadius::ZERO, ink.sel); }
+                // Align to the last shape clicked: that shape is marked, as the others will line up with it.
+                if self.prefs.align_to_last { if let Some(k) = self.ed.align_key() { let q = k.iter().map(|&i| self.ed.doc.objs[i].bounds()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]); pa.rect_stroke(Rect::from_two_pos(to((q[0], q[1])), to((q[2], q[3]))).expand(3.0), CornerRadius::ZERO, Stroke::new(2.0, Color32::from_rgb(255, 150, 60)), StrokeKind::Middle); } }
                 let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
                 pa.circle_filled(t, 6.0, Color32::from_rgb(255, 150, 60));
             }
@@ -3016,6 +3053,16 @@ impl App {
         Some(Obj { kind, at: [1.0, 0.0, 0.0, 1.0, (a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0], layer: self.layer, group: None, locked: false, opts: Default::default() })
     }
 
+    /// What the pointer at screen point `q` would grab with the Select tool, as a pointer shape (as `tool_input`).
+    fn grab_cursor(&self, q: Pos2, to: &dyn Fn(Pt) -> Pos2) -> Option<egui::CursorIcon> {
+        if self.bend_dot().is_some_and(|d| (to(d.1) - q).length() < 10.0) { return Some(egui::CursorIcon::Grab); }
+        let b = self.ed.bounds()?;
+        let t = to(((b[0] + b[2]) / 2.0, b[3])) - Vec2::new(0.0, 24.0);
+        if self.allow[2] && (t - q).length() < 10.0 { return Some(egui::CursorIcon::Grab); }
+        if self.allow[1] { if let Some(i) = handles(b).iter().position(|h| (to(*h) - q).length() < 9.0) { return Some(handle_cursor(i, self.shear && i % 2 == 1)); } }
+        None
+    }
+
     fn tool_input(&mut self, ui: &egui::Ui, resp: &egui::Response, to: &dyn Fn(Pt) -> Pos2, from: &dyn Fn(Pos2) -> Pt) {
         if self.trace_canvas(ui, resp, from) || self.canvas_tools(ui, resp, from) || self.sketch_tools(ui, resp, to, from) || self.picsel_tools(ui, resp, to, from) || self.cut_tools(ui, resp, to, from) { return; }
         let left = egui::PointerButton::Primary;
@@ -3024,6 +3071,11 @@ impl App {
         // Shift adds to the selection; Ctrl adds or takes away (toggles).
         let ctrl = ui.input(|i| i.modifiers.ctrl || i.modifiers.command);
         let press = ui.input(|i| i.pointer.press_origin());
+        if self.tool == Tool::Select {
+            // The pointer shows what a press there would do: resize arrows on a handle, a hand on the turn or bend dot.
+            let at = if let Some(Drag::Size(i, _)) = &self.drag { Some(handle_cursor(*i, false)) } else if self.drag.is_none() { resp.hover_pos().and_then(|q| self.grab_cursor(q, to)) } else { None };
+            if let Some(c) = at { ui.ctx().set_cursor_icon(c); }
+        }
         if self.tool == Tool::Text {
             if resp.clicked() {
                 let p = self.mouse;
@@ -3152,6 +3204,17 @@ impl App {
 }
 
 /// Corners are even, sides are odd, going round from the lower left.
+/// The pointer over size handle `i` (see `handles`; y is up): diagonal arrows on the corners, straight ones on the
+/// sides; with Shear on, the side handles slant the shape along that side.
+fn handle_cursor(i: usize, shear: bool) -> egui::CursorIcon {
+    use egui::CursorIcon as C;
+    match (i, shear) {
+        (0 | 4, _) => C::ResizeNeSw,
+        (2 | 6, _) => C::ResizeNwSe,
+        (1 | 5, false) | (3 | 7, true) => C::ResizeVertical,
+        _ => C::ResizeHorizontal,
+    }
+}
 fn handles(b: [f64; 4]) -> [Pt; 8] {
     let (mx, my) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
     [(b[0], b[1]), (mx, b[1]), (b[2], b[1]), (b[2], my), (b[2], b[3]), (mx, b[3]), (b[0], b[3]), (b[0], my)]

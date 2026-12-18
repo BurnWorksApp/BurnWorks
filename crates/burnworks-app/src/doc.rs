@@ -245,11 +245,16 @@ impl Obj {
         Shape { body, layer: self.layer, group: self.group }
     }
     /// A quick look at the result for the screen: rgba, top row first, at most about `max_px` across.
-    pub fn preview(&self, l: &Layer, max_px: usize) -> Option<(Grid, Vec<u8>)> {
+    /// The picture as it will burn, at most `max_px` across. With `dots` off, a dithered picture is shown as the
+    /// smooth shades it is dithered from (dots shrunk to screen size look like speckle); a picture that burns in
+    /// shades, lines or a threshold is always shown as it burns.
+    pub fn preview(&self, l: &Layer, max_px: usize, dots: bool) -> Option<(Grid, Vec<u8>)> {
         let b = self.bounds();
         let step = l.interval.max(0.02).max((b[2] - b[0]).max(b[3] - b[1]) / max_px as f64);
         let g = self.grid(step, step, l.pic.negative, 4_000_000)?;
-        let v = picture::render(&g.dark, g.w, g.h, g.sx, g.sy, &l.pic);
+        use picture::Dither as D;
+        let shades = !dots && matches!(l.pic.dither, D::Ordered | D::Atkinson | D::Floyd | D::Stucki | D::Jarvis | D::Newsprint | D::Halftone);
+        let v = if shades { g.dark.clone() } else { picture::render(&g.dark, g.w, g.h, g.sx, g.sy, &l.pic) };
         let mut rgba = vec![0u8; g.w * g.h * 4];
         for y in 0..g.h {
             for x in 0..g.w {
@@ -410,16 +415,43 @@ impl Editor {
     pub fn set_layer(&mut self, l: usize) { if self.sel.is_empty() { return; } self.keep(); for &i in &self.sel { self.doc.objs[i].layer = l; } }
     pub fn toggle_lock(&mut self) { if self.sel.is_empty() { return; } self.keep(); let v = !self.sel.iter().all(|&i| self.doc.objs[i].locked); for &i in &self.sel { self.doc.objs[i].locked = v; } }
     /// Lines up each shape with the selection: 0 left/bottom, 0.5 middle, 1 right/top.
-    pub fn align(&mut self, across: Option<f64>, up: Option<f64>) {
-        let Some(b) = self.bounds() else { return };
-        if self.sel.len() < 2 { return; }
-        self.keep();
+    pub fn align(&mut self, across: Option<f64>, up: Option<f64>) { self.align_with(across, up, false); }
+
+    /// The selection in the pieces that move together: a group is one piece, any other shape is a piece of its own.
+    /// In the order they were selected.
+    pub fn sel_units(&self) -> Vec<Vec<usize>> {
+        let mut units: Vec<Vec<usize>> = vec![];
         for &i in &self.sel {
-            let q = self.doc.objs[i].bounds();
-            let o = &mut self.doc.objs[i];
-            if o.locked { continue; }
-            if let Some(t) = across { o.at[4] += (b[0] + (b[2] - b[0]) * t) - (q[0] + (q[2] - q[0]) * t); }
-            if let Some(t) = up { o.at[5] += (b[1] + (b[3] - b[1]) * t) - (q[1] + (q[3] - q[1]) * t); }
+            let Some(o) = self.doc.objs.get(i) else { continue };
+            match o.group.and_then(|g| units.iter().position(|u| self.doc.objs[u[0]].group == Some(g))) { Some(k) => units[k].push(i), None => units.push(vec![i]) }
+        }
+        units
+    }
+    /// The piece the others line up with when aligning to the last one selected (it stays put).
+    pub fn align_key(&self) -> Option<Vec<usize>> {
+        let last = *self.sel.last()?;
+        let units = self.sel_units();
+        if units.len() < 2 { return None; }
+        units.into_iter().find(|u| u.contains(&last))
+    }
+    fn box_of(&self, u: &[usize]) -> [f64; 4] { u.iter().map(|&i| self.doc.objs[i].bounds()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]) }
+
+    /// Lines up each piece (a group moves as one) with the whole selection, or with `to_last`, the piece selected
+    /// last, which stays where it is: 0 left/bottom, 0.5 middle, 1 right/top. Locked shapes stay put.
+    pub fn align_with(&mut self, across: Option<f64>, up: Option<f64>, to_last: bool) {
+        let mut units = self.sel_units();
+        // Only one group selected: its own shapes line up with each other.
+        if units.len() == 1 { units = units[0].iter().map(|&i| vec![i]).collect(); }
+        if units.len() < 2 { return; }
+        let key = if to_last { self.align_key() } else { None };
+        let Some(b) = (match &key { Some(k) => Some(self.box_of(k)), None => self.bounds() }) else { return };
+        self.keep();
+        for u in units {
+            if key.as_ref() == Some(&u) { continue; }
+            let q = self.box_of(&u);
+            let dx = across.map_or(0.0, |t| (b[0] + (b[2] - b[0]) * t) - (q[0] + (q[2] - q[0]) * t));
+            let dy = up.map_or(0.0, |t| (b[1] + (b[3] - b[1]) * t) - (q[1] + (q[3] - q[1]) * t));
+            for i in u { let o = &mut self.doc.objs[i]; if !o.locked { o.at[4] += dx; o.at[5] += dy; } }
         }
     }
     pub fn raise(&mut self, up: bool) {

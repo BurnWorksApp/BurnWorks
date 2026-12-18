@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.66.0 (2026-12-18) - beta
+
+Smooth pictures, resize pointers, a bigger trace window and Align to a shape
+
+- Pictures show on the design as smooth shades instead of speckle. View > Pictures as Burn Dots shows the dots the laser will burn.
+- The pointer changes to arrows over the size handles and to a hand over the turn dot.
+- The Trace window resizes both ways and its picture grows with it. Zoom in with the mouse wheel or the + and - buttons.
+- Align can line shapes up with the shape you clicked last, which stays put (marked in orange): Arrange > Align > Line up with. Groups now move as one piece when aligned.
+
 ## 0.65.1 (2026-12-18) - beta
 
 Fixed: Claude Code could open without reaching BurnWorks

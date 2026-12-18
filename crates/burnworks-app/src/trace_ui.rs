@@ -27,12 +27,17 @@ pub struct TraceUi {
     pub drag: Option<((f32, f32), (f32, f32))>,
     /// The high pass size to go back to when it is turned on again.
     pub hp_last: f64,
+    /// How far the picture in the window is zoomed in (1: it fits the space), and a scroll position to go to.
+    pub zoom: f32,
+    pub scroll_to: Option<egui::Vec2>,
+    /// The space the picture had last time it was drawn.
+    pub view: egui::Vec2,
     /// Trace by Color: the colour picked and its tolerance, kept while tracing by shade.
     pub color: [u8; 3],
     pub color_tol: f64,
 }
 
-impl Default for TraceUi { fn default() -> Self { TraceUi { busy: None, tex: None, drag: None, hp_last: 10.0, color: [0, 0, 0], color_tol: 15.0 } } }
+impl Default for TraceUi { fn default() -> Self { TraceUi { busy: None, tex: None, drag: None, hp_last: 10.0, zoom: 1.0, scroll_to: None, view: egui::Vec2::ZERO, color: [0, 0, 0], color_tol: 15.0 } } }
 
 /// The key for picture `i` traced with `s`, or None if it is not a picture.
 pub fn key(i: usize, o: &Obj, s: TraceSettings) -> Option<Key> {

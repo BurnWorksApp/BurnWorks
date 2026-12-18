@@ -53,6 +53,11 @@ pub struct Prefs {
     /// Import: how a project layer that fills and then outlines comes in. 0: ask, 1: with an outline sub-layer,
     /// 2: on two layers (see `project_import::Both`).
     pub fill_line_import: u8,
+    /// View: pictures on Image layers drawn as the dots they will burn (off: as smooth shades, which is easier to
+    /// look at; the burn is the same either way).
+    pub pic_dots: bool,
+    /// Align lines shapes up with the shape (or group) clicked last, which stays put; off: with the whole selection.
+    pub align_to_last: bool,
     /// Your own shortcuts: (command, key); an empty key means none.
     pub hotkeys: Vec<(String, String)>,
     /// Framing repeats until stopped.
@@ -112,7 +117,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
-            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, split_guides: true, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, fill_line_import: 0, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, reopen_projects: true, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], main_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
+            speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, split_guides: true, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, fill_line_import: 0, pic_dots: false, align_to_last: false, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, reopen_projects: true, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], main_order: vec![], mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
     }
 }
 impl Prefs {
