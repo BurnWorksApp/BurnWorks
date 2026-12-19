@@ -21,20 +21,26 @@ impl Item {
 pub fn defaults(g: usize) -> Vec<Item> {
     use Item::*;
     match g {
-        0 => vec![Tool(ToolSelect, Icon::Select), Tool(ToolPen, Icon::Pen), Menu("shapes"), Tool(EditNodes, Icon::Nodes), Tool(TrimShapes, Icon::Trim), Tool(AddTabs, Icon::Tabs), Tool(EditText, Icon::Text), Tool(PositionLaser, Icon::Pin), Tool(Measure, Icon::Measure), Tool(ToolFreehand, Icon::Freehand), Tool(ToolKnife, Icon::Knife), Tool(ToolEraser, Icon::Eraser),
+        0 => vec![Tool(ToolSelect, Icon::Select), Tool(ToolPen, Icon::Pen), Menu("shapes"), Tool(AlignDots, Icon::AlignDots), Tool(Merge, Icon::Merge), Tool(ToggleHole, Icon::Hole), Tool(EditNodes, Icon::Nodes), Tool(TrimShapes, Icon::Trim), Tool(AddTabs, Icon::Tabs), Tool(EditText, Icon::Text), Tool(PositionLaser, Icon::Pin), Tool(Measure, Icon::Measure), Tool(ToolFreehand, Icon::Freehand), Tool(ToolKnife, Icon::Knife), Tool(ToolEraser, Icon::Eraser),
             Tool(ToolWand, Icon::Wand), Tool(ToolBoxSel, Icon::BoxSel), Tool(ToolLasso, Icon::Lasso), Tool(ToolPolyLasso, Icon::PolyLasso), Tool(ToolMagnet, Icon::Magnet), Tool(TraceImage, Icon::Trace), Menu("picsel"), Menu("makers")],
         1 => vec![Tool(ToolSpline, Icon::Spline), Tool(ToolArc3, Icon::Arc3), Tool(ToolSketchLine, Icon::SketchLine), Tool(EditSketch, Icon::Sketch), Tool(SketchJoin, Icon::Join), Tool(SketchUnsnap, Icon::Unsnap), Tool(SketchFillet, Icon::Fillet), Tool(SketchChamfer, Icon::Chamfer), Tool(SketchTrim, Icon::Trim2), Tool(SketchExtend, Icon::Extend), Tool(SketchMirror, Icon::SketchMirror), Tool(SketchHelper, Icon::Helper)],
-        _ => vec![Tool(Offset, Icon::Offset), Menu("boolean"), Menu("array"), Tool(StencilBridges, Icon::Bridges), Tool(AlignDots, Icon::AlignDots), Tool(Merge, Icon::Merge), Tool(ToggleHole, Icon::Hole)],
+        _ => vec![Tool(Offset, Icon::Offset), Menu("boolean"), Menu("array"), Tool(StencilBridges, Icon::Bridges)],
     }
 }
 
-/// Group `g`'s buttons in the saved order; buttons the saved order does not name (new ones) go at the end.
+/// Group `g`'s buttons in the saved order. Buttons the saved order does not name (added in a later version) go
+/// where they usually are: right after the button they usually follow (first, if they usually come first), so a
+/// new button is not hidden at the bottom of a long column.
 pub fn ordered(g: usize, saved: &[Vec<String>]) -> Vec<Item> {
-    let mut d = defaults(g);
+    let d = defaults(g);
     let Some(s) = saved.get(g) else { return d };
-    let mut out = Vec::with_capacity(d.len());
-    for k in s { if let Some(p) = d.iter().position(|i| i.key() == *k) { out.push(d.remove(p)); } }
-    out.extend(d);
+    let mut out: Vec<Item> = Vec::with_capacity(d.len());
+    for k in s { if let Some(i) = d.iter().find(|i| i.key() == *k) { if !out.contains(i) { out.push(*i); } } }
+    for (n, i) in d.iter().enumerate() {
+        if out.contains(i) { continue; }
+        let at = if n == 0 { 0 } else { out.iter().position(|o| *o == d[n - 1]).map_or(out.len(), |p| p + 1) };
+        out.insert(at, *i);
+    }
     out
 }
 

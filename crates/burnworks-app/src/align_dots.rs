@@ -25,6 +25,16 @@ pub fn dots_for(b: [f64; 4], to: &dyn Fn(Pt) -> Pos2) -> Vec<Dot> {
     v
 }
 
+/// Where the hint goes (with its 3-point margin): under the box, moved left or right to stay inside the design
+/// area `clip`, and above the dots when there is no room below.
+pub fn hint_place(r: Rect, size: Vec2, clip: Rect) -> Rect {
+    let mut at = Rect::from_min_size(Pos2::new(r.left(), r.bottom() + 10.0), size).expand(3.0);
+    if at.bottom() > clip.bottom() - 4.0 { at = at.translate(Vec2::new(0.0, (r.top() - GAP - 12.0 - at.height()) - at.top())); }
+    if at.right() > clip.right() - 4.0 { at = at.translate(Vec2::new(clip.right() - 4.0 - at.right(), 0.0)); }
+    if at.left() < clip.left() + 4.0 { at = at.translate(Vec2::new(clip.left() + 4.0 - at.left(), 0.0)); }
+    at
+}
+
 impl App {
     /// Whether the selection can be lined up: two or more pieces, or one group of two or more shapes.
     fn dots_ok(&self) -> bool {
@@ -114,7 +124,7 @@ impl App {
         }
         let hint = if keyed { "Click a dot to line up with the orange shape. Esc when done." } else { "Click a dot to line them up. Click a selected shape to line up with it. Esc when done." };
         let g = pa.layout_no_wrap(hint.into(), egui::FontId::proportional(12.0), Color32::WHITE);
-        let at = Rect::from_min_size(Pos2::new(r.left(), r.bottom() + 10.0), g.size()).expand(3.0);
+        let at = hint_place(r, g.size(), pa.clip_rect());
         pa.rect_filled(at, 3.0, Color32::from_black_alpha(190));
         pa.galley(at.min + Vec2::splat(3.0), g, Color32::WHITE);
     }

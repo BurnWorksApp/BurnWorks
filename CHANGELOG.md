@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.68.1 (2026-12-18) - beta
+
+The new align and merge buttons are easy to find
+
+- Align with Dots, Merge and Make Hole now sit near the top of the tool column, right after the shapes button. On a 1920 x 1080 screen they were below the bottom of the column.
+- A button added in a new version now shows where it usually goes, even if you rearranged the buttons, instead of at the very end.
+- The hint under the align dots stays inside the design area (it used to run under the side panels near the right edge).
+
 ## 0.68.0 (2026-12-18) - beta
 
 Line shapes up with dots, and merge shapes with holes, like Tinkercad.
