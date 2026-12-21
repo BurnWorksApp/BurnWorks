@@ -18,6 +18,7 @@ pub struct Lang { pub code: &'static str, pub name: &'static str, words: &'stati
 pub const LANGS: &[Lang] = &[
     Lang { code: "en", name: "English", words: "" },
     Lang { code: "cs", name: "Čeština", words: include_str!("../lang/cs.txt") },
+    Lang { code: "es", name: "Español", words: include_str!("../lang/es.txt") },
 ];
 
 /// Where people ask for another language: a new GitHub enhancement request, its title started for them.
