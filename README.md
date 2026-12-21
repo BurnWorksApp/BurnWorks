@@ -4,6 +4,8 @@ A free laser design and control program for Windows, for GRBL diode lasers.
 
 Draw or import a design, set power and speed per layer, frame it, and burn it, all in one program.
 
+If you have used other laser software, BurnWorks will feel familiar: layers, cuts, fills, framing and Start work the way you expect. It also brings together features you would otherwise find spread across several separate programs: design, picture tracing, nesting, box and puzzle makers, camera placement, material testing and job queues. Every part is custom coded, and the full source code is here on GitHub.
+
 ## ⬇️ [Download BurnWorks for Windows](https://github.com/BurnWorksApp/BurnWorks/releases/latest/download/BurnWorks-Setup.exe)
 
 **No programming needed.** Click the link above, open the file when it has downloaded, and follow the steps. ([How to install](#download-and-install) · [all versions](../../releases))
@@ -43,6 +45,10 @@ Start with the [user guide](docs/README.md): safety, installing, a first job ste
 
 ## What it does
 
+- **Multi-language:** English, Čeština, Español and Русский (plus a just-for-fun Canadian, eh?). Anyone can add a language with a standard .po translation file (Language > Language Packs)
+- **AI built in (optional):** describe what you want in the AI chat and it draws it on your canvas. Use Claude Code on your normal plan, your own API key, or a free local model; never required, and AI can never start the laser
+- **Change speed and power while it burns**, then save what the job really ran at into your layers
+- **Material Analyzer:** score material test squares, keep the best settings, with a starting table for 10 W diodes
 - Drawing tools (including freehand), text, sketches with measurements, offsets, arrays, boolean shapes, knife and eraser, nesting
 - Import SVG, DXF, PDF, AI, HPGL, pictures and STL footprints, and bring G-code in as editable shapes
 - Open project files saved as `.lbrn` or `.lbrn2`, with their layers and settings
