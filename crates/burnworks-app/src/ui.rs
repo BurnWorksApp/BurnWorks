@@ -504,7 +504,7 @@ impl Default for ToolParams {
 struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64, dots: bool }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd }
+pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd, LangOpen, LangSave }
 /// What to do once unsaved work has been dealt with.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum After { New, Open, Quit, Recent(usize), ClosePlate }
@@ -549,6 +549,7 @@ impl eframe::App for App {
     // Runs even when nothing is drawn, so the STOP key is always watched.
     fn logic(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
         self.keys_stop(ctx);
+        crate::lang::fonts_tick(ctx);
         self.web_tick(ctx);
         self.keep_stop_on_screen(ctx);
         self.update_tick();
@@ -917,18 +918,53 @@ impl App {
     /// The languages BurnWorks can be shown in (Language menu, and Help > Language). A choice shows at once and
     /// is kept for next time.
     fn language_menu(&mut self, ui: &mut egui::Ui) {
+        let now = crate::lang::current();
+        let packs = crate::lang::packs();
+        let mut pick = None;
         for l in crate::lang::LANGS {
-            let now = crate::lang::current() == l.code;
-            if ui.add(egui::Button::new(l.name).selected(now)).clicked() && !now {
-                self.prefs.lang = if l.code == "en" { String::new() } else { l.code.into() };
-                crate::lang::set(l.code);
-                panels::save_json("settings.json", &self.prefs);
+            let mut b = ui.add(egui::Button::new(l.name).selected(now == l.code));
+            if packs.iter().any(|p| p.code == l.code) { b = b.on_hover_text("With the words of your language pack where they differ"); }
+            if b.clicked() && now != l.code { pick = Some(l.code.to_string()); }
+        }
+        for p in packs.iter().filter(|p| !crate::lang::LANGS.iter().any(|l| l.code == p.code)) {
+            if ui.add(egui::Button::new(&p.name).selected(now == p.code)).on_hover_text("A language pack loaded from a file").clicked() && now != p.code { pick = Some(p.code.clone()); }
+        }
+        if let Some(code) = pick { self.choose_language(&code); ui.close(); }
+        ui.separator();
+        ui.menu_button("Language Packs", |ui| {
+            if ui.button("Load a Language Pack...").on_hover_text("Add a language from a translated .po file (made with Export for Translating and a program such as Poedit)").clicked() { self.browse(Do::LangOpen, None); ui.close(); }
+            if ui.button("Export for Translating...").on_hover_text("Save every word of BurnWorks in a standard .po file, with the words of the language shown now, to translate or correct in a program such as Poedit").clicked() { self.browse(Do::LangSave, None); ui.close(); }
+            if ui.button("Get More Languages...").on_hover_text("Language packs other people have shared, on GitHub").clicked() { self.open_web(crate::lang::PACKS_URL); ui.close(); }
+            if !packs.is_empty() {
+                ui.menu_button("Remove a Language Pack", |ui| {
+                    for p in &packs {
+                        if ui.button(&p.name).on_hover_text("Take this language pack out of BurnWorks (the file you loaded it from stays where it is)").clicked() {
+                            match crate::lang::remove(&p.code) {
+                                Ok(()) => {
+                                    // Shown now: a built-in language goes back to its own words, a pack's language to English.
+                                    if now == p.code { if crate::lang::LANGS.iter().any(|l| l.code == now) { crate::lang::set(&now); } else { self.choose_language("en"); } }
+                                    self.message = Some(format!("Removed the {} language pack.", p.name)); }
+                                Err(e) => self.message = Some(format!("Could not remove that language pack: {e}")),
+                            }
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if ui.button("Open the Languages Folder").on_hover_text("Where loaded language packs are kept").clicked() {
+                if let Some(d) = crate::lang::folder() { let _ = std::fs::create_dir_all(&d); let _ = std::process::Command::new("explorer").arg(&d).spawn(); }
                 ui.close();
             }
-        }
-        ui.separator();
+        });
         if ui.button("Request a Language...").on_hover_text("Ask for BurnWorks in your language: opens a request on GitHub, where you can also offer to help check the words").clicked() { self.open_web(crate::lang::REQUEST_URL); ui.close(); }
         ui.weak("Translations were made with AI help and may have mistakes.\nPlease report a wrong word on GitHub.");
+    }
+
+    /// Shows BurnWorks in a language (a code from lang::LANGS or a language pack) and keeps it for next time.
+    pub(crate) fn choose_language(&mut self, code: &str) {
+        self.prefs.lang = if code == "en" { String::new() } else { code.into() };
+        crate::lang::set(code);
+        panels::save_json("settings.json", &self.prefs);
     }
 
     /// Several menu entries in a row.
@@ -2686,7 +2722,7 @@ impl App {
     }
     fn browse(&mut self, what: Do, then: Option<After>) {
         let stem = self.file.as_ref().and_then(|f| f.file_stem()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "My design".into());
-        let name = match what { Do::Save => format!("{stem}.bcraft"), Do::Svg => format!("{stem}.svg"), Do::Dxf => format!("{stem}.dxf"), Do::Pdf => format!("{stem}.pdf"), Do::PngDesign => format!("{stem}.png"), Do::Gcode => format!("{stem}.gcode"), Do::MtGcode => "Material test.gcode".into(), Do::KeysExport => "My BurnWorks keys.bchotkeys".into(), Do::MachSave => "Laser settings.bcmachine".into(), Do::DevExport => "My lasers.bcdevices".into(), Do::ItGcode => "Interval test.gcode".into(), Do::MtExport => "My material tests.bcmt".into(), Do::Png => format!("{stem} processed.png"), Do::LibSave => "My materials.bclib".into(), Do::BundleSave => format!("{stem}.bcbundle"), Do::CamSave => "Bed capture.png".into(), Do::PrefsSave => "My BurnWorks preferences.bcprefs".into(), Do::Support => "BurnWorks support data.txt".into(), Do::DebugLog => "BurnWorks debug log.txt".into(), _ => String::new() };
+        let name = match what { Do::Save => format!("{stem}.bcraft"), Do::Svg => format!("{stem}.svg"), Do::Dxf => format!("{stem}.dxf"), Do::Pdf => format!("{stem}.pdf"), Do::PngDesign => format!("{stem}.png"), Do::Gcode => format!("{stem}.gcode"), Do::MtGcode => "Material test.gcode".into(), Do::KeysExport => "My BurnWorks keys.bchotkeys".into(), Do::LangSave => { let c = crate::lang::current(); if c == "en" { "BurnWorks words.po".into() } else { format!("BurnWorks words {c}.po") } } Do::MachSave => "Laser settings.bcmachine".into(), Do::DevExport => "My lasers.bcdevices".into(), Do::ItGcode => "Interval test.gcode".into(), Do::MtExport => "My material tests.bcmt".into(), Do::Png => format!("{stem} processed.png"), Do::LibSave => "My materials.bclib".into(), Do::BundleSave => format!("{stem}.bcbundle"), Do::CamSave => "Bed capture.png".into(), Do::PrefsSave => "My BurnWorks preferences.bcprefs".into(), Do::Support => "BurnWorks support data.txt".into(), Do::DebugLog => "BurnWorks debug log.txt".into(), _ => String::new() };
         // Windows' own Open and Save window, the one File Explorer uses. The tests use BurnWorks's own list instead,
         // which works the same way but needs no one to click.
         #[cfg(all(windows, not(test)))]
@@ -2860,6 +2896,8 @@ impl App {
             Do::MtGcode => self.mt_gcode(p, s),
             Do::ItGcode => self.it_gcode(p, s),
             Do::KeysExport => files::write(p, &serde_json::to_vec_pretty(&self.prefs.hotkeys).map_err(|e| e.to_string())?),
+            Do::LangSave => { let n = crate::lang::export(p, &crate::lang::current())?; self.message = Some(format!("Saved {n} BurnWorks words for translating. Open the file in a translation program such as Poedit, then load it with Language > Language Packs > Load a Language Pack...")); Ok(()) }
+            Do::LangOpen => { let (code, msg) = crate::lang::install(p)?; self.choose_language(&code); self.message = Some(msg); Ok(()) }
             Do::KeysImport => {
                 let v: Vec<(String, String)> = serde_json::from_slice(&files::read(p)?).map_err(|_| "That is not a BurnWorks hotkey file.".to_string())?;
                 let known: Vec<String> = actions::ALL_ACTS.iter().filter(|a| !actions::fixed_key(**a)).map(|a| actions::act_id(*a)).collect();
@@ -3338,17 +3376,17 @@ fn load_recent() -> Vec<PathBuf> {
 pub fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
 /// The title of the window for choosing a file.
 pub(crate) fn title(what: Do) -> &'static str {
-    match what { Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
+    match what { Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::LangOpen => "Load a language pack", Do::LangSave => "Export BurnWorks words for translating", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
 }
 /// The ending added to a saved file's name.
 pub(crate) fn save_ext(what: Do) -> &'static str {
-    match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Pdf => ".pdf", Do::PngDesign => ".png", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
+    match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Pdf => ".pdf", Do::PngDesign => ".png", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::LangSave => ".po", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
 }
 /// Whether the window saves a file (true) or opens one.
-pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::QueueAdd | Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport) }
+pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::QueueAdd | Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport | Do::LangOpen) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::QueueAdd => &["bcraft", "gcode", "nc", "gc", "ngc", "tap", "txt"], Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
+    match what { Do::QueueAdd => &["bcraft", "gcode", "nc", "gc", "ngc", "tap", "txt"], Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::LangOpen | Do::LangSave => &["po", "pot"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

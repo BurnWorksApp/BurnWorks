@@ -4710,3 +4710,32 @@
 4709	Job Origin
 4710	Slot Depth
 4711	My own tune
+4768	That file is too big to be a language pack.
+4769	That file is not a language pack (it must be saved as UTF-8 text).
+4781	BurnWorks's settings folder could not be found.
+4782	That language pack does not say which language it is.\n\nHow to fix it: in Poedit, choose Translation > Properties and set the language, then save; or name the file after the language, like de.po.
+4783	That file has no translations BurnWorks can use{}.\n\nHow to fix it: translate some words and save the file again (words marked "needs work" or fuzzy are left out).
+4784	 ({} had their {{}} parts or line breaks changed)
+4785	Loaded the {name} language pack: {} translation(s).
+4786	 {} were left out because their {{}} parts or line breaks do not match the English.
+4787	 Its words replace the built-in ones where they differ.
+4788	With the words of your language pack where they differ
+4789	A language pack loaded from a file
+4790	Language Packs
+4791	Load a Language Pack...
+4792	Add a language from a translated .po file (made with Export for Translating and a program such as Poedit)
+4793	Save every word of BurnWorks in a standard .po file, with the words of the language shown now, to translate or correct in a program such as Poedit
+4794	Export for Translating...
+4795	Get More Languages...
+4796	Language packs other people have shared, on GitHub
+4797	Remove a Language Pack
+4798	Take this language pack out of BurnWorks (the file you loaded it from stays where it is)
+4799	Removed the {} language pack.
+4800	Could not remove that language pack: {e}
+4801	Open the Languages Folder
+4802	Where loaded language packs are kept
+4803	BurnWorks words.po
+4804	BurnWorks words {c}.po
+4805	Saved {n} BurnWorks words for translating. Open the file in a translation program such as Poedit, then load it with Language > Language Packs > Load a Language Pack...
+4806	Load a language pack
+4807	Export BurnWorks words for translating

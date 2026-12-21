@@ -9,20 +9,14 @@
 //! names in it, like "{} shapes selected", is matched by its pattern; a translation can put the parts in another
 //! order with {1}, {2}, ... (the first, second, ... part of the English).
 use eframe::egui;
-use std::{collections::HashMap, sync::{Arc, Mutex, RwLock}};
+use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, RwLock}};
+// The language list, the .po file format, native language names and fonts: code and data, never shown as
+// BurnWorks words, so they live where the word list maker does not look.
+pub use crate::lang_data::{Lang, LANGS, fonts_tick};
+use crate::lang_data::*;
 
-/// One language: its code (saved in settings), its name as its own speakers write it, and its words.
-pub struct Lang { pub code: &'static str, pub name: &'static str, words: &'static str }
-
-/// The languages, English first. Their names are never translated.
-pub const LANGS: &[Lang] = &[
-    Lang { code: "en", name: "English", words: "" },
-    Lang { code: "cs", name: "Čeština", words: include_str!("../lang/cs.txt") },
-    Lang { code: "es", name: "Español", words: include_str!("../lang/es.txt") },
-    Lang { code: "ru", name: "Русский", words: include_str!("../lang/ru.txt") },
-    // A joke: English with some buttons and menus said the Canadian way. Safety words are never changed.
-    Lang { code: "en-ca-eh", name: "Canadian, eh? (just for fun)", words: include_str!("../lang/eh.txt") },
-];
+/// Where language packs people made are shared.
+pub const PACKS_URL: &str = "https://github.com/BurnWorksApp/BurnWorks/tree/main/languages";
 
 /// Where people ask for another language: a new GitHub enhancement request, its title started for them.
 pub const REQUEST_URL: &str = "https://github.com/BurnWorksApp/BurnWorks/issues/new?labels=enhancement&title=Language%20request%3A%20";
@@ -59,7 +53,7 @@ fn lines(file: &str) -> impl Iterator<Item = (u32, String)> + '_ {
 
 /// Splits format text at its {} parts: the words between them, and each part's text ("{}", "{:.1}", "{name}").
 /// "{{" and "}}" are a plain { and }.
-fn split(s: &str) -> (Vec<String>, Vec<String>) {
+pub(crate) fn split(s: &str) -> (Vec<String>, Vec<String>) {
     let (mut words, mut parts, mut cur) = (vec![], vec![], String::new());
     let b: Vec<char> = s.chars().collect();
     let mut i = 0;
@@ -80,12 +74,36 @@ fn split(s: &str) -> (Vec<String>, Vec<String>) {
     (words, parts)
 }
 
-fn table(code: &str) -> Option<Table> { table_from(LANGS.iter().find(|l| l.code == code && !l.words.is_empty())?.words) }
-fn table_from(words: &'static str) -> Option<Table> {
+/// The (English, translation) pairs of a built-in language file.
+fn builtin_pairs(words: &str) -> Vec<(String, String)> {
     let english: HashMap<u32, String> = lines(KEYS).collect();
+    lines(words).filter_map(|(n, t)| Some((english.get(&n)?.clone(), t))).collect()
+}
+
+/// All the words of a language: the built-in ones, then those of a language pack in `dir` with the same code
+/// on top (a pack can add a language, or correct words of a built-in one).
+fn pairs_in(dir: Option<&Path>, code: &str) -> Vec<(String, String)> {
+    let mut all = LANGS.iter().find(|l| l.code == code).map(|l| builtin_pairs(l.words)).unwrap_or_default();
+    if let Some(p) = dir.map(|d| pack_file(d, code)).filter(|p| p.is_file()) {
+        if let Ok(text) = read_small(&p) {
+            let mut at: HashMap<String, usize> = all.iter().enumerate().map(|(i, (e, _))| (e.clone(), i)).collect();
+            for (e, t) in po_read(&text).good {
+                match at.get(&e) { Some(&i) => all[i].1 = t, None => { at.insert(e.clone(), all.len()); all.push((e, t)); } }
+            }
+        }
+    }
+    all
+}
+
+fn table(code: &str) -> Option<Table> { build(pairs_in(folder().as_deref(), code)) }
+#[cfg(test)]
+fn table_from(words: &'static str) -> Option<Table> { build(builtin_pairs(words)) }
+fn build(pairs: Vec<(String, String)>) -> Option<Table> {
+    if pairs.is_empty() { return None; }
     let (mut exact, mut patterns) = (HashMap::new(), vec![]);
-    for (n, t) in lines(words) {
-        let Some(e) = english.get(&n) else { continue };
+    for (e, t) in &pairs {
+        let (e, t) = (e.clone(), t.clone());
+        let e = &e;
         if t.trim().is_empty() || &t == e { continue; }
         // The translation keeps the spaces at the ends of the English ("Speed " + a number).
         let t = format!("{}{}{}", &e[..e.len() - e.trim_start().len()], t.trim(), &e[e.trim_end().len()..]);
@@ -166,16 +184,122 @@ pub fn tr(s: &str) -> String { translate(s).unwrap_or_else(|| s.to_string()) }
 pub fn set(code: &str) {
     let t = table(code).map(Arc::new);
     let on = t.is_some();
+    want_fonts(t.as_deref().map(|t| fonts_for(t.exact.values().map(|s| s.as_str()).chain(t.patterns.iter().flat_map(|p| p.out.iter()).filter_map(|x| if let Part::Words(w) = x { Some(w.as_str()) } else { None })), code)).unwrap_or_default());
     keep(t);
-    if let Ok(mut c) = LANG_OF.write() { *c = LANGS.iter().find(|l| l.code == code && on).map_or("en", |l| l.code); }
+    if let Ok(mut c) = LANG_OF.write() { *c = if on { code.to_string() } else { "en".into() }; }
     #[cfg(test)]
     let on = true;
     egui::widget_text::set_translator(if on { Some(translate) } else { None });
 }
 
 /// The language now shown ("en" when none is chosen).
-pub fn current() -> &'static str { LANG_OF.read().map_or("en", |c| *c) }
-static LANG_OF: RwLock<&'static str> = RwLock::new("en");
+pub fn current() -> String { LANG_OF.read().ok().map(|c| c.clone()).filter(|c| !c.is_empty()).unwrap_or_else(|| "en".into()) }
+static LANG_OF: RwLock<String> = RwLock::new(String::new());
+
+// ---- Language packs from files ----
+//
+// A language pack is a standard gettext .po file (the format Poedit, Weblate and most translation tools use):
+// msgid is the English text, msgstr its translation. Export for Translating writes one with every English
+// text; Load a Language Pack copies a finished one into the languages folder, where it shows in the menu.
+
+/// Where language packs are kept: the "languages" folder next to BurnWorks's settings.
+pub fn folder() -> Option<PathBuf> { crate::data_dir().map(|d| d.join("languages")) }
+
+/// A language pack in the languages folder.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pack { pub code: String, pub name: String }
+
+static PACKS: std::sync::Mutex<Option<Vec<Pack>>> = std::sync::Mutex::new(None);
+
+/// The language packs in the languages folder (read once, and again after one is loaded or removed).
+pub fn packs() -> Vec<Pack> {
+    let Ok(mut p) = PACKS.lock() else { return vec![] };
+    p.get_or_insert_with(|| folder().map(|d| packs_in(&d)).unwrap_or_default()).clone()
+}
+fn forget_packs() { if let Ok(mut p) = PACKS.lock() { *p = None; } }
+
+fn packs_in(dir: &Path) -> Vec<Pack> {
+    let mut v: Vec<Pack> = std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|e| {
+        let p = e.path();
+        if !is_pack_file(&p) { return None; }
+        let code = p.file_stem()?.to_str()?.to_string();
+        if !good_code(&code) { return None; }
+        let po = po_read(&read_small(&p).ok()?);
+        Some(Pack { name: po.name.clone().unwrap_or_else(|| name_of(&code)), code })
+    }).collect();
+    v.sort_by(|a, b| a.name.cmp(&b.name));
+    v
+}
+
+/// A language code BurnWorks can keep: 2 to 10 letters, digits or dashes ("de", "pt-br", "zh-hant").
+/// Its first part is the 2- or 3-letter language, so a file named "words.po" is not taken for a language.
+fn good_code(c: &str) -> bool {
+    let first = c.split('-').next().unwrap_or("");
+    (2..=10).contains(&c.len()) && (2..=3).contains(&first.len()) && first.chars().all(|ch| ch.is_ascii_lowercase()) && c.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-') && !c.ends_with('-')
+}
+/// "de_DE" or "pt-BR" from a file, as BurnWorks writes codes ("de-de", "pt-br").
+pub(crate) fn norm_code(c: &str) -> String { c.trim().split(['@', '.']).next().unwrap_or("").replace('_', "-").to_ascii_lowercase() }
+fn name_of(code: &str) -> String {
+    if let Some(l) = LANGS.iter().find(|l| l.code == code) { return l.name.into(); }
+    let find = |c: &str| NAMES.iter().find(|(k, _)| *k == c).map(|(_, n)| n.to_string());
+    find(code).or_else(|| find(code.split('-').next().unwrap_or(""))).unwrap_or_else(|| code.to_uppercase())
+}
+
+/// A language file is never bigger than this.
+const MOST: u64 = 8 << 20;
+fn read_small(p: &Path) -> Result<String, String> {
+    if std::fs::metadata(p).map_err(|e| e.to_string())?.len() > MOST { return Err("That file is too big to be a language pack.".into()); }
+    let b = std::fs::read(p).map_err(|e| e.to_string())?;
+    let s = String::from_utf8(b).map_err(|_| "That file is not a language pack (it must be saved as UTF-8 text).".to_string())?;
+    Ok(s.trim_start_matches('\u{feff}').to_string())
+}
+
+/// Writes a .po file with every English text of BurnWorks and, for a language, its words so far.
+pub fn export(path: &Path, code: &str) -> Result<usize, String> { export_from(folder().as_deref(), path, code) }
+fn export_from(dir: Option<&Path>, path: &Path, code: &str) -> Result<usize, String> {
+    let have: HashMap<String, String> = if code == "en" { HashMap::new() } else { pairs_in(dir, code).into_iter().collect() };
+    let lang = if code == "en" { String::new() } else { code.to_string() };
+    let mut o = String::new();
+    po_header(&mut o, &lang, &if code == "en" { String::new() } else { name_of(code) });
+    let mut n = 0;
+    for (k, e) in lines(KEYS) {
+        let t = have.get(&e).cloned().unwrap_or_default();
+        po_entry(&mut o, k, &e, &t);
+        n += 1;
+    }
+    std::fs::write(path, o).map_err(|e| e.to_string())?;
+    Ok(n)
+}
+
+/// Copies a finished .po file into the languages folder. Gives the pack's code and what to tell the user.
+pub fn install(src: &Path) -> Result<(String, String), String> {
+    let dir = folder().ok_or("BurnWorks's settings folder could not be found.")?;
+    let r = install_into(&dir, src);
+    forget_packs();
+    r
+}
+fn install_into(dir: &Path, src: &Path) -> Result<(String, String), String> {
+    let text = read_small(src)?;
+    let po = po_read(&text);
+    let code = po.code.clone().filter(|c| good_code(c)).or_else(|| src.file_stem().and_then(|s| s.to_str()).map(norm_code).filter(|c| good_code(c)))
+        .ok_or("That language pack does not say which language it is.\n\nHow to fix it: in Poedit, choose Translation > Properties and set the language, then save; or name the file after the language, like de.po.")?;
+    if po.good.is_empty() { return Err(format!("That file has no translations BurnWorks can use{}.\n\nHow to fix it: translate some words and save the file again (words marked \"needs work\" or fuzzy are left out).", if po.bad > 0 { format!(" ({} had their {{}} parts or line breaks changed)", po.bad) } else { String::new() })); }
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    std::fs::write(pack_file(dir, &code), &text).map_err(|e| e.to_string())?;
+    let name = po.name.clone().unwrap_or_else(|| name_of(&code));
+    let mut msg = format!("Loaded the {name} language pack: {} translation(s).", po.good.len());
+    if po.bad > 0 { msg.push_str(&format!(" {} were left out because their {{}} parts or line breaks do not match the English.", po.bad)); }
+    if LANGS.iter().any(|l| l.code == code && !l.words.is_empty()) { msg.push_str(" Its words replace the built-in ones where they differ."); }
+    Ok((code, msg))
+}
+
+/// Takes a language pack out of the languages folder.
+pub fn remove(code: &str) -> Result<(), String> {
+    let p = folder().ok_or("BurnWorks's settings folder could not be found.")?; let p = pack_file(&p, code);
+    let r = if p.is_file() { std::fs::remove_file(p).map_err(|e| e.to_string()) } else { Ok(()) };
+    forget_packs();
+    r
+}
 
 // Tests run side by side: each test thread has its own language, so one test's language never shows in another's.
 #[cfg(test)]

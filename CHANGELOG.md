@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.72.0 (2026-12-21) - beta
+
+Language packs
+
+- Language > Language Packs: add any language from a standard .po file, the format translation programs such as Poedit use.
+- Export for Translating saves every BurnWorks word (with the words of the language shown now) to translate or correct. Load a Language Pack adds the finished file and switches to it; a pack can also correct words of a built-in language.
+- Get More Languages opens the shared language packs on GitHub. Remove a Language Pack and Open the Languages Folder are in the same menu.
+- Chinese, Japanese, Korean, Hindi, Thai and Arabic packs show with fonts that come with Windows.
+
 ## 0.71.0 (2026-12-21) - beta
 
 BurnWorks in Russian, and Canadian, eh?
