@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.69.0 (2026-12-21) - beta
+
+BurnWorks in Czech
+
+- Language menu (also Help > Language): BurnWorks can now be shown in Čeština (Czech). Menus, buttons, tooltips, windows and messages are translated; the choice is remembered and changes at once, no restart.
+- Request a Language... opens a request on GitHub for your own language.
+- Translations were made with AI help: please report a wrong word on GitHub.
+
 ## 0.68.3 (2026-12-20) - beta
 
 The AI chat can send from the side panel

@@ -142,4 +142,5 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Circle tool** drawn from the middle, Shift for perfect circles and squares, and centres that snap to other shapes' centres (a circle drops right round a traced drawing)
 - Rotate handle that snaps to 45 and 90 degrees (Shift: 15 degree steps, Alt: freehand)
 - Paste a screenshot or any copied picture straight onto the design with Ctrl+V
+- **Languages**: the Language menu (also Help > Language) shows BurnWorks in English or Čeština (Czech). Menus, buttons, tooltips, windows and messages are translated, and the choice is remembered. More languages are on the way; Request a Language opens a request on GitHub
 

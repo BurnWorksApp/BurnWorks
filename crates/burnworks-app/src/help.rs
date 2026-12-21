@@ -133,6 +133,8 @@ impl App {
 
     /// Called once when BurnWorks starts: Getting Started the very first time, a tip after that (if wanted).
     pub fn at_start(&mut self) {
+        // The language chosen last time (Language menu).
+        crate::lang::set(&self.prefs.lang);
         // A new version shows its release notes once (instead of the tip of the day).
         if self.notes_at_start() { return; }
         if !self.prefs.welcomed {

@@ -1,9 +1,10 @@
 [workspace]
 resolver = "2"
 members = ["crates/burnworks-core", "crates/burnworks-job", "crates/burnworks-stop", "crates/burnworks-app"]
+exclude = ["vendor"]
 
 [workspace.package]
-version = "0.68.3"
+version = "0.69.0"
 edition = "2021"
 
 # The stage of this build: alpha (builds up to 0.12.4), beta (0.x builds being tested), or release (1.0.0 and later).
@@ -13,3 +14,7 @@ channel = "beta"
 
 [profile.release]
 overflow-checks = true
+
+# egui with one added hook: widget text in the chosen language (vendor/egui/BURNWORKS-CHANGE.md).
+[patch.crates-io]
+egui = { path = "vendor/egui" }

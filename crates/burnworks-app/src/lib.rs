@@ -81,6 +81,7 @@ pub mod text;
 pub mod toolphoto;
 pub mod tune;
 pub mod ui;
+pub mod lang;
 pub mod webmon;
 
 /// The main window's size, position and maximised state, kept in window.json and used when BurnWorks starts.

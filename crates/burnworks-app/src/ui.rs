@@ -914,6 +914,23 @@ impl App {
     fn cut(&mut self) { self.ed.copy(); self.ed.delete(); }
     fn picture_tool(&mut self, trace: bool) { if let Some(i) = self.one_picture() { if trace { self.trace_win = Some(i); self.trace_prev = None; } else { self.adj_win = Some(i); } } }
 
+    /// The languages BurnWorks can be shown in (Language menu, and Help > Language). A choice shows at once and
+    /// is kept for next time.
+    fn language_menu(&mut self, ui: &mut egui::Ui) {
+        for l in crate::lang::LANGS {
+            let now = crate::lang::current() == l.code;
+            if ui.add(egui::Button::new(l.name).selected(now)).clicked() && !now {
+                self.prefs.lang = if l.code == "en" { String::new() } else { l.code.into() };
+                crate::lang::set(l.code);
+                panels::save_json("settings.json", &self.prefs);
+                ui.close();
+            }
+        }
+        ui.separator();
+        if ui.button("Request a Language...").on_hover_text("Ask for BurnWorks in your language: opens a request on GitHub, where you can also offer to help check the words").clicked() { self.open_web(crate::lang::REQUEST_URL); ui.close(); }
+        ui.weak("Translations were made with AI help and may have mistakes.\nPlease report a wrong word on GitHub.");
+    }
+
     /// Several menu entries in a row.
     fn items(&mut self, ui: &mut egui::Ui, l: &[Act], s: &Snap) { for &a in l { self.mi(ui, a, s); } }
 
@@ -1016,11 +1033,10 @@ impl App {
                 ui.separator();
                 for i in 0..PANELS.len() { let r = ui.checkbox(&mut self.panels[i], PANELS[i].0); if r.changed() && self.panels[i] { self.side_hidden = false; if LOWER.contains(&i) { self.tab_down = i; } else { self.tab_up = i; } } }
             });
-            feel::menu(ui, "Language", |ui| {
-                let _ = ui.add(egui::Button::new("English").selected(true));
-                ui.weak("BurnWorks is in English.");
-            });
+            feel::menu(ui, "Language", |ui| self.language_menu(ui));
             feel::menu(ui, "Help", |ui| {
+                ui.menu_button("Language", |ui| self.language_menu(ui));
+                ui.separator();
                 self.items(ui, &[GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, Tutorials, ImportHelp, CameraHelp], s);
                 if ui.button("Release Notes").on_hover_text("What is new in each version, the newest at the top").clicked() { self.notes.open = true; self.notes.since = None; ui.close(); }
                 if ui.button("Reset to Default...").on_hover_text("Put every setting, toolbar, panel and the window back to the usual ones (asks first; designs and libraries are kept)").clicked() { self.reset_all_ask = true; ui.close(); }
