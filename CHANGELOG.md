@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.71.0 (2026-12-21) - beta
+
+BurnWorks in Russian, and Canadian, eh?
+
+- Language menu: BurnWorks can now be shown in Русский (Russian).
+- Just for fun: Canadian, eh? in the Language menu. Some buttons and menus are said the Canadian way (Sorry instead of Cancel, Zamboni for the Eraser, Aboot BurnWorks). STOP, START BURNING and every safety message stay plain English.
+- Translations were made with AI help: please report a wrong word on GitHub.
+
 ## 0.70.0 (2026-12-21) - beta
 
 BurnWorks in Spanish

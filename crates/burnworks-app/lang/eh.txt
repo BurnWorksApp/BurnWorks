@@ -1,0 +1,84 @@
+# Canadian, eh? A joke English: a few buttons and menus said the Canadian way. Safety words (STOP, START BURNING, warnings) stay plain English.
+4	Open 'er Up...
+6	Fresh Sheet of Ice
+7	Another Window, Eh
+11	Save As, Bud...
+13	Bring It Over the Border...
+15	Save, Eh
+37	Head Out to Timmies
+39	Sorry, My Bad
+42	Give'r Again
+45	The Whole Kit and Caboodle
+46	Copy, Eh
+47	Chop
+49	Double-Double
+54	Plunk 'er Down
+58	Toss It in the Blue Bin
+84	Settings, Bud
+91	Nanaimo Bar
+108	Zamboni
+114	Skate Blade
+115	Measure (in Metric, Obviously)
+178	Huddle Up
+184	Break the Huddle
+210	Merge Like the 401 at Rush Hour
+263	Puck
+305	Get a Closer Look, Eh
+306	Sneak a Peek
+315	Back Up the Truck
+320	Aboot BurnWorks
+325	Tips from the Hoser
+326	Getting Started, Bud
+337	Lap the Rink
+338	Back at 'er
+340	Hold the Puck
+344	Give'r
+348	Back to the Cottage
+349	Hang Your Toque Here
+374	Tidy Up
+392	Lumber Yard
+395	Art Shed
+433	Chat with the Robot, Eh
+453	Fire It Over
+457	Fire 'er Up
+491	Take Off, Eh
+492	Sorry
+511	Burnt Like a Campfire Marshmallow
+513	Beauty, Eh
+603	Yup, Chuck It
+604	Nah, Keep 'er
+675	Not Now, the Game's On
+754	Theme
+755	Winter at 4 PM
+756	Summer at 10 PM
+828	Back 'er Up
+849	Beauty, Done
+946	Right On, Got It, Bud
+985	Hook 'er Up
+1186	Yup, This Is Home Now
+1197	Start Fresh Like Spring Thaw
+1482	Keep 'er Movin'
+1489	Another One, Eh
+1920	Chinook
+1961	File, Eh
+1965	Fix 'er Up
+1967	Tools in the Truck
+1978	Laser Gear
+1979	Interweb Stuff
+1980	Window (Double-Paned)
+1981	Help, I'm Stuck in a Snowbank
+2190	Unhook 'er
+2191	Right On, Bud
+3499	Pass, Eh
+3833	Ask for Another Lingo, Eh...
+3870	Language, Eh?
+3873	Spring Thaw (Reset Everything)...
+3879	🔍 Search 'er Out, Eh
+3880	Search 'er Out, Eh
+4514	Nah, Toss It
+4672	Ready to Give'r
+4673	Givin''er
+4674	On a Timmies Break
+4685	Grab the Update, Eh
+4688	Pass on This One, Bud
+4702	Chinook Wind

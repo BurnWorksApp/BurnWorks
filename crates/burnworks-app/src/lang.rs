@@ -19,6 +19,9 @@ pub const LANGS: &[Lang] = &[
     Lang { code: "en", name: "English", words: "" },
     Lang { code: "cs", name: "Čeština", words: include_str!("../lang/cs.txt") },
     Lang { code: "es", name: "Español", words: include_str!("../lang/es.txt") },
+    Lang { code: "ru", name: "Русский", words: include_str!("../lang/ru.txt") },
+    // A joke: English with some buttons and menus said the Canadian way. Safety words are never changed.
+    Lang { code: "en-ca-eh", name: "Canadian, eh? (just for fun)", words: include_str!("../lang/eh.txt") },
 ];
 
 /// Where people ask for another language: a new GitHub enhancement request, its title started for them.
