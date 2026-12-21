@@ -15,11 +15,15 @@
 54	Plunk 'er Down
 58	Toss It in the Blue Bin
 84	Settings, Bud
+86	Hockey Puck (Squished)
 91	Nanaimo Bar
 108	Zamboni
 114	Skate Blade
 115	Measure (in Metric, Obviously)
+129	Trace It (Easy as Tim's Drive-Thru)
 178	Huddle Up
+179	Flip 'er Upside Down Like a Back Bacon
+182	Flip 'er Sideways Like a Pancake
 184	Break the Huddle
 210	Merge Like the 401 at Rush Hour
 263	Puck
@@ -45,6 +49,7 @@
 492	Sorry
 511	Burnt Like a Campfire Marshmallow
 513	Beauty, Eh
+574	Beauty, Eh
 603	Yup, Chuck It
 604	Nah, Keep 'er
 675	Not Now, the Game's On
@@ -54,11 +59,15 @@
 828	Back 'er Up
 849	Beauty, Done
 946	Right On, Got It, Bud
+973	Turf It
 985	Hook 'er Up
 1186	Yup, This Is Home Now
 1197	Start Fresh Like Spring Thaw
+1334	Write It on the Toque
+1370	Spin 'er Like a Zamboni
 1482	Keep 'er Movin'
 1489	Another One, Eh
+1850	Fill 'er Up, Eh
 1920	Chinook
 1961	File, Eh
 1965	Fix 'er Up
@@ -69,16 +78,30 @@
 1981	Help, I'm Stuck in a Snowbank
 2190	Unhook 'er
 2191	Right On, Bud
+2210	Have a Gander
+2303	Start Over Like the Leafs Every Spring
+2319	Toss One More on the Pile
+2967	Mirror (Like a Frozen Pond)
+3354	Rummage Around
 3499	Pass, Eh
 3833	Ask for Another Lingo, Eh...
+3836	Stuff You Did Before the Long Weekend
 3870	Language, Eh?
 3873	Spring Thaw (Reset Everything)...
 3879	🔍 Search 'er Out, Eh
 3880	Search 'er Out, Eh
+4357	Pack 'er In Like a 2-4
+4377	Tetris 'er In
 4514	Nah, Toss It
 4672	Ready to Give'r
 4673	Givin''er
 4674	On a Timmies Break
+4675	Scootin' Around
+4676	Heading Back to the Cottage
+4679	Hibernating Like a Bear
+4681	Grab a Fresh One (Update)
 4685	Grab the Update, Eh
 4688	Pass on This One, Bud
+4698	Stick to the Lines Like a Curling Rock
+4700	Back Up, Bud
 4702	Chinook Wind

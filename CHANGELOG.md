@@ -14,6 +14,12 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.73.0 (2026-12-21) - beta
+
+More Canadian, eh?
+
+- Canadian, eh? (Language menu) says more of BurnWorks the Canadian way: Turf It, Have a Gander, Flip 'er Sideways Like a Pancake, Hibernating Like a Bear, and more. STOP, START BURNING and every safety message stay plain English.
+
 ## 0.72.0 (2026-12-21) - beta
 
 Language packs
