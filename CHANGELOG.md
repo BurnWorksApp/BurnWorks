@@ -14,6 +14,20 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.68.3 (2026-12-20) - beta
+
+The AI chat can send from the side panel
+
+- With the AI chat docked at the left or right, the Send button no longer hides below the bottom of the panel.
+- In the side panel, Enter now sends your message, as in the bar along the bottom (Shift+Enter starts a new line).
+
+## 0.68.2 (2026-12-20) - beta
+
+Two fixes found while recording the video
+
+- A star made by the AI chat or an AI agent is now the size asked for (it came out about 24 times too big).
+- Ctrl+- and Ctrl+= now zoom the design out and in, as the View menu says, instead of changing the size of the whole window.
+
 ## 0.68.1 (2026-12-18) - beta
 
 The new align and merge buttons are easy to find

@@ -107,7 +107,10 @@ impl App {
                 head(self, ui); self.ai_input_row(ui, side); self.ai_transcript(ui);
             } else {
                 head(self, ui);
-                let input_h = if side { 70.0 } else { 30.0 } + if self.ai.files.is_empty() { 0.0 } else { 24.0 };
+                // Room for the box and Send (in the side panel the box has two lines and Send goes under it; with
+                // Claude Code the + for files is above it).
+                let cc = self.prefs.ai.provider == ai_chat::CLAUDE_CODE;
+                let input_h = if side { 76.0 + if cc { 30.0 } else { 0.0 } } else { 30.0 } + if self.ai.files.is_empty() { 0.0 } else { 24.0 };
                 let h = (ui.available_height() - input_h).max(40.0);
                 ui.allocate_ui(Vec2::new(ui.available_width(), h), |ui| self.ai_transcript(ui));
                 self.ai_input_row(ui, side);
@@ -187,8 +190,12 @@ impl App {
         let layout = |ui: &mut egui::Ui, me: &mut Self, go: &mut bool| {
             if cc && ui.add_enabled(me.ai.pick.is_none() && me.ai.files.len() < chat_link::MAX_FILES, egui::Button::new(RichText::new("+").strong())).on_hover_text("Attach files to your message: pictures Claude can look at, or drawings to put on the design. You can also drop files on the chat.").clicked() { me.ai_pick_files(); }
             let w = if side { ui.available_width() } else { (ui.available_width() - 70.0).max(80.0) };
+            // In the side panel the box has two lines, where Enter would only start a new line: Enter sends there
+            // too (Shift+Enter starts a new line), as in the bar along the bottom.
+            let id = egui::Id::new("ai-input");
+            if side && ui.memory(|m| m.has_focus(id)) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) { *go = true; }
             let te = if side { egui::TextEdit::multiline(&mut me.ai.input).desired_rows(2) } else { egui::TextEdit::singleline(&mut me.ai.input) };
-            let r = ui.add(te.hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));
+            let r = ui.add(te.id(id).hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));
             if (r.gained_focus() || r.clicked()) && me.ai_needs_setup() { r.surrender_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) { *go = true; }
             if busy { if ui.button("Stop").on_hover_text("Stop the AI after its current step.").clicked() { if let Some((_, c)) = &me.ai.run { c.store(true, std::sync::atomic::Ordering::Relaxed); } if me.ai.link.busy() { me.ai.link.stop(); me.ai.lines.push(Line::Problem("Stopped.".into())); } } }

@@ -583,6 +583,8 @@ impl App {
     /// Everything on screen. STOP comes last, on top of all of it.
     pub fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        // Ctrl+- and Ctrl+= zoom the design (Zoom Out / Zoom In), never the size of the whole window's text.
+        if ctx.options(|o| o.zoom_with_keyboard) { ctx.options_mut(|o| o.zoom_with_keyboard = false); }
         let snap = self.snap();
         self.keys_stop(&ctx);
         let (typing, fresh) = feel::typing_number(&ctx); self.ed.typing(typing, fresh);

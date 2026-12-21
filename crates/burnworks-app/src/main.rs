@@ -26,6 +26,8 @@ fn main() -> eframe::Result {
     let moved = burnworks_app::bring_over_old_settings().err();
     eframe::run_native("BurnWorks", o, Box::new(|cc| {
         cc.egui_ctx.set_visuals(eframe::egui::Visuals::dark());
+        // Ctrl+- and Ctrl+= are BurnWorks's Zoom Out / Zoom In for the design, not a change of the whole window's size.
+        cc.egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
         let mut app = burnworks_app::ui::App::default();
         // "--practice" starts with the pretend laser connected. It can never open a real port.
         if std::env::args().any(|a| a == "--practice") { app.laser = Some(burnworks_app::laser::Laser::pretend()); }

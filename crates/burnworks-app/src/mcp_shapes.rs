@@ -147,7 +147,7 @@ fn go(ed: &mut Editor, tool: &str, a: &Value, layer: usize, bed: (f64, f64)) -> 
             let n = count(a, "sides", 3, 100)?.ok_or("sides is missing (3 to 100).")?;
             let inner = maybe(a, "inner_percent", 5.0, 95.0)?.unwrap_or(50.0);
             let star = flag(a, "star");
-            ed.add(new_obj(if star { Kind::Star { n, r: d / 2.0, inner: d / 2.0 * inner / 100.0 } } else { Kind::Polygon { n, r: d / 2.0 } }, [1.0, 0.0, 0.0, 1.0, x, y], l));
+            ed.add(new_obj(if star { Kind::Star { n, r: d / 2.0, inner: inner / 100.0 } } else { Kind::Polygon { n, r: d / 2.0 } }, [1.0, 0.0, 0.0, 1.0, x, y], l));
             Ok((json!({ "id": ed.doc.objs.len() - 1 }), format!("added a {n}-{} {d} mm across on layer {l:02}", if star { "pointed star" } else { "sided shape" })))
         }
         "change_text" => text(ed, a),
