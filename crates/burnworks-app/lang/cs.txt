@@ -4009,3 +4009,53 @@
 4709	Počátek úlohy
 4710	Hloubka drážky
 4711	Moje vlastní melodie
+4768	Tento soubor je na jazykový balíček příliš velký.
+4769	Tento soubor není jazykový balíček (musí být uložen jako text UTF-8).
+4781	Složku s nastavením BurnWorks se nepodařilo najít.
+4782	Tento jazykový balíček neuvádí, o jaký jazyk jde.\n\nJak to opravit: v Poeditu zvolte Překlad > Vlastnosti, nastavte jazyk a uložte; nebo soubor pojmenujte podle jazyka, např. de.po.
+4783	Tento soubor nemá žádné překlady, které by BurnWorks mohl použít{}.\n\nJak to opravit: přeložte nějaká slova a soubor znovu uložte (slova označená „vyžaduje práci“ nebo fuzzy se vynechávají).
+4784	 (u {} se změnily části {{}} nebo zalomení řádků)
+4785	Načten jazykový balíček {name}: překladů {}.
+4786	 Vynecháno {}, protože jejich části {{}} nebo zalomení řádků neodpovídají angličtině.
+4787	 Jeho slova nahrazují vestavěná tam, kde se liší.
+4788	Se slovy z vašeho jazykového balíčku tam, kde se liší
+4789	Jazykový balíček načtený ze souboru
+4790	Jazykové balíčky
+4791	Načíst jazykový balíček...
+4792	Přidat jazyk z přeloženého souboru .po (vytvořeného pomocí Exportovat k překladu a programu jako Poedit)
+4793	Uložit všechna slova BurnWorks do standardního souboru .po se slovy právě zobrazeného jazyka, k překladu nebo opravě v programu jako Poedit
+4794	Exportovat k překladu...
+4795	Další jazyky...
+4796	Jazykové balíčky, které sdíleli ostatní, na GitHubu
+4797	Odebrat jazykový balíček
+4798	Odebrat tento jazykový balíček z BurnWorks (soubor, ze kterého jste ho načetli, zůstane, kde je)
+4799	Jazykový balíček {} byl odebrán.
+4800	Jazykový balíček se nepodařilo odebrat: {e}
+4801	Otevřít složku jazyků
+4802	Kde jsou uloženy načtené jazykové balíčky
+4805	Uloženo slov BurnWorks k překladu: {n}. Otevřete soubor v překladatelském programu, např. Poedit, a pak ho načtěte přes Jazyk > Jazykové balíčky > Načíst jazykový balíček...
+4806	Načíst jazykový balíček
+4807	Exportovat slova BurnWorks k překladu
+4808	{} (běželo na {ran})
+4809	ZABLOKOVÁNA změna rychlosti nebo výkonu: {e}
+4810	{} % výkonu
+4811	{} % rychlosti
+4812	 a
+4813	Změnit během pálení
+4814	{name} {} %
+4815	{name} nyní, v procentech toho, co říkají vrstvy (100 % = jak je nastaveno)
+4816	{name} zpět na to, co říkají vrstvy
+4817	{name} {t} % po zbytek této úlohy
+4818	Laser nikdy nepálí nad svých vlastních 100 % výkonu, ať je zde cokoli.
+4819	Jen pro tuto úlohu. Až skončí, můžete uložit, na čem běžela, do vrstev.
+4820	Úloha běžela na {words} nastavení svých vrstev (změněno během pálení).
+4821	Úloha běžela s jiným nastavením
+4822	Tato úloha běžela na {} nastavení svých vrstev.
+4823	Změnili jste to během pálení. Uložit to do vrstev, aby další spuštění pálilo stejně?
+4824	{} ({i:02}): {:.0} mm/min, {:.1} %  ->  {speed:.0} mm/min, {power:.1} %
+4825	Výkon zůstává nejvýše na 100 %.
+4826	Změnit rychlost a výkon vrstev na to, na čem úloha běžela (Zpět to vrátí)
+4827	Uložit do vrstev
+4828	Nic se nezmění. Deník úloh (pokud je zapnutý) si přesto poznamená, na čem úloha běžela
+4829	Ponechat vrstvy, jak jsou
+4830	Uloženo: vrstvy nyní pálí na tom, na čem úloha běžela ({}). Zpět to vrátí.

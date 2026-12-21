@@ -52,6 +52,10 @@ pub struct SimLaser {
     /// 0 travel, 1 line, 2 and 3 arcs; and 25.4 after G20 (inches).
     motion: u8,
     unit: f64,
+    /// Speed, travel and power overrides in percent, changed by GRBL's real-time bytes 0x90-0x9D (reported as Ov:).
+    pub ov: [u32; 3],
+    /// The override bytes received, in order (kept apart from the log, which holds the lines).
+    pub overrides: Vec<u8>,
 }
 
 /// One move in real-time mode: from, to, how its speed changes on the way, when it starts and when it ends.
@@ -69,7 +73,7 @@ impl Default for SimLaser { fn default() -> Self { Self::new() } }
 
 impl SimLaser {
     pub fn new() -> Self {
-        SimLaser { buf: VecDeque::new(), out: "\r\nGrbl 1.1h ['$' for help]\r\n".into(), log: vec![], lines_run: 0, peak_buffer: 0, peak_s: 0.0, beam_on: false, s: 0.0, mode: 0, held: false, dead: false, pos: [0.0; 3], wco: [0.0; 3], g92: [0.0; 3], settings: vec![(11, motion::USUAL_CORNER), (30, 1000.0), (31, 0.0), (32, 1.0), (100, 80.0), (101, 80.0), (110, 6000.0), (111, 6000.0), (120, motion::USUAL_ACCEL), (121, motion::USUAL_ACCEL), (130, 400.0), (131, 400.0)], realtime: false, feed: 1000.0, plan: VecDeque::new(), hold_at: None, alarm: false, dwell_until: None, jog_until: None, stops: Stops::default(), from_stand: false, pieces: VecDeque::new(), arc_at: [0.0; 3], motion: 0, unit: 1.0 }
+        SimLaser { buf: VecDeque::new(), out: "\r\nGrbl 1.1h ['$' for help]\r\n".into(), log: vec![], lines_run: 0, peak_buffer: 0, peak_s: 0.0, beam_on: false, s: 0.0, mode: 0, held: false, dead: false, pos: [0.0; 3], wco: [0.0; 3], g92: [0.0; 3], settings: vec![(11, motion::USUAL_CORNER), (30, 1000.0), (31, 0.0), (32, 1.0), (100, 80.0), (101, 80.0), (110, 6000.0), (111, 6000.0), (120, motion::USUAL_ACCEL), (121, motion::USUAL_ACCEL), (130, 400.0), (131, 400.0)], realtime: false, feed: 1000.0, plan: VecDeque::new(), hold_at: None, alarm: false, dwell_until: None, jog_until: None, stops: Stops::default(), from_stand: false, pieces: VecDeque::new(), arc_at: [0.0; 3], motion: 0, unit: 1.0, ov: [100; 3], overrides: vec![] }
     }
     /// A jog is still moving (real-time mode only; in the fast mode moves finish at once).
     fn jogging(&self) -> bool { self.jog_until.is_some_and(|t| t > self.clock()) }
@@ -109,6 +113,8 @@ impl SimLaser {
     fn top_speed(&self) -> f64 { self.settings.iter().find(|s| s.0 == 110).map(|s| s.1).unwrap_or(6000.0) }
     fn limits(&self) -> Limits { Limits::from_settings(|k| self.settings.iter().find(|s| s.0 == k).map(|s| s.1), 6000.0) }
     pub fn unplug(&mut self) { self.dead = true; }
+    /// The power the laser burns at now: the S value with the power override, never above 100% ($30), as GRBL.
+    pub fn power_now(&self) -> f64 { let max = self.settings.iter().find(|s| s.0 == 30).map_or(1000.0, |s| s.1); (self.s * self.ov[2] as f64 / 100.0).min(max) }
 
     fn run(&mut self, line: &str) {
         self.lines_run += 1;
@@ -179,7 +185,7 @@ impl SimLaser {
                     return;
                 }
                 // Travel goes as fast as each axis allows.
-                let speed = if self.motion == 0 { f64::MAX } else { self.feed };
+                let speed = if self.motion == 0 { f64::MAX } else { self.feed * self.ov[0] as f64 / 100.0 };
                 if self.realtime && self.motion >= 2 && (i != 0.0 || j != 0.0 || r.is_some()) {
                     let p = motion::arc((old[0], old[1]), (self.pos[0], self.pos[1]), i, j, r, self.motion == 2);
                     let n = (p.len() - 1) as f64;
@@ -199,14 +205,21 @@ impl Port for SimLaser {
     fn write(&mut self, bytes: &[u8]) -> Result<(), String> {
         if self.dead { return Err("the USB cable is unplugged".into()); }
         for &b in bytes {
+            // Speed (0x90-0x94) and power (0x99-0x9D) overrides, as GRBL: back to 100%, +10, -10, +1, -1, kept 10-200%.
+            if (0x90..=0x94).contains(&b) || (0x99..=0x9D).contains(&b) {
+                self.overrides.push(b);
+                let (i, k) = if b < 0x99 { (0, b - 0x90) } else { (2, b - 0x99) };
+                self.ov[i] = match k { 0 => 100, 1 => self.ov[i] + 10, 2 => self.ov[i].saturating_sub(10), 3 => self.ov[i] + 1, _ => self.ov[i].saturating_sub(1) }.clamp(10, 200);
+                continue;
+            }
             self.log.push(b);
             match b {
                 // Reset while the motors are moving loses steps (ALARM 3); during a wait (G4) nothing moves.
-                RESET => { let c = self.clock(); let lost = self.realtime && self.plan.iter().any(|s| s.t1 > c && s.from != s.to); if lost { self.alarm = true; } self.pos = self.here(); self.plan.clear(); for i in 0..3 { self.wco[i] -= std::mem::take(&mut self.g92[i]); } self.pieces.clear(); self.stops = Stops::default(); self.from_stand = false; self.motion = 0; self.unit = 1.0; self.hold_at = None; self.dwell_until = None; self.jog_until = None; self.buf.clear(); self.beam_on = false; self.mode = 0; self.s = 0.0; self.held = false;
+                RESET => { let c = self.clock(); let lost = self.realtime && self.plan.iter().any(|s| s.t1 > c && s.from != s.to); if lost { self.alarm = true; } self.pos = self.here(); self.plan.clear(); for i in 0..3 { self.wco[i] -= std::mem::take(&mut self.g92[i]); } self.pieces.clear(); self.stops = Stops::default(); self.from_stand = false; self.motion = 0; self.unit = 1.0; self.hold_at = None; self.dwell_until = None; self.jog_until = None; self.buf.clear(); self.ov = [100; 3]; self.beam_on = false; self.mode = 0; self.s = 0.0; self.held = false;
                     // A second reset straight after the first does not take back the ALARM the first one already sent.
                     let sent = if self.out.contains("ALARM:3") { "ALARM:3\r\n" } else { "" };
                     self.out = sent.to_string() + &if lost { "ALARM:3\r\n\r\nGrbl 1.1h ['$' for help]\r\n[MSG:'$H'|'$X' to unlock]\r\n".into() } else if self.alarm { "\r\nGrbl 1.1h ['$' for help]\r\n[MSG:'$H'|'$X' to unlock]\r\n".to_string() } else { "\r\nGrbl 1.1h ['$' for help]\r\n".to_string() }; }
-                b'?' => { let st = if self.alarm { "Alarm" } else if self.held { "Hold:0" } else if self.jogging() { "Jog" } else if (self.buf.is_empty() || self.dwell_until.is_some()) && !self.moving() { "Idle" } else { "Run" }; let p = self.here(); self.out.push_str(&format!("<{st}|MPos:{:.3},{:.3},{:.3}|FS:0,{}|WCO:{:.3},{:.3},{:.3}>\r\n", p[0], p[1], p[2], self.s, self.wco[0], self.wco[1], self.wco[2])); }
+                b'?' => { let st = if self.alarm { "Alarm" } else if self.held { "Hold:0" } else if self.jogging() { "Jog" } else if (self.buf.is_empty() || self.dwell_until.is_some()) && !self.moving() { "Idle" } else { "Run" }; let p = self.here(); self.out.push_str(&format!("<{st}|MPos:{:.3},{:.3},{:.3}|FS:0,{}|WCO:{:.3},{:.3},{:.3}|Ov:{},{},{}>\r\n", p[0], p[1], p[2], self.power_now(), self.wco[0], self.wco[1], self.wco[2], self.ov[0], self.ov[1], self.ov[2])); }
                 b'!' => { if self.realtime && self.hold_at.is_none() { self.hold_at = Some(std::time::Instant::now()); } self.held = true; }
                 b'~' => {
                     if let Some(h) = self.hold_at.take() { let d = h.elapsed(); for s in self.plan.iter_mut() { s.t0 += d; s.t1 += d; } }

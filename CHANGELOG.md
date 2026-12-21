@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.74.0 (2026-12-21) - beta
+
+Change speed and power while it burns
+
+- Laser panel: while a job runs, its speed and power show with -10, -1, 100%, +1 and +10 buttons that change them at once (GRBL lasers).
+- When the job finishes, BurnWorks offers to save what it really ran at into the layers, so running it again burns the same (Undo takes it back). The job log notes it either way.
+- The job itself never changes: the laser scales it, and never burns above its own 100% power or top speed. STOP puts everything back, and every job starts at 100%.
+- The practice laser follows speed and power changes too.
+- Czech, Spanish and Russian now also translate the Language Packs menu.
+
 ## 0.73.0 (2026-12-21) - beta
 
 More Canadian, eh?

@@ -1060,6 +1060,7 @@ impl<T: Transport> Controller for K40Link<T> {
             position_ok: self.pos.is_some(),
             home_set: false,
             firmware: self.firmware.clone(),
+            ov: None,
         }
     }
     fn stopped_job(&self) -> Option<&Stopped> { None }

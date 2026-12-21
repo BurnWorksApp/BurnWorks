@@ -259,6 +259,7 @@ impl<C: Controller> Controller for PeckerLink<C> {
     fn pause(&mut self) { self.inner.pause() }
     fn resume(&mut self) { self.inner.resume() }
     fn cancel_jog(&mut self) { self.inner.cancel_jog() }
+    fn adjust(&mut self, a: crate::grbl::Adjust) -> Result<(), crate::gate::Refusal> { self.inner.adjust(a) }
     fn ask_status(&mut self) { self.inner.ask_status() }
     fn poll(&mut self) {
         self.inner.poll();

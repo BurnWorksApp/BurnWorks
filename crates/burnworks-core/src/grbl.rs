@@ -21,6 +21,21 @@ impl Port for Box<dyn Port + Send> {
 }
 
 pub const RESET: u8 = 0x18;
+
+/// A change to the running job's speed or power, by GRBL's real-time override commands. 0 puts it back to 100%;
+/// 1, -1, 10 and -10 change it by that many percent. GRBL keeps each between 10% and 200%, and never burns above
+/// its own 100% power ($30) or top speed, whatever the override; the job's lines (and the checker's approval of
+/// them) do not change.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Adjust { Speed(i8), Power(i8) }
+
+impl Adjust {
+    /// GRBL's real-time byte for it (None for a step it has no command for).
+    pub fn byte(self) -> Option<u8> {
+        let (base, step) = match self { Adjust::Speed(s) => (0x90, s), Adjust::Power(s) => (0x99, s) };
+        Some(base + match step { 0 => 0, 10 => 1, -10 => 2, 1 => 3, -1 => 4, _ => return None })
+    }
+}
 const RX_BUFFER: usize = 127;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -133,6 +148,8 @@ pub struct Link<P: Port> {
     home: Option<[f64; 2]>,
     /// When BurnWorks last sent a reset: a restart it did not ask for means the laser lost power, and its position with it.
     reset_sent: Option<std::time::Instant>,
+    /// Speed, travel and power overrides in percent (GRBL's "Ov:"), as last reported. None until reported.
+    pub ov: Option<[u32; 3]>,
 }
 
 /// How long the Align dot stays on. The laser controller itself turns it off after this, whatever BurnWorks does.
@@ -140,7 +157,7 @@ pub const DOT_SECONDS: u32 = 30;
 
 impl<P: Port> Link<P> {
     pub fn new(port: P) -> Self {
-        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false, home: None, reset_sent: None }
+        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false, home: None, reset_sent: None, ov: None }
     }
 
     /// STOP. Drops everything waiting, then sends GRBL's reset byte. Never queued, never gated.
@@ -157,6 +174,8 @@ impl<P: Port> Link<P> {
         self.stopped = true;
         self.reset_at = Some(std::time::Instant::now());
         self.reset_sent = self.reset_at;
+        // A reset puts the speed and power overrides back to 100%.
+        self.ov = None;
         let first = self.port.write(&[RESET]);
         let second = self.port.write(&[RESET]); // repeated in case a byte is lost
         self.gate.after_reset();
@@ -327,6 +346,10 @@ impl<P: Port> Link<P> {
         Ok(())
     }
     fn begin(&mut self, g: Gate, lines: Vec<String>) {
+        // Every job starts at its own speed and power: changes made during the last one go back to 100%.
+        let _ = self.raw(0x90);
+        let _ = self.raw(0x99);
+        self.ov = Some([100, self.ov.map_or(100, |o| o[1]), 100]);
         self.gate = g;
         self.sent = lines.clone();
         self.stopped_job = None;
@@ -363,6 +386,19 @@ impl<P: Port> Link<P> {
     pub fn pause(&mut self) { let _ = self.raw(b'!'); }
     pub fn resume(&mut self) { if !self.stopped { let _ = self.raw(b'~'); } }
     pub fn cancel_jog(&mut self) { let _ = self.raw(0x85); }
+    /// Changes the running job's speed or power (see Adjust). Only while a job runs, and never after STOP.
+    pub fn adjust(&mut self, a: Adjust) -> Result<(), Refusal> {
+        self.supported()?;
+        if self.stopped || !self.job { return Err(Refusal::Unsupported("speed and power can only be changed while a job is running".into())); }
+        let b = a.byte().ok_or_else(|| Refusal::Unsupported("that step is not one the laser knows (use 1 or 10 percent)".into()))?;
+        self.raw(b).map_err(Refusal::Unsupported)?;
+        // Shown at once; the laser's own report corrects it a moment later.
+        if let Some(o) = self.ov.as_mut() {
+            let (i, s) = match a { Adjust::Speed(s) => (0, s as i32), Adjust::Power(s) => (2, s as i32) };
+            o[i] = if s == 0 { 100 } else { (o[i] as i32 + s).clamp(10, 200) as u32 };
+        }
+        Ok(())
+    }
     fn raw(&mut self, b: u8) -> Result<(), String> { self.port.write(&[b]).inspect_err(|e| self.events.push(Event::Lost(e.clone()))) }
 
     fn pump(&mut self) {
@@ -480,6 +516,8 @@ impl<P: Port> Link<P> {
         for f in p {
             if let Some(v) = f.strip_prefix("MPos:").and_then(three) { self.mpos = v; }
             if let Some(v) = f.strip_prefix("WPos:").and_then(three) { let o = self.wco.unwrap_or_default(); self.mpos = std::array::from_fn(|i| v[i] + o[i]); }
+            // GRBL sends the overrides only now and then (and when they change): the last ones stay meanwhile.
+            if let Some(v) = f.strip_prefix("Ov:") { let n: Vec<u32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if n.len() >= 3 { self.ov = Some([n[0], n[1], n[2]]); } }
         }
     }
 }

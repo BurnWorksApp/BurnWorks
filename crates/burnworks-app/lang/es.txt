@@ -4009,3 +4009,53 @@
 4709	Origen del trabajo
 4710	Profundidad de ranura
 4711	Mi propia melodía
+4768	Ese archivo es demasiado grande para ser un paquete de idioma.
+4769	Ese archivo no es un paquete de idioma (debe guardarse como texto UTF-8).
+4781	No se encontró la carpeta de ajustes de BurnWorks.
+4782	Ese paquete de idioma no dice qué idioma es.\n\nCómo solucionarlo: en Poedit, elija Traducción > Propiedades, establezca el idioma y guarde; o nombre el archivo como el idioma, por ejemplo de.po.
+4783	Ese archivo no tiene traducciones que BurnWorks pueda usar{}.\n\nCómo solucionarlo: traduzca algunas palabras y guarde el archivo de nuevo (las marcadas como «necesita trabajo» o fuzzy se omiten).
+4784	 ({} tenían sus partes {{}} o saltos de línea cambiados)
+4785	Paquete de idioma {name} cargado: {} traducción(es).
+4786	 Se omitieron {} porque sus partes {{}} o saltos de línea no coinciden con el inglés.
+4787	 Sus palabras sustituyen a las integradas donde difieren.
+4788	Con las palabras de su paquete de idioma donde difieren
+4789	Un paquete de idioma cargado desde un archivo
+4790	Paquetes de idioma
+4791	Cargar un paquete de idioma...
+4792	Añadir un idioma desde un archivo .po traducido (hecho con Exportar para traducir y un programa como Poedit)
+4793	Guardar todas las palabras de BurnWorks en un archivo .po estándar, con las palabras del idioma mostrado ahora, para traducirlas o corregirlas en un programa como Poedit
+4794	Exportar para traducir...
+4795	Más idiomas...
+4796	Paquetes de idioma que otras personas han compartido, en GitHub
+4797	Quitar un paquete de idioma
+4798	Quitar este paquete de idioma de BurnWorks (el archivo desde el que lo cargó se queda donde está)
+4799	Se quitó el paquete de idioma {}.
+4800	No se pudo quitar ese paquete de idioma: {e}
+4801	Abrir la carpeta de idiomas
+4802	Donde se guardan los paquetes de idioma cargados
+4805	Se guardaron {n} palabras de BurnWorks para traducir. Abra el archivo en un programa de traducción como Poedit y luego cárguelo con Idioma > Paquetes de idioma > Cargar un paquete de idioma...
+4806	Cargar un paquete de idioma
+4807	Exportar las palabras de BurnWorks para traducir
+4808	{} (funcionó al {ran})
+4809	BLOQUEADO cambio de velocidad o potencia: {e}
+4810	{}% de potencia
+4811	{}% de velocidad
+4812	 y
+4813	Cambiar mientras graba
+4814	{name} {}%
+4815	{name} ahora, en porcentaje de lo que dicen las capas (100% = como está ajustado)
+4816	{name} de vuelta a lo que dicen las capas
+4817	{name} {t}% durante el resto de este trabajo
+4818	El láser nunca graba por encima de su propio 100% de potencia, diga lo que diga esto.
+4819	Solo para este trabajo. Cuando termine podrá guardar en las capas los valores con que funcionó.
+4820	El trabajo funcionó al {words} de los ajustes de sus capas (cambiado mientras grababa).
+4821	El trabajo funcionó con otros ajustes
+4822	Este trabajo funcionó al {} de los ajustes de sus capas.
+4823	Lo cambió mientras grababa. ¿Guardarlo en las capas, para que al repetirlo grabe igual?
+4824	{} ({i:02}): {:.0} mm/min, {:.1}%  ->  {speed:.0} mm/min, {power:.1}%
+4825	La potencia se queda en 100% como máximo.
+4826	Cambiar la velocidad y potencia de las capas a las del trabajo (Deshacer lo revierte)
+4827	Guardar en las capas
+4828	No cambia nada. El registro de trabajos (si está activado) anota igualmente con qué funcionó el trabajo
+4829	Dejar las capas como están
+4830	Guardado: las capas graban ahora con lo que funcionó el trabajo ({}). Deshacer lo revierte.

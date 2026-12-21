@@ -4739,3 +4739,26 @@
 4805	Saved {n} BurnWorks words for translating. Open the file in a translation program such as Poedit, then load it with Language > Language Packs > Load a Language Pack...
 4806	Load a language pack
 4807	Export BurnWorks words for translating
+4808	{} (ran at {ran})
+4809	BLOCKED speed or power change: {e}
+4810	{}% power
+4811	{}% speed
+4812	 and 
+4813	Change while it burns
+4814	{name} {}%
+4815	{name} now, in percent of what the layers say (100% = as set)
+4816	{name} back to what the layers say
+4817	{name} {t}% for the rest of this job
+4818	The laser never burns above its own 100% power, whatever this says.
+4819	For this job only. When it finishes you can save what it ran at into the layers.
+4820	The job ran at {words} of its layers' settings (changed while it burned).
+4821	The job ran at other settings
+4822	This job ran at {} of its layers' settings.
+4823	You changed it while it burned. Save that into the layers, so running it again burns the same?
+4824	{} ({i:02}): {:.0} mm/min, {:.1}%  ->  {speed:.0} mm/min, {power:.1}%
+4825	Power is kept at 100% at most.
+4826	Change the layers' speed and power to what the job ran at (Undo takes it back)
+4827	Save to the layers
+4828	Nothing changes. The job log (if it is on) still notes what the job ran at
+4829	Keep the layers as they are
+4830	Saved: the layers now burn at what the job ran at ({}). Undo takes it back.

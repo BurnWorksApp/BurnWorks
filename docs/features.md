@@ -14,6 +14,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - A job sent while the head is still moving waits for it to stand still instead of being refused
 - **Watch from Phone** (off unless you turn it on): progress, time left, layer, the design with the burned part shown, head position and live camera on a phone on the home network, behind a PIN. The page has STOP and Pause only; it cannot start, resume, move or fire the laser
 - **Continue after STOP**: carry on a stopped job from a little before where it stopped, with Align to check the material has not moved
+- **Change speed and power while it burns**: the Laser panel shows the running job's speed and power with -10, -1, 100%, +1 and +10 buttons. When the job finishes, BurnWorks offers to save what it really ran at into the layers (Undo takes it back), and the job log notes it. The laser never burns above its own 100% power, and STOP puts everything back
 - A built-in **practice laser** for trying everything with no hardware; it speeds up, slows for corners and stops like a real one
 
 ## Connecting

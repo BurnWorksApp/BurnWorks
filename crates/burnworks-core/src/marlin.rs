@@ -861,6 +861,7 @@ impl<P: Port> MarlinLink<P> {
             position_ok: self.pos_ok,
             home_set: false,
             firmware: self.firmware.clone(),
+            ov: None,
         }
     }
 }

@@ -993,6 +993,7 @@ impl<T: Transport> Controller for RuidaLink<T> {
             position_ok: true,
             home_set: false,
             firmware: self.firmware.clone(),
+            ov: None,
         }
     }
     fn stopped_job(&self) -> Option<&Stopped> { None }

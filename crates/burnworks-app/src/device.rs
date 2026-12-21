@@ -272,7 +272,12 @@ impl App {
         // A stopped job never plays its tune, now or after a later job.
         if s.stopped || !s.connected { self.tune_armed = false; self.tune_wait = None; self.an.burning = None; }
         if done {
-            let job = self.plates.job.take().unwrap_or_else(|| self.job_here());
+            let mut job = self.plates.job.take().unwrap_or_else(|| self.job_here());
+            // Speed or power changed while it burned: noted in the job log, and offered to save into the layers
+            // (only when the design on screen is the one that burned).
+            let same = job.from == self.job_here().from;
+            let ran = self.ran_at_after(s, same);
+            if !ran.is_empty() { job.layers = format!("{} (ran at {ran})", job.layers); }
             self.tick_plate(&job);
             if self.prefs.job_log { self.log_job(&job); }
             self.analyzer_finished();

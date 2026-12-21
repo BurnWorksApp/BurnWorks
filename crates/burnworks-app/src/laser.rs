@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 /// Continue: the burn STOP interrupted, from a little before where it stopped (with an Align correction, if any).
 /// HomeHere: where the head stands now is X 0, Y 0 (nothing moves).
 /// Dot: the Align dot at X, Y and power S (it turns itself off after DOT_SECONDS); DotOff turns it off now.
-pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped, HomeHere }
+pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped, HomeHere, Adjust(burnworks_core::grbl::Adjust) }
 
 /// A burn that STOP interrupted and that can be continued.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,6 +62,10 @@ pub struct Snap {
     pub resume: Option<Arc<Resume>>,
     /// The Align dot is on.
     pub dot_on: bool,
+    /// While a job runs: its speed, travel and power overrides in percent (100 = as the layers say).
+    pub ov: Option<[u32; 3]>,
+    /// The overrides when the last burn finished normally (see burns_done).
+    pub finished_ov: Option<[u32; 3]>,
     /// The laser's position can be trusted (no alarm since the last STOP, or homed since).
     pub position_ok: bool,
     /// Home was set by hand (Set Home Here).
@@ -180,6 +184,8 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
     let mut awake_failed = false;
     // Whether the job running now is a burn (not framing), and how many burns have finished.
     let (mut burning, mut burns_done) = (false, 0u64);
+    // The speed and power overrides when the last burn finished (see Snap::finished_ov).
+    let mut finished_ov: Option<[u32; 3]> = None;
     let mut resume: Option<Arc<Resume>> = None;
     // STOP keeps the job it interrupted; saves tells a STOP that kept one from a later one that kept nothing
     // (an ALARM straight after STOP stops again, and must not lose the burn).
@@ -228,6 +234,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                     Cmd::DotOff => g.0.dot_off(),
                     Cmd::HomeHere => match g.0.home_here() { Ok(()) => log.push("Home set here: the head's place is now X 0, Y 0. Nothing moved.".into()), Err(e) => log.push(format!("BLOCKED Set Home Here: {e}")) },
                     Cmd::ForgetStopped => g.0.forget_stopped_job(),
+                    Cmd::Adjust(a) => if let Err(e) = g.0.adjust(a) { log.push(format!("BLOCKED speed or power change: {e}")) },
                 }
             }
         }
@@ -244,7 +251,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                 Event::Refused(l, r) => format!("BLOCKED {l}: {r}"),
                 Event::Alarm(n) => format!("ALARM {n}: the laser stopped itself. Position may be lost; home it again."),
                 Event::Error(n, l) => format!("ERROR {n} from the laser on: {l}"),
-                Event::Finished => { if std::mem::take(&mut burning) { burns_done += 1; } "Job finished.".into() }
+                Event::Finished => { if std::mem::take(&mut burning) { burns_done += 1; finished_ov = g.0.status().ov; } "Job finished.".into() }
                 // Only a burn can be continued (not framing, jogging or the dot).
                 Event::Stopped => {
                     let kept_now = std::mem::replace(&mut saves, g.0.saves()) != g.0.saves();
@@ -277,7 +284,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
         prev_len = log.len();
         let mut q = s.snap.lock().unwrap_or_else(|e| e.into_inner());
         let st = g.0.status();
-        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, home_set: st.home_set, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
+        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, home_set: st.home_set, ov: st.ov, finished_ov, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
     }
 }
 

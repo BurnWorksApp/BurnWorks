@@ -12,7 +12,7 @@
 
 use crate::checker::CheckedJob;
 use crate::gate::Refusal;
-use crate::grbl::{Event, Firmware, State};
+use crate::grbl::{Adjust, Event, Firmware, State};
 use crate::resume::{Fit, Stopped};
 use std::collections::BTreeMap;
 
@@ -36,6 +36,8 @@ pub struct Status {
     /// Home was set by hand (Set Home Here).
     pub home_set: bool,
     pub firmware: Firmware,
+    /// Speed, travel and power overrides in percent while a job runs (100 = as the job says). None: not reported.
+    pub ov: Option<[u32; 3]>,
 }
 
 pub trait Controller: Send {
@@ -59,6 +61,8 @@ pub trait Controller: Send {
     fn pause(&mut self);
     fn resume(&mut self);
     fn cancel_jog(&mut self);
+    /// Changes the running job's speed or power (GRBL's real-time overrides). Lasers without them refuse.
+    fn adjust(&mut self, _a: Adjust) -> Result<(), Refusal> { Err(Refusal::Unsupported("this laser cannot change speed or power during a job".into())) }
     /// Ask for a status report (called several times a second).
     fn ask_status(&mut self);
     /// Read replies and send more. Call often.
@@ -88,6 +92,7 @@ impl Controller for Box<dyn Controller> {
     fn pause(&mut self) { (**self).pause() }
     fn resume(&mut self) { (**self).resume() }
     fn cancel_jog(&mut self) { (**self).cancel_jog() }
+    fn adjust(&mut self, a: Adjust) -> Result<(), Refusal> { (**self).adjust(a) }
     fn ask_status(&mut self) { (**self).ask_status() }
     fn poll(&mut self) { (**self).poll() }
     fn take_events(&mut self) -> Vec<Event> { (**self).take_events() }
@@ -111,11 +116,12 @@ impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
     fn pause(&mut self) { crate::grbl::Link::pause(self) }
     fn resume(&mut self) { crate::grbl::Link::resume(self) }
     fn cancel_jog(&mut self) { crate::grbl::Link::cancel_jog(self) }
+    fn adjust(&mut self, a: Adjust) -> Result<(), Refusal> { crate::grbl::Link::adjust(self, a) }
     fn ask_status(&mut self) { crate::grbl::Link::ask_status(self) }
     fn poll(&mut self) { crate::grbl::Link::poll(self) }
     fn take_events(&mut self) -> Vec<Event> { std::mem::take(&mut self.events) }
     fn status(&self) -> Status {
-        Status { state: Some(self.state.clone()), work: self.work_pos(), wco: self.wco, max_s: self.gate.max_s().map(|m| m.get()), settings: self.settings.clone(), busy: self.busy(), may_be_on: self.laser_may_be_on(), stopped: self.is_stopped(), job: self.job_progress(), quiet: self.quiet_for().as_secs_f64(), dot_on: self.dot_on(), position_ok: self.position_ok(), home_set: self.home_set(), firmware: self.firmware.clone() }
+        Status { state: Some(self.state.clone()), work: self.work_pos(), wco: self.wco, max_s: self.gate.max_s().map(|m| m.get()), settings: self.settings.clone(), busy: self.busy(), may_be_on: self.laser_may_be_on(), stopped: self.is_stopped(), job: self.job_progress(), quiet: self.quiet_for().as_secs_f64(), dot_on: self.dot_on(), position_ok: self.position_ok(), home_set: self.home_set(), firmware: self.firmware.clone(), ov: self.ov }
     }
     fn stopped_job(&self) -> Option<&Stopped> { crate::grbl::Link::stopped_job(self) }
     fn forget_stopped_job(&mut self) { crate::grbl::Link::forget_stopped_job(self) }
