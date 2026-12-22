@@ -166,6 +166,7 @@ impl App {
         let mut write: Vec<String> = vec![];
         egui::Window::new("Machine Settings").fits(ctx, super::feel::title_id("Machine Settings")).open(&mut open).collapsible(false).default_height(460.0).show(ctx, |ui| {
             ui.label("The laser controller's own settings. Change a value, then Write. $30, $31 and $32 are protected: the safety gate refuses changes to them.");
+            for w in self.pwm_frequency(ui, s) { write.push(w); }
             let mut v: Vec<(u32, f64)> = s.settings.iter().map(|(k, v)| (*k, *v)).collect();
             v.sort_by_key(|x| x.0);
             if v.is_empty() { ui.weak("Connect the laser to see its settings."); }

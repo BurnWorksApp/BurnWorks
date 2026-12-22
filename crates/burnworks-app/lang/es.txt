@@ -4080,3 +4080,23 @@
 4849	El rotativo usa el ajuste del motor Y: vuelva a poner ${k} en {old} antes de grabar en plano.
 4850	Volver a poner ${k} en {old}
 4851	El valor que tenía el láser antes de que la calculadora lo cambiara
+4852	Mientras se dibuja una forma: un rectángulo o una elipse muestra su ancho y alto junto a sus lados, un círculo su diámetro (Ø) y radio (r), un polígono su lado y radio, una estrella su radio exterior e interior.
+4853	Mostrar medidas al dibujar formas
+4854	Medidas de las formas
+4855	medidas de las formas mostrar medidas al dibujar formas ancho alto diámetro radio lado longitud rectángulo cuadrado círculo elipse polígono estrella medir tamaño
+4858	Frecuencia PWM del láser
+4859	Cuántas veces por segundo el controlador enciende y apaga el láser para dar potencia parcial. Algunos láseres graban más suave o más limpio a otra frecuencia; la mayoría de los láseres de diodo funcionan bien entre 1000 y 5000 Hz.
+4860	Es el ajuste del láser $
+4861	Hz
+4862	kHz
+4863	La unidad en la que el láser guarda el valor (Hz en la mayoría)
+4864	Conecte el láser para leer su frecuencia.
+4865	Este láser no tiene ${n}. Su frecuencia puede ser fija o estar en otro ajuste.
+4866	Ahora: {}
+4867	Nueva frecuencia (Hz)
+4868	Escribir en el láser
+4869	Cambia el ajuste propio del láser. El valor actual se guarda para poder volver a ponerlo
+4870	El láser debe estar conectado y quieto, y la nueva frecuencia debe ser distinta
+4871	Escrito ${n}={w} (era {now}). Grabe una pequeña prueba para ver la diferencia.
+4872	Antes: {}
+4873	El valor que tenía el láser antes de cambiarlo aquí

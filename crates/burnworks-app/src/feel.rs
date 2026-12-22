@@ -526,7 +526,7 @@ impl App {
     /// designs, libraries, macros, devices, saved positions and AI set-up are kept.
     pub(super) fn reset_all(&mut self, ctx: &egui::Context) {
         let old = std::mem::take(&mut self.prefs);
-        self.prefs = panels::Prefs { ai: old.ai, default_device: old.default_device, mcp_key: old.mcp_key, notes_seen: old.notes_seen, lang: old.lang, rot_kept: old.rot_kept, welcomed: true, ..Default::default() };
+        self.prefs = panels::Prefs { ai: old.ai, default_device: old.default_device, mcp_key: old.mcp_key, notes_seen: old.notes_seen, lang: old.lang, rot_kept: old.rot_kept, pwm_kept: old.pwm_kept, welcomed: true, ..Default::default() };
         self.apply_prefs();
         panels::save_json("settings.json", &self.prefs);
         if let Some(d) = crate::data_dir() { for f in RESET_FILES { let _ = std::fs::remove_file(d.join(f)); } }

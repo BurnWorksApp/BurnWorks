@@ -27,7 +27,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Controllers BurnWorks cannot control safely (Smoothieware, GRBL older than 1.1, Marlin without the emergency parser) are recognised and nothing is sent to them
 - Find my laser lists the USB devices; Connect picks the only one by itself
 - Saved device profiles with their own settings, a default device, export and import
-- Machine Settings: read and change the controller's settings
+- Machine Settings: read and change the controller's settings. **Laser PWM frequency**: shows the laser's frequency and writes a new one, with the setting number ($33 by default) and its unit (Hz or kHz) changeable for lasers that keep it elsewhere; the old value is kept with a one-click Put back, and the power settings are never touched
 - Console for sending your own commands through the safety gate, and macros
 - Next-step hints that walk a new user through connecting and a first job
 
@@ -138,6 +138,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Release notes** in the app: they show once after each update, and any time from Help > Release Notes, newest first
 - Your own bed size in Settings, when the laser does not report it
 - **Line angle and length while drawing**: the line tool shows the next line's angle (0 up, 90 right, 180 down, 270 left; Shift for 5 degree steps, Ctrl for 10) and its length beside the middle of the line; each can be turned off in Settings
+- **Shape measurements while drawing**: rectangles and ellipses show their width and height beside their sides, circles their diameter (Ø) and radius (r), polygons their side and radius, stars their outer and inner radius; on by default, off in Settings
 - **Eraser** rubs out part of closed shapes and of plain lines (lines are split where you erase)
 - **Bed size button** in the Laser panel: shows the bed size in use and opens Settings to set your own
 - **Circle tool** drawn from the middle, Shift for perfect circles and squares, and centres that snap to other shapes' centres (a circle drops right round a traced drawing)

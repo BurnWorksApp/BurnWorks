@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.76.0 (2026-12-22) - beta
+
+Shape measurements and laser PWM frequency
+
+- Drawing a shape shows its measurements beside it: width and height for rectangles and ellipses, diameter (Ø) and radius (r) for circles, side and radius for polygons, outer and inner radius for stars. On by default; Settings > Shape measurements turns them off.
+- Machine Settings > Laser PWM frequency: shows how often the laser switches on and off for part power and writes a new frequency. The setting number ($33 by default) and its unit (Hz or kHz) can be changed for lasers that keep it elsewhere. The old value is kept, with a one-click Put back. The power settings ($30-$32) and motion settings are never written from here.
+- Czech, Spanish and Russian translate both.
+
 ## 0.75.0 (2026-12-21) - beta
 
 Rotary calculator

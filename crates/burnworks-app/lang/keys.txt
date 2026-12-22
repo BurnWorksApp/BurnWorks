@@ -4783,3 +4783,25 @@
 4849	The rotary is using the Y motor's setting: put ${k} back to {old} before burning flat again.
 4850	Put ${k} back to {old}
 4851	The value the laser had before the calculator changed it
+4852	While a shape is drawn: a rectangle or ellipse shows its width and height beside its sides, a circle its diameter (Ø) and radius (r), a polygon its side and radius, a star its outer and inner radius.
+4853	Show measurements while drawing shapes
+4854	Shape measurements
+4855	shape measurements show measurements while drawing shapes width height diameter radius side length rectangle square circle ellipse polygon star measure size
+4856	{hz:.0} Hz
+4857	{hz:.0} Hz ({} kHz)
+4858	Laser PWM frequency
+4859	How many times a second the controller switches the laser on and off to make part power. Some lasers engrave smoother or cleaner at a different frequency; most diode lasers work well at 1000 to 5000 Hz.
+4860	It is the laser's setting $
+4861	Hz
+4862	kHz
+4863	The unit the laser keeps the value in (Hz on most)
+4864	Connect the laser to read its frequency.
+4865	This laser has no ${n}. Its frequency may be fixed, or kept in another setting.
+4866	Now: {}
+4867	New frequency (Hz)
+4868	Write to the laser
+4869	Changes the laser's own setting. The value it has now is kept, so it can be put back
+4870	The laser must be connected and standing still, and the new frequency different
+4871	Wrote ${n}={w} (it was {now}). Burn a small test to see the difference.
+4872	Before: {}
+4873	The value the laser had before it was changed here

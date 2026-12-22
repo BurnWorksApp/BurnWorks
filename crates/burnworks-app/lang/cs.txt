@@ -4080,3 +4080,23 @@
 4849	Rotačka používá nastavení motoru Y: před pálením naplocho vraťte ${k} na {old}.
 4850	Vrátit ${k} na {old}
 4851	Hodnota, kterou laser měl, než ji kalkulačka změnila
+4852	Při kreslení tvaru: obdélník nebo elipsa ukazuje šířku a výšku vedle svých stran, kruh svůj průměr (Ø) a poloměr (r), mnohoúhelník stranu a poloměr, hvězda vnější a vnitřní poloměr.
+4853	Ukazovat rozměry při kreslení tvarů
+4854	Rozměry tvarů
+4855	rozměry tvarů ukazovat rozměry při kreslení tvarů šířka výška průměr poloměr strana délka obdélník čtverec kruh elipsa mnohoúhelník hvězda měřit velikost
+4858	Frekvence PWM laseru
+4859	Kolikrát za sekundu řídicí deska laser zapne a vypne, aby vytvořila částečný výkon. Některé lasery gravírují hladčeji nebo čistěji při jiné frekvenci; většina diodových laserů funguje dobře při 1000 až 5000 Hz.
+4860	Je to nastavení laseru $
+4861	Hz
+4862	kHz
+4863	Jednotka, ve které laser hodnotu uchovává (u většiny Hz)
+4864	Připojte laser, aby se načetla jeho frekvence.
+4865	Tento laser nemá ${n}. Jeho frekvence může být pevná nebo uložená v jiném nastavení.
+4866	Nyní: {}
+4867	Nová frekvence (Hz)
+4868	Zapsat do laseru
+4869	Změní vlastní nastavení laseru. Současná hodnota se uschová, aby šla vrátit
+4870	Laser musí být připojen a stát, a nová frekvence musí být jiná
+4871	Zapsáno ${n}={w} (bylo {now}). Vypalte malý test, abyste viděli rozdíl.
+4872	Předtím: {}
+4873	Hodnota, kterou laser měl, než se zde změnila

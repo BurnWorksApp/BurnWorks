@@ -144,6 +144,10 @@ mod bar_order;
 pub mod feel;
 #[path = "live_adjust.rs"]
 pub mod live_adjust;
+#[path = "pwm_freq.rs"]
+pub mod pwm_freq;
+#[path = "shape_measure.rs"]
+pub mod shape_measure;
 #[path = "rotary_calc.rs"]
 pub mod rotary_calc;
 #[path = "release_notes.rs"]
@@ -339,6 +343,8 @@ pub struct App {
     burns_seen: u64,
     /// The last job ran at another speed or power than its layers say (changed during the job): offered to save.
     pub(crate) ran_at: Option<live_adjust::RanAt>,
+    /// Machine Settings' new laser PWM frequency (Hz), before it is written.
+    pub(crate) pwm_want: f64,
     /// The job time: estimate before Start, progress and time left while it runs.
     job_clock: Option<crate::jobtime::JobClock>,
     start_clock: Option<crate::jobtime::JobClock>,
@@ -524,7 +530,7 @@ impl Default for App {
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
-            devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
+            devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, pwm_want: 1000.0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
             cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
@@ -3103,7 +3109,7 @@ impl App {
             let fill = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 40);
             pa.rect(Rect::from_two_pos(p, q), CornerRadius::ZERO, fill, Stroke::new(1.0, c), StrokeKind::Middle);
         }
-        if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, feel::line_color(self.layer, light)))); } }
+        if let Some(Drag::Draw(a)) = self.drag { if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { pa.add(egui::Shape::closed_line(o.outlines()[0].pts.iter().map(|q| to(*q)).collect(), Stroke::new(1.5, feel::line_color(self.layer, light)))); self.shape_measures_draw(&pa, &to, &o); } }
         if let Some(&last) = self.pen.last() {
             let nx = self.pen_next(pa.ctx());
             let mut v: Vec<Pos2> = self.pen.iter().map(|q| to(*q)).collect(); v.push(to(nx)); pa.add(egui::Shape::line(v, Stroke::new(1.5, layer_color(self.layer))));
