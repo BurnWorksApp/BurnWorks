@@ -144,6 +144,8 @@ mod bar_order;
 pub mod feel;
 #[path = "live_adjust.rs"]
 pub mod live_adjust;
+#[path = "rotary_calc.rs"]
+pub mod rotary_calc;
 #[path = "release_notes.rs"]
 mod release_notes; use feel::Fits;
 #[path = "menu_places.rs"]
@@ -2569,6 +2571,7 @@ impl App {
                         ui.label(""); ui.checkbox(&mut self.rot_mirror, "Mirror Output to Rotary").on_hover_text("Flip the job up-down, for a rotary that turns the other way (no rewiring needed)"); ui.end_row();
                     });
                 });
+                if on { self.rotary_calculator(ui, s); }
                 ui.weak("Framing is off while the rotary is on.");
                 let circ = std::f64::consts::PI * self.rot_dia;
                 if ui.add_enabled(self.rotary > 0 && self.idle(s), egui::Button::new(format!("Test roll: one turn ({circ:.1} mm round), laser off"))).on_hover_text("The object should turn exactly once. If not, check mm per turn and the diameter.").clicked() {

@@ -103,7 +103,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Material Analyzer: a finished material test opens as a grid. Say what each square did (cut out or not, edge, burn depth, kerf) and BurnWorks finds the best settings, saves them as your own and works out other thicknesses
 - Over 300 starting settings for about 100 materials on a 10 W diode laser, from the makers' own tables, each with its source: cutting, engraving, lines and photos
 - Time estimates worked out from your laser's own top speed, acceleration and corner settings, and corrected by how long your finished jobs really took
-- Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups
+- Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups. Rotary Setup's **Work it out for me** calculator takes the motor's steps, microstepping and gearing and either sets Travel per rotation (nothing written into the laser) or writes the steps per mm into the laser ($101 or $103), keeping the old value with a one-click Put back for flat burning
 - Camera overlay and Print and Cut with two printed marks
 - Network cameras: a snapshot or MJPEG address (with user name and password if needed) works as a live camera, just like a USB camera
 - A tune played by the laser's motors when a job finishes (optional)

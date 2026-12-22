@@ -4059,3 +4059,24 @@
 4828	Nic se nezmění. Deník úloh (pokud je zapnutý) si přesto poznamená, na čem úloha běžela
 4829	Ponechat vrstvy, jak jsou
 4830	Uloženo: vrstvy nyní pálí na tom, na čem úloha běžela ({}). Zpět to vrátí.
+4831	Spočítat za mě
+4832	Kroky motoru na otáčku
+4833	Celé kroky na jednu otáčku motoru: 200 u většiny krokových motorů (1,8° na krok), 400 u motorů 0,9°
+4834	Mikrokrokování
+4835	Mikrokrokování ovladače (často nastavené malými přepínači na desce řadiče; 1/16 u mnoha diodových laserů)
+4836	1, když motor otáčí sklíčidlem nebo válečkem přímo; s převody nebo řemenem počet otáček motoru na jednu otáčku sklíčidla nebo válečku (např. 3 pro převod 60:20)
+4837	Otáček motoru na otáčku rotačky
+4838	Jedna otáčka rotačky = {per_turn:.0} kroků motoru.
+4839	${n} laseru je {:.3} kroků/mm, takže jedna otáčka posune osu {} o {t:.2} mm.
+4840	Posun na otáčku je nyní {:.3} mm. Zkuste zkušební otočení: předmět by se měl otočit přesně jednou.
+4841	BurnWorks přizpůsobí úlohu rotačce sám. Do laseru se nic nezapisuje (doporučeno)
+4842	Použít {t:.2} mm jako posun na otáčku
+4843	Připojte laser, aby se načetlo jeho ${n} (kroky na mm osy {}).
+4844	Nebo to zapsat do laseru: ${n} = {want:.3} kroků/mm udělá z 1 mm na ose 1 mm po obvodu ({thing}, průměr {:.1} mm).
+4845	Zapsat ${n}={want:.3} do laseru
+4846	Změní vlastní nastavení laseru. Současná hodnota se uschová, aby šla vrátit pro pálení naplocho. Posun na otáčku se nastaví tak, aby úloha nebyla měřítkována dvakrát
+4847	Laser musí být připojený a stát
+4848	Zapsáno ${n}={want:.3} (bylo {old}). Posun na otáčku je nyní {:.3} mm. Zkuste zkušební otočení: {thing} by se měl otočit přesně jednou.
+4849	Rotačka používá nastavení motoru Y: před pálením naplocho vraťte ${k} na {old}.
+4850	Vrátit ${k} na {old}
+4851	Hodnota, kterou laser měl, než ji kalkulačka změnila

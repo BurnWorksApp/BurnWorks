@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.75.0 (2026-12-21) - beta
+
+Rotary calculator
+
+- Rotary Setup > Work it out for me: enter the motor's steps per turn, the microstepping and any gearing.
+- Use the result as Travel per rotation (BurnWorks fits the job; nothing is written into the laser), or write the steps per mm into the laser ($101 for Y, $103 for A) so the axis counts millimetres round the object or roller.
+- The value the laser had is kept, with a one-click Put back for burning flat again (the Phecda's rotary takes the Y motor's place). Travel per rotation is set to match, so a job is never scaled twice.
+- Czech, Spanish and Russian translate the new calculator.
+- Setup can install with no windows: `BurnWorks-Setup.exe /Q` (it keeps your shortcut choices and does not start BurnWorks; if BurnWorks stays open it stops and changes nothing). Uninstalling can be silent too. This lets BurnWorks be installed with winget.
+
 ## 0.74.0 (2026-12-21) - beta
 
 Change speed and power while it burns

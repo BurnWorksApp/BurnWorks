@@ -1,9 +1,12 @@
 # BurnWorks installer (runs from BurnWorks-Setup.exe). Installs for this Windows user only; no administrator needed.
 # -Test installs into a temporary folder without shortcuts, registry entries or messages (used to check the installer).
-param([switch]$Test, [string]$Target = "")
+# -Silent installs with no windows at all (BurnWorks-Setup.exe /Q, used by winget): last time's shortcut choices, or
+# Start menu + desktop on a first install; BurnWorks is not started. An open BurnWorks is asked to close; if it stays
+# open (unsaved work, or a job running) Setup gives up with exit code 1 and changes nothing.
+param([switch]$Test, [switch]$Silent, [string]$Target = "")
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationFramework
-function Say($text, $buttons = "OK", $icon = "Information") { if ($Test) { return "Yes" }; [System.Windows.MessageBox]::Show($text, "BurnWorks Setup", $buttons, $icon) }
+function Say($text, $buttons = "OK", $icon = "Information") { if ($Test) { return "Yes" }; if ($Silent) { return $(if ($buttons -eq "RetryCancel") { "Cancel" } else { "OK" }) }; [System.Windows.MessageBox]::Show($text, "BurnWorks Setup", $buttons, $icon) }
 
 # The install question with tick boxes for the shortcuts. Returns the choices, or $null for Cancel.
 function Choose($text, $icon, [bool]$menu, [bool]$desk) {
@@ -41,7 +44,8 @@ try {
         $until = (Get-Date).AddMinutes(3)
         while ((Get-Process -Name BurnWorks, BurnCraft -ErrorAction SilentlyContinue) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }
         if (Get-Process -Name BurnWorks, BurnCraft -ErrorAction SilentlyContinue) {
-            $again = Say "BurnWorks is still open (it may be waiting for you to save, or a job is running).`n`nHow to fix it: switch to BurnWorks, answer its question or let the job finish, then press Retry." "RetryCancel" "Warning"
+            if ($Silent -and (Get-Process -Name BurnWorks, BurnCraft -ErrorAction SilentlyContinue)) { exit 1 }
+        $again = Say "BurnWorks is still open (it may be waiting for you to save, or a job is running).`n`nHow to fix it: switch to BurnWorks, answer its question or let the job finish, then press Retry." "RetryCancel" "Warning"
             if ("$again" -ne "Retry") { exit 1 }
         }
     }
@@ -63,7 +67,7 @@ try {
     $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BurnWorks"
     $prev = Get-ItemProperty $key -ErrorAction SilentlyContinue
     $was = { param($n) if ($prev -and $null -ne $prev.$n) { [int]$prev.$n -eq 1 } elseif ($wasCraft -and $null -ne $wasCraft.($n.Replace("BurnWorks", "BurnCraft"))) { [int]$wasCraft.($n.Replace("BurnWorks", "BurnCraft")) -eq 1 } else { $true } }
-    $pick = if ($Test) { @{ Menu = $true; Desk = $true; Run = $false } } else { Choose "$what`n`nIt goes in: $dst`nIt opens .bcraft project files." $icon (& $was "BurnWorksStartMenu") (& $was "BurnWorksDesktop") }
+    $pick = if ($Test) { @{ Menu = $true; Desk = $true; Run = $false } } elseif ($Silent) { @{ Menu = (& $was "BurnWorksStartMenu"); Desk = (& $was "BurnWorksDesktop"); Run = $false } } else { Choose "$what`n`nIt goes in: $dst`nIt opens .bcraft project files." $icon (& $was "BurnWorksStartMenu") (& $was "BurnWorksDesktop") }
     if (-not $pick) { exit 0 }
     New-Item -ItemType Directory -Force $dst | Out-Null
     foreach ($f in "BurnWorks.exe", "uninstall.ps1", "burnworks.ico", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.txt") {
@@ -99,7 +103,8 @@ try {
     $size = [int]((Get-ChildItem $dst -Recurse | Measure-Object Length -Sum).Sum / 1KB)
     $version = (Get-Item $exe).VersionInfo.ProductVersion
     $values = @{ DisplayName = "BurnWorks"; DisplayVersion = $version; Publisher = "BurnWorks"; DisplayIcon = "$exe,0"; InstallLocation = $dst;
-                 UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$dst\uninstall.ps1`"" }
+                 UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$dst\uninstall.ps1`"";
+                 QuietUninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$dst\uninstall.ps1`" -Silent" }
     foreach ($k in $values.Keys) { New-ItemProperty -Path $key -Name $k -Value $values[$k] -PropertyType String -Force | Out-Null }
     foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Path $key -Name $k -Value 1 -PropertyType DWord -Force | Out-Null }
     New-ItemProperty -Path $key -Name EstimatedSize -Value $size -PropertyType DWord -Force | Out-Null

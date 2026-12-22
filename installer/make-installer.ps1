@@ -81,8 +81,8 @@ TargetName=$target
 FriendlyName=BurnWorks $version$(if ($label) { " " + (Get-Culture).TextInfo.ToTitleCase($channel) }) Setup
 AppLaunched=cmd /c install.cmd
 PostInstallCmd=<None>
-AdminQuietInstCmd=
-UserQuietInstCmd=
+AdminQuietInstCmd=cmd /c install.cmd -Silent
+UserQuietInstCmd=cmd /c install.cmd -Silent
 $strings
 [SourceFiles]
 SourceFiles0=$stage\

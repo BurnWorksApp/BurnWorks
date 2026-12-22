@@ -4762,3 +4762,24 @@
 4828	Nothing changes. The job log (if it is on) still notes what the job ran at
 4829	Keep the layers as they are
 4830	Saved: the layers now burn at what the job ran at ({}). Undo takes it back.
+4831	Work it out for me
+4832	Motor steps per turn
+4833	Full steps for one turn of the motor: 200 for most stepper motors (1.8 degrees a step), 400 for 0.9 degree motors
+4834	Microstepping
+4835	The driver's microstepping (often set with small switches on the controller board; 1/16 on many diode lasers)
+4836	1 when the motor turns the chuck or roller directly; with gears or a belt, the motor's turns for one turn of the chuck or roller (for example 3 for a 60:20 gear)
+4837	Motor turns per rotary turn
+4838	One rotary turn = {per_turn:.0} motor steps.
+4839	The laser's ${n} is {:.3} steps/mm, so one turn moves the {} axis {t:.2} mm.
+4840	Travel per rotation is now {:.3} mm. Try the Test roll: the object should turn exactly once.
+4841	BurnWorks fits the job to the rotary itself. Nothing is written into the laser (recommended)
+4842	Use {t:.2} mm as Travel per rotation
+4843	Connect the laser to read its ${n} (steps per mm of the {} axis).
+4844	Or write it into the laser: ${n} = {want:.3} steps/mm makes 1 mm on the axis 1 mm round the {thing} ({:.1} mm across).
+4845	Write ${n}={want:.3} to the laser
+4846	Changes the laser's own setting. The value it has now is kept, so it can be put back for burning flat. Travel per rotation is set to match, so the job is not scaled twice
+4847	The laser must be connected and standing still
+4848	Wrote ${n}={want:.3} (it was {old}). Travel per rotation is now {:.3} mm to match. Try the Test roll: the {thing} should turn exactly once.
+4849	The rotary is using the Y motor's setting: put ${k} back to {old} before burning flat again.
+4850	Put ${k} back to {old}
+4851	The value the laser had before the calculator changed it
