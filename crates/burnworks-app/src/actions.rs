@@ -395,7 +395,7 @@ impl App {
             ImportPrefs => self.browse(Do::PrefsOpen, None), ExportPrefs => self.browse(Do::PrefsSave, None),
             OpenPrefsFolder => self.open_prefs_folder(), LoadPrefsBackup => self.load_prefs_backup(),
             EditHotkeys => self.win_keys = true,
-            PrintBlack | PrintColors => { let d = finish::print_svg(&self.ed.doc, a == PrintColors); self.open_temp("BurnWorks print.svg", &d); }
+            PrintBlack | PrintColors => { let d = finish::print_svg(&self.ed.doc, a == PrintColors, self.prefs.print_line, self.prefs.print_fit); self.open_temp("BurnWorks print.svg", &d); }
             RefreshImage => self.refresh_image(),
             SupportData => self.browse(Do::Support, None),
             AskQuestion => self.open_web(&format!("{GITHUB}/discussions")), RequestFeature => { self.open_web(&format!("{GITHUB}/issues")); self.message = Some("Your web browser opens the BurnWorks Issues page on GitHub.\n\nPress New issue and pick Feature request (a free GitHub account is needed to post). Ideas already there can get a thumbs-up.".into()); }

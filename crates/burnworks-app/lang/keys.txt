@@ -4805,3 +4805,14 @@
 4871	Wrote ${n}={w} (it was {now}). Burn a small test to see the difference.
 4872	Before: {}
 4873	The value the laser had before it was changed here
+4874	<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" viewBox="0 0 {w:.4} {h:.4}">\n
+4875	" fill="none" stroke="#{:02x}{:02x}{:02x}" stroke-width="{stroke:.3}"/>\n
+4876	How thick lines are on paper when printing (File > Print). Thicker lines are easier to see; the design's size does not change.
+4877	Print line width
+4878	print line width printing the width of the lines when printing ctrl+p thicker lines are easier to see on paper mm
+4879	Print size
+4880	Fit to page
+4881	Printed at its real size, for templates and Print and Cut (set the print dialog to 100% / Actual size)
+4882	Made as big as the page allows, for a preview or proof
+4883	Actual size
+4884	print size actual size fit to page printing scale the design printed at its real size, or made to fill the page

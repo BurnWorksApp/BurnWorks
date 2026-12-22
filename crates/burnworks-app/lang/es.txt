@@ -4100,3 +4100,12 @@
 4871	Escrito ${n}={w} (era {now}). Grabe una pequeña prueba para ver la diferencia.
 4872	Antes: {}
 4873	El valor que tenía el láser antes de cambiarlo aquí
+4876	Lo gruesas que salen las líneas en papel al imprimir (Archivo > Imprimir). Las líneas más gruesas se ven mejor; el tamaño del diseño no cambia.
+4877	Grosor de línea al imprimir
+4878	grosor de línea al imprimir impresión el grosor de las líneas al imprimir ctrl+p las líneas más gruesas se ven mejor en papel mm
+4879	Tamaño de impresión
+4880	Ajustar a la página
+4881	Se imprime a su tamaño real, para plantillas e Imprimir y cortar (ponga el diálogo de impresión al 100 % / Tamaño real)
+4882	Tan grande como permita la página, para una vista previa o prueba
+4883	Tamaño real
+4884	tamaño de impresión tamaño real ajustar a la página impresión escala el diseño impreso a su tamaño real, o ampliado para llenar la página

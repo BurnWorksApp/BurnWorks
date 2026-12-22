@@ -4100,3 +4100,12 @@
 4871	Zapsáno ${n}={w} (bylo {now}). Vypalte malý test, abyste viděli rozdíl.
 4872	Předtím: {}
 4873	Hodnota, kterou laser měl, než se zde změnila
+4876	Jak silné jsou čáry na papíře při tisku (Soubor > Tisk). Silnější čáry jsou lépe vidět; velikost návrhu se nemění.
+4877	Šířka čar při tisku
+4878	šířka čar při tisku tisk šířka čar při tisku ctrl+p silnější čáry jsou na papíře lépe vidět mm
+4879	Velikost tisku
+4880	Přizpůsobit stránce
+4881	Vytiskne se ve skutečné velikosti, pro šablony a Tisk a řez (v dialogu tisku nastavte 100 % / Skutečná velikost)
+4882	Zvětší se, jak jen stránka dovolí, pro náhled nebo kontrolu
+4883	Skutečná velikost
+4884	velikost tisku skutečná velikost přizpůsobit stránce tisk měřítko návrh vytištěný ve skutečné velikosti, nebo zvětšený na celou stránku

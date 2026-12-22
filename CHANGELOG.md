@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.77.0 (2026-12-22) - beta
+
+Print line width and print size
+
+- Settings > Print line width: how thick lines are on paper when printing (Ctrl+P, Ctrl+Shift+P); the design's size does not change.
+- Settings > Print size: Actual size (for templates and Print and Cut) or Fit to page (as big as the page allows, for a preview or proof).
+- Czech, Spanish and Russian translate both.
+
 ## 0.76.0 (2026-12-22) - beta
 
 Shape measurements and laser PWM frequency

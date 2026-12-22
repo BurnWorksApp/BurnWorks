@@ -20,7 +20,7 @@ pub const GUIDE: &[(&str, &str)] = &[
 pub fn guide_text() -> String { GUIDE.iter().map(|(h, t)| format!("{h}\n{}\n{t}\n\n", "-".repeat(h.len()))).collect() }
 
 /// The design as an SVG for printing: black lines only, or each layer in its colour.
-pub fn print_svg(d: &Doc, keep_colours: bool) -> Vec<u8> { files::save_svg(d, |i| if keep_colours { let c = layer_color(i); (c.r(), c.g(), c.b()) } else { (0, 0, 0) }) }
+pub fn print_svg(d: &Doc, keep_colours: bool, line_mm: f64, fit: bool) -> Vec<u8> { files::save_svg_with(d, |i| if keep_colours { let c = layer_color(i); (c.r(), c.g(), c.b()) } else { (0, 0, 0) }, line_mm, fit) }
 
 impl App {
     fn data_dir(&self) -> Option<PathBuf> { crate::data_dir() }

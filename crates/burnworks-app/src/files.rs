@@ -411,10 +411,12 @@ fn group(g: &usvg::Group, h: f64, out: &mut Vec<Found>, deep: usize) -> Result<(
     Ok(())
 }
 
-pub fn save_svg(d: &Doc, color: impl Fn(usize) -> (u8, u8, u8)) -> Vec<u8> {
+pub fn save_svg(d: &Doc, color: impl Fn(usize) -> (u8, u8, u8)) -> Vec<u8> { save_svg_with(d, color, 0.1, false) }
+/// An SVG of the design with lines `stroke` mm wide; `fit` fills the page (for printing) instead of real size.
+pub fn save_svg_with(d: &Doc, color: impl Fn(usize) -> (u8, u8, u8), stroke: f64, fit: bool) -> Vec<u8> {
     let b = d.objs.iter().map(|o| o.bounds()).fold([0.0f64, 0.0, 1.0, 1.0], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
     let (w, h) = (b[2] - b[0], b[3] - b[1]);
-    let mut s = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.4}mm\" height=\"{h:.4}mm\" viewBox=\"0 0 {w:.4} {h:.4}\">\n");
+    let mut s = if fit { format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"xMidYMid meet\" viewBox=\"0 0 {w:.4} {h:.4}\">\n") } else { format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.4}mm\" height=\"{h:.4}mm\" viewBox=\"0 0 {w:.4} {h:.4}\">\n") };
     for o in d.objs.iter().filter(|o| !matches!(o.kind, Kind::Image { .. })) {
         s += "<path d=\"";
         // Sketches keep their curves exact (arcs and smooth curves as cubic curves); everything else as lines.
@@ -429,7 +431,7 @@ pub fn save_svg(d: &Doc, color: impl Fn(usize) -> (u8, u8, u8)) -> Vec<u8> {
             for p in o.outlines() { for (i, q) in p.pts.iter().enumerate() { s += &format!("{}{:.4} {:.4}", if i == 0 { "M" } else { "L" }, q.0 - b[0], b[3] - q.1); } if p.closed { s += "Z"; } }
         }
         let c = color(o.layer);
-        s += &format!("\" fill=\"none\" stroke=\"#{:02x}{:02x}{:02x}\" stroke-width=\"0.1\"/>\n", c.0, c.1, c.2);
+        s += &format!("\" fill=\"none\" stroke=\"#{:02x}{:02x}{:02x}\" stroke-width=\"{stroke:.3}\"/>\n", c.0, c.1, c.2);
     }
     (s + "</svg>\n").into_bytes()
 }

@@ -56,7 +56,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
 - Open or import project files saved as `.lbrn` or `.lbrn2`: shapes, curves, groups, pictures and outlined text, with each layer's mode, speed, power, passes, interval and dithering (power is never set above 100%). A layer that fills and then outlines comes in as one layer with an outline sub-layer, or as two layers with each shape grouped with its copy: asked the first time, or set in Edit > Settings > Import
 - Bring a G-code file in as shapes you can edit (one layer per power level)
-- Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design
+- Export SVG, DXF, PDF (true size, vector) and PNG (your choice of DPI, white or see-through) and G-code; print your design (Print Black Only or Keep Colors), with your own print line width and Actual size or Fit to page
 - A Check-up after importing finds wrong sizes, open shapes and other problems, with a fix for each
 - Bundles: a design with its materials and macros in one file
 - Build plate tabs: several projects open at once, so you can set up the next one while another burns
