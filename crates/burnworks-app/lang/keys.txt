@@ -5469,3 +5469,11 @@
 5535	Brightness, contrast, gamma and more for the selected picture, with a preview.
 5536	Turn a picture into outlines you can cut or engrave as lines.
 5537	With three circles selected, make the circle that touches all three.
+5538	"{ip}" is not an IP address.\n\nHow to fix it: type the laser's IP address: four numbers with dots, like 192.168.1.100. The laser's control panel shows it, usually under Network or IP settings.
+5539	Ruida connection test ({ip})\n\n{r}
+5540	The connection test stopped without a result. How to fix it: try again.
+5541	Copy this message, to paste it into a report or a question.
+5542	Copy text
+5543	Testing the connection...
+5544	Asks the laser who it is, its status, where the head is and how big the bed is, then says what it found. It only reads: the beam stays off and nothing moves. Use it to check the cable and address, or to send a report to help test Ruida support.
+5545	Test the connection (laser stays off)

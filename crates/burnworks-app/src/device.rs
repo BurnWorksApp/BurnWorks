@@ -99,6 +99,40 @@ impl App {
         }
     }
 
+    /// The laser-off connection test for a Ruida laser (burnworks_core::ruida::probe): runs in the background and
+    /// only reads from the laser. Refused while a laser is connected (the network ports are in use then).
+    pub(super) fn test_ruida(&mut self) {
+        if self.laser.is_some() || self.ruida_test.is_some() { return; }
+        let ip = self.prefs.ruida_ip.trim().to_string();
+        if ip.parse::<std::net::Ipv4Addr>().is_err() {
+            self.message = Some(format!("\"{ip}\" is not an IP address.\n\nHow to fix it: type the laser's IP address: four numbers with dots, like 192.168.1.100. The laser's control panel shows it, usually under Network or IP settings."));
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.ruida_test = Some(rx);
+        std::thread::spawn(move || {
+            // Tests talk to the pretend Ruida, never the network.
+            #[cfg(test)]
+            let r = burnworks_core::ruida::probe(&mut burnworks_core::ruida::RuidaSim::new(), std::time::Duration::from_millis(50)).report();
+            #[cfg(not(test))]
+            let r = match burnworks_core::ruida::UdpTransport::connect(&ip) {
+                Ok(mut t) => burnworks_core::ruida::probe(&mut t, std::time::Duration::from_millis(1500)).report(),
+                Err(e) => e,
+            };
+            let _ = tx.send(format!("Ruida connection test ({ip})\n\n{r}"));
+        });
+    }
+
+    /// Shows the connection test's report when it arrives.
+    pub(super) fn ruida_test_poll(&mut self, ctx: &egui::Context) {
+        let Some(rx) = &self.ruida_test else { return };
+        match rx.try_recv() {
+            Ok(r) => { self.ruida_test = None; self.message = Some(r); }
+            Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.ruida_test = None; self.message = Some("The connection test stopped without a result. How to fix it: try again.".into()); }
+        }
+    }
+
     /// Manage Devices (also the Laser panel's Devices button), with Find my laser.
     pub(super) fn devices_window(&mut self, ctx: &egui::Context) {
         if !self.win_devices { return; }

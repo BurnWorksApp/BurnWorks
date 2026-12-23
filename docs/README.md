@@ -9,6 +9,8 @@ New to BurnWorks? Read these in order:
 Then, when you need them:
 
 - [Features](features.md): everything BurnWorks can do.
+- [Supported lasers](supported-machines.md): which lasers and controllers work, and how far each is tested.
+- [Testing BurnWorks on your laser](testing-your-laser.md): help move an experimental laser to "works", step by step.
 - [Reference](reference.md): every part of the program, in short.
 - [Command reference](commands/README.md): every menu command, one page per menu, with where it is, its shortcut and what it does.
 - [What changed in each version](../CHANGELOG.md)

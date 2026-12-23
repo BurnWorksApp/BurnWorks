@@ -4732,3 +4732,11 @@
 5535	Brillo, contraste, gamma y más para la imagen seleccionada, con vista previa.
 5536	Convierte una imagen en contornos que puede cortar o grabar como líneas.
 5537	Con tres círculos seleccionados, crea el círculo que toca a los tres.
+5538	"{ip}" no es una dirección IP.\n\nCómo arreglarlo: escriba la dirección IP del láser: cuatro números con puntos, como 192.168.1.100. El panel de control del láser la muestra, normalmente en los ajustes de Red o IP.
+5539	Prueba de conexión Ruida ({ip})\n\n{r}
+5540	La prueba de conexión terminó sin resultado. Cómo arreglarlo: inténtelo de nuevo.
+5541	Copia este mensaje, para pegarlo en un informe o una pregunta.
+5542	Copiar texto
+5543	Probando la conexión...
+5544	Pregunta al láser quién es, su estado, dónde está el cabezal y qué tamaño tiene la cama, y luego dice lo que encontró. Solo lee: el haz sigue apagado y nada se mueve. Úselo para comprobar el cable y la dirección, o para enviar un informe que ayude a probar el soporte de Ruida.
+5545	Probar la conexión (el láser sigue apagado)

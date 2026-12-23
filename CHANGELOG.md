@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.88.0 (2026-12-23) - beta
+
+Laser-off connection test and supported lasers
+
+- Ruida lasers: Test the connection (laser stays off), in Laser panel > CO2 laser on the network. It asks the controller who it is, its status, where the head is and how big the bed is, and only reads: the beam stays off and nothing moves. It tries both scramble keys (0x88 and 0x11) and says which one the laser understood, and whether it refused the check sum.
+- Every message now has a Copy text button, to paste it into a report or a question.
+- New guide pages on GitHub: Supported lasers (what works and how far each laser is tested) and Testing BurnWorks on your laser (a safe step-by-step for testers).
+- Translated into Czech, Spanish and Russian.
+
 ## 0.87.0 (2026-12-23) - beta
 
 Command reference

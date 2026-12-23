@@ -1000,3 +1000,85 @@ impl<T: Transport> Controller for RuidaLink<T> {
     fn forget_stopped_job(&mut self) {}
     fn saves(&self) -> u64 { 0 }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Laser-off connection test
+
+/// What the connection test found out. Every value is None when the laser did not answer that question.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Probe {
+    /// The scramble key the laser understood (0x88 on most boards, 0x11 on older ones).
+    pub key: Option<u8>,
+    pub card_id: Option<u64>,
+    pub status: Option<u64>,
+    /// Head position and bed size in millimetres.
+    pub pos_mm: [Option<f64>; 2],
+    pub bed_mm: [Option<f64>; 2],
+    /// Datagrams sent, and the one-byte answers to them: ACK (taken), NAK (sum did not fit), ERR (refused).
+    pub sent: u32,
+    pub acks: u32,
+    pub naks: u32,
+    pub errs: u32,
+}
+
+/// The laser-off connection test: asks the laser who it is, its status, where the head is and how big the bed is.
+/// It sends ONLY memory reads (DA 00), one at a time: nothing that moves the head, switches the beam, starts,
+/// stops or changes a setting, and nothing on the keypad channel. Each question waits up to `wait` for its answer.
+/// When the laser does not answer the first question with one key, the other key is tried.
+pub fn probe<T: Transport>(t: &mut T, wait: Duration) -> Probe {
+    let mut p = Probe::default();
+    for key in [DEFAULT_KEY, 0x11] {
+        if let Some(v) = probe_read(t, key, ADDR_CARD_ID, wait, &mut p) { p.key = Some(key); p.card_id = Some(v as u64); break; }
+    }
+    let Some(key) = p.key else { return p };
+    p.status = probe_read(t, key, ADDR_STATUS, wait, &mut p).map(|v| v as u64);
+    let mm = |v: Option<i64>| v.map(|u| u as f64 / 1000.0);
+    p.pos_mm = [mm(probe_read(t, key, ADDR_POS_X, wait, &mut p)), mm(probe_read(t, key, ADDR_POS_Y, wait, &mut p))];
+    p.bed_mm = [mm(probe_read(t, key, ADDR_BED_X, wait, &mut p)), mm(probe_read(t, key, ADDR_BED_Y, wait, &mut p))];
+    p
+}
+
+/// One memory read for the connection test: the value at `addr`, or None when no answer for it came in time.
+fn probe_read<T: Transport>(t: &mut T, key: u8, addr: [u8; 2], wait: Duration, p: &mut Probe) -> Option<i64> {
+    let _ = t.recv();  // anything left over from an earlier question is not this answer
+    if t.send(&datagram(&[0xDA, 0x00, addr[0], addr[1]], key)).is_err() { return None; }
+    p.sent += 1;
+    let end = Instant::now() + wait;
+    loop {
+        for d in t.recv().unwrap_or_default() {
+            let plain = unscramble_all(&d, key);
+            match plain.as_slice() {
+                [ACK] => p.acks += 1,
+                [NAK] => p.naks += 1,
+                [ERR] => p.errs += 1,
+                [0xDA, 0x01, a, b, rest @ ..] if [*a, *b] == addr && rest.len() >= 5 => return Some(abs_coord_value(&rest[..5])),
+                _ => {}
+            }
+        }
+        if Instant::now() >= end { return None; }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+}
+
+impl Probe {
+    /// The result in plain words, ready to copy into a report.
+    pub fn report(&self) -> String {
+        let mut s = String::new();
+        let Some(key) = self.key else {
+            s += "The laser did not answer.\n\n";
+            if self.naks > 0 { s += &format!("It said the check sum did not fit {} times: it is there, but expects the sum worked out differently. Please report this with your controller's model.\n", self.naks); }
+            else if self.errs > 0 || self.acks > 0 { s += "It took the questions but sent no answers BurnWorks understood. Please report this with your controller's model.\n"; }
+            else { s += "How to fix it: check the network cable, that the IP address is the one on the laser's panel, that the laser is switched on, and that no other laser program is open.\n"; }
+            return s;
+        };
+        let f = |v: Option<f64>| v.map(|x| format!("{x:.1} mm")).unwrap_or_else(|| "no answer".into());
+        s += "The laser answered. The beam stayed off and nothing moved.\n\n";
+        s += &format!("Scramble key: 0x{key:02X}\n");
+        s += &format!("Card id: {}\n", self.card_id.map(|v| format!("0x{v:X}")).unwrap_or_else(|| "no answer".into()));
+        s += &format!("Status: {}\n", self.status.map(|v| format!("0x{v:X} (job running: {}, moving: {})", if v & BIT_RUNNING != 0 { "yes" } else { "no" }, if v & BIT_MOVING != 0 { "yes" } else { "no" })).unwrap_or_else(|| "no answer".into()));
+        s += &format!("Head position: X {}, Y {}\n", f(self.pos_mm[0]), f(self.pos_mm[1]));
+        s += &format!("Bed size: {} x {}\n", f(self.bed_mm[0]), f(self.bed_mm[1]));
+        s += &format!("Questions sent: {}; taken: {}; sum did not fit: {}; refused: {}\n", self.sent, self.acks, self.naks, self.errs);
+        s
+    }
+}

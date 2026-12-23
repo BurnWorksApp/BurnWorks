@@ -304,6 +304,8 @@ pub struct App {
     font_find: String,
     /// The font list was just used: Up and Down change the font (and do not move the selection).
     pub(crate) font_keys: bool,
+    /// The Ruida laser-off connection test running in the background: its report arrives here.
+    pub(crate) ruida_test: Option<std::sync::mpsc::Receiver<String>>,
     /// Font name previews drawn so far (None: the font draws nothing for its name).
     font_prev: std::collections::HashMap<String, Option<egui::TextureHandle>>,
     node_sel: Option<(usize, usize, usize)>,
@@ -565,7 +567,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, pwm_want: 1000.0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, depth: None, font_keys: false, font_prev: Default::default(), guides: vec![], framed: None, step_ticks: [false; 4], ready_framed: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, depth: None, font_keys: false, ruida_test: None, font_prev: Default::default(), guides: vec![], framed: None, step_ticks: [false; 4], ready_framed: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -719,6 +721,7 @@ impl App {
         self.notes_window(&ctx);
         self.mode_window(&ctx);
         self.depth_window(&ctx);
+        self.ruida_test_poll(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
         self.layer_window(&ctx);
@@ -732,7 +735,7 @@ impl App {
         self.ask_window(&ctx);
         self.start_window(&ctx, &snap);
         if let Some(m) = self.message.clone() {
-            egui::Modal::new(egui::Id::unique("msg")).show(&ctx, |ui| { ui.set_max_width(460.0); ui.label(m); ui.add_space(8.0); if ui.button("OK").clicked() { self.message = None; } });
+            egui::Modal::new(egui::Id::unique("msg")).show(&ctx, |ui| { ui.set_max_width(460.0); ui.label(&m); ui.add_space(8.0); ui.horizontal(|ui| { if ui.button("OK").clicked() { self.message = None; } if ui.button("Copy text").on_hover_text("Copy this message, to paste it into a report or a question.").clicked() { ui.ctx().copy_text(m.clone()); } }); });
         }
         self.photo_window(&ctx);
         self.plate_window(&ctx, &snap);
@@ -1966,6 +1969,8 @@ impl App {
                         ui.add(egui::TextEdit::singleline(&mut self.prefs.ruida_ip).desired_width(120.0).hint_text("192.168.1.100")).on_hover_text("The laser's IP address. Its control panel shows it (often under Network or IP settings).");
                     });
                     if ui.button("Connect over the network").on_hover_text("For CO2 lasers with a Ruida controller (RDC6442, RDC6445, RDC6332), connected by network cable. Experimental: not yet tested on a real laser.").clicked() { self.connect_ruida(); }
+                    if self.ruida_test.is_some() { ui.horizontal(|ui| { ui.spinner(); ui.label("Testing the connection..."); }); }
+                    else if ui.button("Test the connection (laser stays off)").on_hover_text("Asks the laser who it is, its status, where the head is and how big the bed is, then says what it found. It only reads: the beam stays off and nothing moves. Use it to check the cable and address, or to send a report to help test Ruida support.").clicked() { self.test_ruida(); }
                 });
                 self.pecker_section(ui);
             }

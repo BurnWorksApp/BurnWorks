@@ -4732,3 +4732,11 @@
 5535	Jas, kontrast, gama a další pro vybraný obrázek, s náhledem.
 5536	Převede obrázek na obrysy, které můžete řezat nebo gravírovat jako čáry.
 5537	Když jsou vybrané tři kruhy, vytvoří kruh, který se dotýká všech tří.
+5538	"{ip}" není IP adresa.\n\nJak to opravit: napište IP adresu laseru: čtyři čísla s tečkami, například 192.168.1.100. Ovládací panel laseru ji ukazuje, obvykle v nastavení Síť nebo IP.
+5539	Test připojení Ruida ({ip})\n\n{r}
+5540	Test připojení skončil bez výsledku. Jak to opravit: zkuste to znovu.
+5541	Zkopíruje tuto zprávu, abyste ji mohli vložit do hlášení nebo dotazu.
+5542	Kopírovat text
+5543	Testuji připojení...
+5544	Zeptá se laseru, co je zač, na jeho stav, kde je hlava a jak velká je pracovní plocha, a pak řekne, co zjistil. Pouze čte: paprsek zůstane vypnutý a nic se nepohne. Použijte ho ke kontrole kabelu a adresy, nebo k odeslání hlášení, které pomůže otestovat podporu Ruida.
+5545	Test připojení (laser zůstane vypnutý)
