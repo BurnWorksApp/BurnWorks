@@ -21,6 +21,7 @@ fn kind_name(what: Do) -> &'static str {
         Do::Import => "Drawings and pictures",
         Do::ToolPhoto | Do::ToolEmpty | Do::CamPhoto | Do::Replace | Do::ReplaceFit | Do::TraceFolder => "Pictures",
         Do::Svg => "SVG drawing",
+        Do::Model3d => "3D model (STL)",
         Do::Dxf => "DXF drawing",
         Do::Pdf => "PDF document",
         Do::Gcode | Do::MtGcode | Do::ItGcode | Do::RunGcode => "Laser file (G-code)",

@@ -4554,3 +4554,43 @@
 5353	Extractor o ventilador encendido
 5354	Trabajo encuadrado
 5355	Ajustes adecuados al material
+5356	Fundir curvas...
+5357	Suavizar curva...
+5358	Seleccione dos líneas abiertas (líneas cuyos extremos no se unen) y luego Fundir.
+5359	Esas líneas son demasiado cortas para fundirlas.
+5360	Las dos líneas ahora son una, unidas por una curva suave.
+5361	Se añadió una curva suave entre las dos líneas.
+5362	Une dos líneas abiertas por sus extremos más cercanos con una curva suave que sigue la dirección de cada línea, sin quiebres. Curvatura indica cuánto se abre la curva.
+5363	Quita el temblor de las líneas irregulares (dibujo a mano alzada, imágenes trazadas) y mantiene nítidas las esquinas reales. Los extremos no se mueven.
+5364	blend curves
+5365	Cuánto se abre la curva: 1 es una curva natural, más la abre, menos la cierra.
+5366	Curvatura
+5367	Las dos líneas y la curva se vuelven una sola línea. Desactivado: la curva se añade como línea aparte.
+5368	Unir en una sola línea
+5369	Seleccione dos líneas abiertas. La curva une sus extremos más cercanos y sigue la dirección de cada línea.
+5370	Fundir
+5371	smooth curve
+5372	Cuánto temblor se quita. 10 da curvas largas y tranquilas.
+5373	Mantener esquinas más agudas que
+5374	Un giro mayor que este se mantiene como esquina aguda. Un valor menor mantiene más esquinas.
+5375	Funciona en líneas y curvas (dibujo a mano alzada, imágenes trazadas). Los extremos de las líneas abiertas no se mueven.
+5376	Suavizar
+5377	Se suavizaron {n} línea(s).
+5378	Seleccione líneas o curvas para suavizar (formas como rectángulos y texto no cambian; primero conviértalas en trazado).
+5379	Modelo 3D a mapa de profundidad...
+5380	El modelo no tiene triángulos.
+5381	El modelo es plano desde este lado. Elija otro lado desde el que mirar.
+5382	Modelo 3D a mapa de profundidad
+5383	Modelo: {}
+5384	Mirar desde
+5385	 mm por píxel
+5386	Más pequeño es más fino. 0,1 mm sirve para la mayoría de los láseres de diodo (unos 254 puntos por pulgada).
+5387	Desactivado: la parte más alta del modelo queda intacta y las partes bajas se queman más hondo, así el grabado se parece al modelo. Activado: al revés, para un molde.
+5388	Invertir (partes altas quemadas más hondo)
+5389	{} x {} píxeles, {} x {} (el tamaño real del modelo).
+5390	Grábelo en una capa de Imagen en modo Escala de grises. Varias pasadas a poca potencia dan más profundidad que una pasada fuerte.
+5391	Mapa de profundidad de {}
+5392	Se añadió el mapa de profundidad. Póngalo en una capa de Imagen en Escala de grises para grabarlo en 3D.
+5393	Modelo 3D (STL)
+5394	Convierte un modelo 3D (STL) en una imagen gris para grabado 3D: partes altas blancas, partes bajas oscuras, al tamaño real del modelo.
+5395	Elija un modelo 3D (STL) para su mapa de profundidad

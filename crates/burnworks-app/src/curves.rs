@@ -102,7 +102,22 @@ pub fn smooth_keep_corners(p: &[Pt], closed: bool, strength: u32, corner: f64) -
     // the ends stay exactly where they are and straight pieces stay straight.
     let sigma = (strength.clamp(1, 10) as f64 * 0.3).min(total / 8.0);
     let step = (total / 400.0).clamp(0.02, 1.0).min(sigma / 2.0);
-    let mut out: Vec<Pt> = vec![];
+    // A closed line with no corners has no fixed point: it is smoothed all the way round.
+    if closed && cut.len() == 2 {
+        let r = resample(&pts, step);
+        let r = &r[..r.len() - 1];
+        let n = r.len() as isize;
+        let sd = sigma / step;
+        let half = ((3.0 * sd).ceil() as isize).min(n / 2);
+        let kern: Vec<f64> = (-half..=half).map(|k| (-(k as f64 * k as f64) / (2.0 * sd * sd)).exp()).collect();
+        let sw: f64 = kern.iter().sum();
+        let out: Vec<Pt> = (0..n).map(|i| {
+            let (mut sx, mut sy) = (0.0, 0.0);
+            for (j, wk) in kern.iter().enumerate() { let p = r[(i + j as isize - half).rem_euclid(n) as usize]; sx += p.0 * wk; sy += p.1 * wk; }
+            (sx / sw, sy / sw)
+        }).collect();
+        return crate::doc::shapeops::tidy(&out, true, 0.01);
+    }    let mut out: Vec<Pt> = vec![];
     for w in cut.windows(2) {
         let piece = &pts[w[0]..=w[1]];
         let r = resample(piece, step);

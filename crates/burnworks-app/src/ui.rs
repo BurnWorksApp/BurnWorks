@@ -294,6 +294,7 @@ pub struct App {
     line_cache: Vec<Option<screen_lines::Kept>>,
     tool_win: Option<Act>,
     tp: ToolParams,
+    pub(crate) depth: Option<crate::depthmap::DepthWin>,
     web_tools: Vec<(String, String)>,
     new_tool: (String, String),
     /// Text Options: the style for new text, and the text being edited.
@@ -301,6 +302,10 @@ pub struct App {
     text_win: Option<usize>,
     text_kept: bool,
     font_find: String,
+    /// The font list was just used: Up and Down change the font (and do not move the selection).
+    pub(crate) font_keys: bool,
+    /// Font name previews drawn so far (None: the font draws nothing for its name).
+    font_prev: std::collections::HashMap<String, Option<egui::TextureHandle>>,
     node_sel: Option<(usize, usize, usize)>,
     node_drag: bool,
     measure: Option<(Pt, Pt)>,
@@ -544,12 +549,13 @@ impl Default for ToolParams {
 struct Prev { px: std::sync::Arc<Vec<u8>>, m: [f64; 4], adj: Adjust, pic: PicSettings, interval: f64, dots: bool }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd, LangOpen, LangSave }
+pub enum Do { Open, Save, Import, Svg, Dxf, Gcode, MtGcode, ItGcode, KeysExport, KeysImport, MachSave, MachOpen, DevExport, DevImport, MtExport, MtImport, Png, LibSave, LibOpen, Csv, Replace, ReplaceFit, ListAdd, BundleSave, BundleOpen, CamPhoto, CamSave, PrefsSave, PrefsOpen, Support, RunGcode, TraceFolder, ToolPhoto, ToolEmpty, ArtSave, ArtOpen, ArtAdd, DebugLog, Pdf, PngDesign, QueueAdd, LangOpen, LangSave, Model3d }
 /// What to do once unsaved work has been dealt with.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum After { New, Open, Quit, Recent(usize), ClosePlate }
 pub struct Browser { what: Do, name: String, list: Vec<(String, bool)>, then: Option<After>, over: bool, err: Option<String> }
 
+impl App { pub(crate) fn view_center(&self) -> Pt { self.center } }
 impl Default for App {
     fn default() -> Self {
         let mut a = App {
@@ -559,7 +565,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, pwm_want: 1000.0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, guides: vec![], framed: None, step_ticks: [false; 4], ready_framed: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, depth: None, font_keys: false, font_prev: Default::default(), guides: vec![], framed: None, step_ticks: [false; 4], ready_framed: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -712,6 +718,7 @@ impl App {
         self.home_here_window(&ctx, &snap);
         self.notes_window(&ctx);
         self.mode_window(&ctx);
+        self.depth_window(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
         self.layer_window(&ctx);
@@ -959,7 +966,7 @@ impl App {
             let small = ctx.input(|i| i.key_pressed(key) && !i.modifiers.alt && i.modifiers.command && !i.modifiers.shift);
             if small && !self.ed.sel.is_empty() { let k = self.prefs.move_small; self.ed.keep(); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, dx * k, dy * k]); }
             let nudge = ctx.input(|i| i.key_pressed(key) && !i.modifiers.alt && !i.modifiers.command);
-            if nudge && !self.ed.sel.is_empty() { let k = if ctx.input(|i| i.modifiers.shift) { self.prefs.move_big } else { self.prefs.move_step }; self.ed.keep(); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, dx * k, dy * k]); }
+            if nudge && !self.ed.sel.is_empty() && !(self.font_keys && matches!(key, Key::ArrowUp | Key::ArrowDown)) { let k = if ctx.input(|i| i.modifiers.shift) { self.prefs.move_big } else { self.prefs.move_step }; self.ed.keep(); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, dx * k, dy * k]); }
         }
     }
 
@@ -1064,7 +1071,7 @@ impl App {
                 self.items(ui, &[ImportCheckup], s);
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerKeychain, MakerOrnament, MakerPack, MakerKerf, MakerProduct], s));
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, BlendCurves, SmoothCurve, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
-                self.items(ui, &[CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
+                self.items(ui, &[CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, DepthMap, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 if !self.prefs.beginner { ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); }); }
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch, JoiningPin], s);
             });
@@ -2578,11 +2585,44 @@ impl App {
         let before = st.clone();
         ui.label("Font");
         let fonts = crate::text::fonts();
-        egui::ComboBox::from_id_salt("font").selected_text(st.font.clone()).width(130.0).height(360.0).show_ui(ui, |ui| {
+        // Each name is shown in its own font. Clicking in Find a font keeps the list open (only a click outside it
+        // or choosing a font closes it). After choosing, Up and Down step through the fonts.
+        let (mut made, mut picked) = (0, false);
+        let combo = egui::ComboBox::from_id_salt("font").selected_text(st.font.clone()).width(130.0).height(360.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show_ui(ui, |ui| {
             ui.add(egui::TextEdit::singleline(&mut self.font_find).hint_text("Find a font"));
             let find = self.font_find.to_lowercase();
-            for f in fonts.iter().filter(|f| find.is_empty() || f.to_lowercase().contains(&find)).take(400) { ui.selectable_value(&mut st.font, f.clone(), f.as_str()); }
+            for f in fonts.iter().filter(|f| find.is_empty() || f.to_lowercase().contains(&find)).take(400) {
+                let (rect, r) = ui.allocate_exact_size(Vec2::new(240.0, crate::font_preview::ROW_PX as f32 + 4.0), Sense::click());
+                if ui.is_rect_visible(rect) {
+                    let on = st.font == *f;
+                    if on || r.hovered() { ui.painter().rect_filled(rect, 2.0, if on { ui.visuals().selection.bg_fill } else { ui.visuals().widgets.hovered.weak_bg_fill }); }
+                    if !self.font_prev.contains_key(f) && made < 6 {
+                        made += 1;
+                        let t = crate::font_preview::render(f).map(|(w, h, px)| { let rgba: Vec<u8> = px.iter().flat_map(|&a| [255, 255, 255, a]).collect(); ui.ctx().load_texture(format!("font-{f}"), egui::ColorImage::from_rgba_unmultiplied([w, h], &rgba), egui::TextureOptions::LINEAR) });
+                        self.font_prev.insert(f.clone(), t);
+                    }
+                    let ink = ui.visuals().text_color();
+                    match self.font_prev.get(f) {
+                        Some(Some(t)) => { let sz = t.resolution_vec2(); ui.painter().image(t.id(), Rect::from_min_size(rect.left_top() + Vec2::new(4.0, 2.0), sz), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), ink); }
+                        _ => { ui.painter().text(rect.left_center() + Vec2::new(4.0, 0.0), Align2::LEFT_CENTER, f, FontId::proportional(14.0), ink); }
+                    }
+                }
+                { let on = st.font == *f; r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, f.as_str())); }
+                if r.on_hover_text(f.as_str()).clicked() { st.font = f.clone(); picked = true; ui.close(); }
+            }
         });
+        if made >= 6 { ui.ctx().request_repaint(); }
+        let open = combo.inner.is_some();
+        if picked { self.font_keys = true; }
+        if combo.response.clicked() { self.font_keys = true; }
+        if self.font_keys && !picked && !open && ui.input(|i| i.pointer.any_pressed()) && !combo.response.hovered() { self.font_keys = false; }
+        if self.font_keys && !open && !ui.ctx().egui_wants_keyboard_input() {
+            let step = ui.input_mut(|i| if i.consume_key(egui::Modifiers::NONE, Key::ArrowDown) { 1 } else if i.consume_key(egui::Modifiers::NONE, Key::ArrowUp) { -1 } else { 0 });
+            if step != 0 && !fonts.is_empty() {
+                let k = fonts.iter().position(|f| *f == st.font).map(|k| k as i64 + step).unwrap_or(0).clamp(0, fonts.len() as i64 - 1) as usize;
+                st.font = fonts[k].clone();
+            }
+        }
         if st.font == crate::single_line::NAME { ui.weak("Single strokes: put this text on a Line layer").on_hover_text("BurnWorks Single Line draws each letter as one stroke along its middle, so it engraves fast and clean. Strokes have no inside, so a Fill layer has nothing to fill: use a Line layer."); }
         ui.label("Height"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.height).range(0.1..=2000.0).speed(0.1).len_unit());
         ui.label("HSpace"); crate::ui::feel::num(ui, egui::DragValue::new(&mut st.hspace).range(-100.0..=100.0).speed(0.05));
@@ -2986,6 +3026,12 @@ impl App {
             Do::PrefsOpen => { let d = files::read(p)?; self.load_prefs_bundle(&d) }
             Do::Support => files::write(p, self.support_text(s).as_bytes()),
             Do::DebugLog => { std::fs::OpenOptions::new().create(true).append(true).open(p).map_err(|e| format!("The debug log could not be made there: {e}\n\nHow to fix it: choose another folder, such as Documents."))?; self.debug_path = Some(p.to_path_buf()); self.debug_log = true; self.logged = 0; self.message = Some(self.debug_log_note()); Ok(()) }
+            Do::Model3d => {
+                let tris = crate::stl::triangles(&files::read(p)?)?;
+                let name = p.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                self.depth = Some(crate::depthmap::DepthWin::new(name, tris));
+                Ok(())
+            }
             Do::TraceFolder => {
                 let dir = p.parent().ok_or("That file has no folder.")?;
                 let (done, skipped) = multi_trace(dir, &self.trace_set);
@@ -3529,17 +3575,17 @@ fn load_recent() -> Vec<PathBuf> {
 pub fn home() -> PathBuf { std::env::var_os("USERPROFILE").map(PathBuf::from).map(|p| { let d = p.join("Documents"); if d.is_dir() { d } else { p } }).unwrap_or_else(|| PathBuf::from(".")) }
 /// The title of the window for choosing a file.
 pub(crate) fn title(what: Do) -> &'static str {
-    match what { Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::LangOpen => "Load a language pack", Do::LangSave => "Export BurnWorks words for translating", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
+    match what { Do::Model3d => "Choose a 3D model (STL) for its depth map", Do::QueueAdd => "Add a project or G-code file to the job queue", Do::Open => "Open a project", Do::Save => "Save project", Do::Import => "Import a drawing or picture", Do::Svg => "Export SVG", Do::Dxf => "Export DXF", Do::Pdf => "Export PDF", Do::PngDesign => "Export PNG picture", Do::Gcode => "Export laser file", Do::MtGcode => "Save the material test as a laser file", Do::KeysExport => "Export hotkeys", Do::KeysImport => "Import hotkeys", Do::LangOpen => "Load a language pack", Do::LangSave => "Export BurnWorks words for translating", Do::MachSave => "Save the laser's settings", Do::MachOpen => "Load saved laser settings", Do::DevExport => "Export devices", Do::DevImport => "Import devices", Do::ItGcode => "Save the interval test as a laser file", Do::MtExport => "Export material test presets", Do::MtImport => "Import material test presets", Do::Png => "Save processed picture", Do::LibSave => "Save material library", Do::LibOpen => "Load material library", Do::Csv => "Choose a CSV file", Do::Replace | Do::ReplaceFit => "Replace the picture with", Do::ListAdd => "Add a project to the File List", Do::BundleSave => "Export bundle", Do::BundleOpen => "Import bundle", Do::CamPhoto => "Choose a photo of the bed", Do::CamSave => "Save the straightened bed photo", Do::PrefsSave => "Export preferences", Do::PrefsOpen => "Import preferences", Do::Support => "Save support data (nothing is sent anywhere)", Do::RunGcode => "Choose a G-code file to run", Do::TraceFolder => "Pick any picture in the folder to trace", Do::ToolPhoto => "Choose a photo of the tools", Do::ToolEmpty => "Choose a photo of the same place without the tools", Do::ArtSave => "Save the Art Library as a file", Do::ArtOpen => "Add shapes from an Art Library file", Do::ArtAdd => "Add an SVG, DXF or STL file to the Art Library", Do::DebugLog => "Choose where to save the debug log" }
 }
 /// The ending added to a saved file's name.
 pub(crate) fn save_ext(what: Do) -> &'static str {
     match what { Do::Save => ".bcraft", Do::Svg => ".svg", Do::Dxf => ".dxf", Do::Pdf => ".pdf", Do::PngDesign => ".png", Do::Gcode | Do::MtGcode | Do::ItGcode => ".gcode", Do::MtExport => ".bcmt", Do::KeysExport => ".bchotkeys", Do::LangSave => ".po", Do::MachSave => ".bcmachine", Do::DevExport => ".bcdevices", Do::Png => ".png", Do::LibSave => ".bclib", Do::BundleSave => ".bcbundle", Do::CamSave => ".png", Do::PrefsSave => ".bcprefs", Do::Support | Do::DebugLog => ".txt", Do::ArtSave => ".bcart", _ => "" }
 }
 /// Whether the window saves a file (true) or opens one.
-pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::QueueAdd | Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport | Do::LangOpen) }
+pub(crate) fn is_saving(what: Do) -> bool { !matches!(what, Do::QueueAdd | Do::Open | Do::Import | Do::LibOpen | Do::Csv | Do::Replace | Do::ReplaceFit | Do::ListAdd | Do::BundleOpen | Do::CamPhoto | Do::PrefsOpen | Do::RunGcode | Do::TraceFolder | Do::ToolPhoto | Do::ToolEmpty | Do::ArtOpen | Do::ArtAdd | Do::MtImport | Do::MachOpen | Do::DevImport | Do::KeysImport | Do::LangOpen | Do::Model3d) }
 /// The file endings each window lists.
 pub(crate) fn exts(what: Do) -> &'static [&'static str] {
-    match what { Do::QueueAdd => &["bcraft", "gcode", "nc", "gc", "ngc", "tap", "txt"], Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::LangOpen | Do::LangSave => &["po", "pot"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
+    match what { Do::Model3d => &["stl"], Do::QueueAdd => &["bcraft", "gcode", "nc", "gc", "ngc", "tap", "txt"], Do::Open => &["bcraft", "lbrn", "lbrn2"], Do::Save => &["bcraft"], Do::Import => &["svg", "dxf", "pdf", "ai", "lbrn", "lbrn2", "plt", "hpgl", "hgl", "gcode", "nc", "gc", "ngc", "tap", "stl", "png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ToolPhoto | Do::ToolEmpty => &["jpg", "jpeg", "png", "heic", "heif", "bmp", "tif", "tiff", "webp"], Do::ArtSave | Do::ArtOpen => &["bcart"], Do::ArtAdd => &["svg", "dxf", "stl"], Do::Svg => &["svg"], Do::Dxf => &["dxf"], Do::Gcode | Do::MtGcode | Do::ItGcode => &["gcode", "nc", "gc"], Do::MtExport | Do::MtImport => &["bcmt"], Do::KeysExport | Do::KeysImport => &["bchotkeys"], Do::LangOpen | Do::LangSave => &["po", "pot"], Do::MachSave | Do::MachOpen => &["bcmachine", "txt"], Do::DevExport | Do::DevImport => &["bcdevices"], Do::Png => &["png"], Do::LibSave | Do::LibOpen => &["bclib"], Do::Csv => &["csv", "txt"], Do::Replace | Do::ReplaceFit => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"], Do::ListAdd => &["bcraft"], Do::BundleSave | Do::BundleOpen => &["bcbundle"], Do::CamPhoto => &["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "heic", "heif"], Do::CamSave => &["png"], Do::PrefsSave | Do::PrefsOpen => &["bcprefs"], Do::Support => &["txt"], Do::DebugLog => &["txt", "log"], Do::RunGcode => &["gcode", "nc", "gc", "ngc", "txt"], Do::TraceFolder => &["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"], Do::Pdf => &["pdf"], Do::PngDesign => &["png"] }
 }
 
 fn places() -> Vec<(String, PathBuf)> {

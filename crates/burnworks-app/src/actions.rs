@@ -17,7 +17,7 @@ pub enum Act {
     // Tools
     ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar,
     EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, BlendCurves, SmoothCurve, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant,
-    CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
+    CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, DepthMap, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
     // Picture selection (picsel_ui.rs)
     ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
     // Sketch
@@ -75,7 +75,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         PositionLaser => ("Position Laser", "Alt+L", 0), Measure => ("Measure", "Alt+M", 0), ToolKnife => ("Knife", "", 0), ToolEraser => ("Eraser", "", 0), ToolFreehand => ("Freehand", "", 0), Barcode => ("Create Bar Code", "", 0), Offset => ("Offset Shapes", "Alt+O", 0), RoundCorners => ("Corner Radius...", "", 0), BlendCurves => ("Blend Curves...", "", 0), SmoothCurve => ("Smooth Curve...", "", 0), SharedEdges => ("Remove Shared Edges...", "", 0),
         Weld => ("Weld Shapes", "Ctrl+W", 0), Union => ("Boolean Union", "Alt++", 0), Subtract => ("Boolean Subtract", "Alt+-", 0), Intersect => ("Boolean Intersection", "Alt+*", 0),
         BoolAssistant => ("Boolean Assistant", "Ctrl+B", 0), CutShapes => ("Cut Shapes", "Alt+Shift+C", 0), AdjustImage => ("Adjust Image", "Alt+I", 0), PhotoLab => ("Photo Lab...", "", 0), TraceImage => ("Trace Image", "Alt+T", 0),
-        MultiTrace => ("Multi-File Trace Image...", "", 0), PathToText => ("Apply Path to Text", "", 0), BendText => ("Bend Text", "", 0), MaskImage => ("Apply Mask to Image", "", 0), CropImage => ("Crop Image", "", 0),
+        MultiTrace => ("Multi-File Trace Image...", "", 0), DepthMap => ("3D Model to Depth Map...", "", 0), PathToText => ("Apply Path to Text", "", 0), BendText => ("Bend Text", "", 0), MaskImage => ("Apply Mask to Image", "", 0), CropImage => ("Crop Image", "", 0),
         ResizeSlots => ("Resize Slots in Selection", "", 0), Warp => ("Warp Selection (4 points)", "", 0), Deform => ("Deform Selection (16 points)", "", 0), TangentCircle => ("Generate Tangent Circle", "", 0),
         ToolSpline => ("Fit-Point Spline", "", 0), ToolArc3 => ("3-Point Arc", "", 0), ToolSketchLine => ("Sketch Lines", "", 0), EditSketch => ("Edit Sketch", "", 0),
         ToSketch => ("Convert to Sketch", "", 0), SketchParams => ("Sketch Parameters...", "", 0), SketchJoin => ("Join Points", "", 0), SketchUnsnap => ("Un-snap Point", "", 0), ImportCheckup => ("Import Check-up...", "", 0), SketchFillet => ("Round Corner", "", 0), SketchChamfer => ("Cut Corner", "", 0), SketchTrim => ("Trim (Sketch)", "", 0), SketchExtend => ("Extend (Sketch)", "", 0), SketchMirror => ("Mirror (Sketch)", "", 0), SketchHelper => ("Construction Line", "", 0),
@@ -458,6 +458,7 @@ impl App {
                 None => self.message = Some("Select one picture and the closed shape(s) to keep.".into()),
             },
             MultiTrace => self.browse(Do::TraceFolder, None),
+            DepthMap => self.browse(Do::Model3d, None),
             PathFromCut => self.path_from_cut(s),
             Offset | RoundCorners | BlendCurves | SmoothCurve | SharedEdges | BoolAssistant | CloseWithTolerance | AutoJoin | OptimizeShapes | GridArray | CircularArray | CopyAlongPath | MirrorLine | UserTools | MyLaserTools => self.tool_win = Some(a),            SvgNest => self.tool_win = Some(Nesting),            Cuttle => self.open_web("https://cuttle.xyz"),
             ImportHelp => self.message = Some(IMPORT_HELP.into()),
@@ -566,7 +567,7 @@ pub const ALL_ACTS: &[Act] = {
       Undo, Redo, UndoHistory, SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete, ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection,
       SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles, RefreshImage, ReplaceImage, ReplaceImageFit, Settings,
       ToolSelect, ToolPen, ToolRect, ToolEllipse, ToolTriangle, ToolPentagon, ToolPolygon, ToolOctagon, ToolStar, ToolDualStar, EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, BlendCurves, SmoothCurve, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant,
-      CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
+      CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, DepthMap, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle, OutlinePhoto, FingerNotch, JoiningPin, Tutorials, SplitPlates,
       ToolWand, ToolBoxSel, ToolLasso, ToolPolyLasso, ToolMagnet, PicErase, PicKeep, PicInvert, PicOutline,
       ToolSpline, ToolArc3, ToolSketchLine, EditSketch, ToSketch, SketchParams, SketchJoin, SketchUnsnap, ImportCheckup, SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper,
       MakerBox, MakerHinge, MakerComb, MakerJigsaw, StencilBridges, MakerGear, MakerSign, MakerKeychain, MakerOrnament, MakerPack, MakerKerf, MakerProduct,

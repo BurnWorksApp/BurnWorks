@@ -14,6 +14,18 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.85.0 (2026-12-23) - beta
+
+Curve tools and 3D model to depth map
+
+- Blend Curves (Tools): joins two open lines at their nearest ends with a smooth curve that carries on in each line's direction, so there is no kink. Bulge sets how far it swings; join into one line or add the curve on its own.
+- Smooth Curve (Tools): takes the wobble out of freehand drawing and traced pictures. Real corners stay sharp, open lines keep their ends, and closed shapes such as circles stay the same size.
+- 3D Model to Depth Map (Tools): turns an STL model into a grey picture for 3D relief engraving, seen from any of six sides, at the model's real size. High parts stay white and low parts burn deepest; Invert makes a mould. Choose the detail in mm per pixel and see a preview first.
+- Font list (GitHub issue 6): every font's name is shown in that font. After choosing a font, the Up and Down arrow keys step through the fonts so you can watch your text change (they no longer move the selected shape until you click elsewhere).
+- Fixed (issue 7): clicking in Find a font closed the font list.
+- Fixed (issue 8): joined-up script fonts such as Segoe Script did not bend with Bend; wide joined letters now curve along the circle.
+- All are translated into Czech, Spanish and Russian; the curve tools are one Undo step each.
+
 ## 0.84.0 (2026-12-23) - beta
 
 Before you burn: job steps

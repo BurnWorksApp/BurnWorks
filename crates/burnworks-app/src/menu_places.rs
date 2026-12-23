@@ -123,6 +123,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (PhotoLab, "Tools"),
     (TraceImage, "Tools"),
     (MultiTrace, "Tools"),
+    (DepthMap, "Tools"),
     (PathToText, "Tools"),
     (BendText, "Tools"),
     (MaskImage, "Tools"),

@@ -4554,3 +4554,43 @@
 5353	Odsávání nebo ventilátor zapnutý
 5354	Úloha orámovaná
 5355	Nastavení odpovídá materiálu
+5356	Prolnout křivky...
+5357	Vyhladit křivku...
+5358	Vyberte dvě otevřené čáry (čáry, jejichž konce se nespojují) a pak Prolnout.
+5359	Tyto čáry jsou na prolnutí příliš krátké.
+5360	Obě čáry jsou teď jedna, spojená plynulou křivkou.
+5361	Mezi obě čáry byla přidána plynulá křivka.
+5362	Spojí dvě otevřené čáry v jejich nejbližších koncích plynulou křivkou, která pokračuje ve směru každé čáry, takže nevznikne zlom. Vyboulení určuje, jak daleko se oblouk vychýlí.
+5363	Odstraní roztřesení z nerovných čar (kreslení od ruky, obkreslené obrázky) a skutečné rohy nechá ostré. Konce zůstanou na místě.
+5364	blend curves
+5365	Jak daleko se křivka vychýlí: 1 je přirozená křivka, víc ji rozšíří, míň ji zúží.
+5366	Vyboulení
+5367	Obě čáry i křivka se stanou jednou čárou. Vypnuto: křivka se přidá jako samostatná čára.
+5368	Spojit do jedné čáry
+5369	Vyberte dvě otevřené čáry. Křivka spojí jejich nejbližší konce a pokračuje ve směru každé čáry.
+5370	Prolnout
+5371	smooth curve
+5372	Kolik roztřesení se odstraní. 10 dává dlouhé, klidné křivky.
+5373	Ponechat rohy ostřejší než
+5374	Zatáčka větší než tato hodnota zůstane ostrým rohem. Nižší hodnota ponechá víc rohů.
+5375	Funguje na čárách a křivkách (kreslení od ruky, obkreslené obrázky). Konce otevřených čar zůstanou na místě.
+5376	Vyhladit
+5377	Vyhlazeno čar: {n}.
+5378	Vyberte čáry nebo křivky k vyhlazení (tvary jako obdélníky a text se nemění; nejdřív je převeďte na cestu).
+5379	3D model na hloubkovou mapu...
+5380	Model nemá žádné trojúhelníky.
+5381	Model je z této strany plochý. Zvolte jinou stranu pohledu.
+5382	3D model na hloubkovou mapu
+5383	Model: {}
+5384	Pohled z
+5385	 mm na pixel
+5386	Menší je jemnější. 0,1 mm vyhovuje většině diodových laserů (asi 254 bodů na palec).
+5387	Vypnuto: nejvyšší část modelu zůstane nedotčená a nízké části se vypálí hlouběji, takže výsledek vypadá jako model. Zapnuto: naopak, pro formu.
+5388	Invertovat (vysoké části nejhlouběji)
+5389	{} x {} pixelů, {} x {} (skutečná velikost modelu).
+5390	Vypalujte ji na vrstvě Obrázek v režimu Odstíny šedi. Několik průchodů s nízkým výkonem dá větší hloubku než jeden silný.
+5391	{} hloubková mapa
+5392	Hloubková mapa přidána. Dejte ji na vrstvu Obrázek nastavenou na Odstíny šedi, abyste ji vypálili ve 3D.
+5393	3D model (STL)
+5394	Převede 3D model (STL) na šedý obrázek pro 3D gravírování: vysoké části bílé, nízké tmavé, ve skutečné velikosti modelu.
+5395	Vyberte 3D model (STL) pro jeho hloubkovou mapu

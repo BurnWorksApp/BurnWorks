@@ -5287,3 +5287,44 @@
 5353	Exhaust or fan on
 5354	Framed the job
 5355	Settings right for the material
+5356	Blend Curves...
+5357	Smooth Curve...
+5358	Select two open lines (lines whose ends do not meet), then Blend.
+5359	Those lines are too short to blend.
+5360	The two lines are now one, joined by a smooth curve.
+5361	Added a smooth curve between the two lines.
+5362	Join two open lines at their nearest ends with a smooth curve that carries on in each line's direction, so there is no kink. Bulge sets how far it swings out.
+5363	Take the wobble out of shaky lines (freehand drawing, traced pictures) and keep the real corners sharp. The ends stay put.
+5364	blend curves
+5365	How far the curve swings out: 1 is a natural curve, more swings wider, less makes it tighter.
+5366	Bulge
+5367	The two lines and the curve become one line. Off: the curve is added as its own line.
+5368	Join into one line
+5369	Select two open lines. The curve joins their nearest ends and carries on in each line's direction.
+5370	Blend
+5371	smooth curve
+5372	How much wobble is taken out. 10 makes long, calm curves.
+5373	Keep corners sharper than
+5374	A turn of more than this stays a sharp corner. Lower keeps more corners.
+5375	Works on lines and curves (freehand, traced pictures). The ends of open lines stay where they are.
+5376	Smooth
+5377	Smoothed {n} line(s).
+5378	Select lines or curves to smooth (shapes such as rectangles and text are not changed; Convert to Path first).
+5379	3D Model to Depth Map...
+5380	The model has no triangles.
+5381	The model is flat from this side. Choose another side to look from.
+5382	3D Model to Depth Map
+5383	Model: {}
+5384	Look from
+5385	 mm per pixel
+5386	Smaller is finer. 0.1 mm suits most diode lasers (about 254 dots per inch).
+5387	Off: the highest part of the model stays untouched and low parts are burned deeper, so the burn looks like the model. On: the opposite, for a mould.
+5388	Invert (high parts burned deepest)
+5389	{} x {} pixels, {} x {} (the model's real size).
+5390	Burn it on a Picture layer in Grayscale mode. Several passes at low power give more depth than one strong pass.
+5391	{} depth map
+5392	Added the depth map. Put it on a Picture layer set to Grayscale to burn it in 3D.
+5393	3D model (STL)
+5394	Turn a 3D model (STL) into a grey picture for 3D engraving: high parts white, low parts dark, at the model's real size.
+5395	Choose a 3D model (STL) for its depth map
+5396	font-{f}

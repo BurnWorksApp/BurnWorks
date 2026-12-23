@@ -35,6 +35,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 ## Drawing and editing
 
 - Lines, rectangles, ellipses, polygons, stars, curves, freehand drawing and text
+- **Font previews**: the font list shows every font's name in that font, with Find a font; after choosing one, Up and Down step through the fonts on your text
 - **Sketches**: lines, arcs and curves held by rules and measurements
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
 - Knife (cut shapes in two along a line) and Eraser (rub part of a shape away)
@@ -51,6 +52,9 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Automatic guidelines**: while you drag shapes, their edges and middle jump into line with other shapes and the bed, and a pink line shows what they line up with. Hold Alt to move freely; Edit > Settings turns them off
 - **Steady moves**: a slip of the hand as you let go of a dragged shape is undone (Steady release). While dragging, Shift keeps the move straight, Ctrl+Shift moves the shapes a tenth as far as the mouse, Enter locks them where they are, and Esc puts them back; the keys show along the bottom of the design
 - **Corner Radius** (Tools): round, inverted round or chamfer the sharp corners of any line, rectangle, polygon or star
+- **Blend Curves** (Tools): join two open lines at their nearest ends with a smooth curve that carries on in each line's direction, no kink; choose how far it bulges
+- **Smooth Curve** (Tools): take the wobble out of freehand or traced lines while real corners stay sharp and the ends stay put
+- **3D Model to Depth Map** (Tools): turn an STL model into a grey picture for 3D relief engraving, seen from any side, at the model's real size; high parts stay white, low parts burn deepest (or invert for a mould)
 - **Remove Shared Edges** (Tools): where outlines lie on top of each other, the line is cut once
 - **Lock / Unlock** with Ctrl+Alt+L
 - Box select by direction: drag right (red box) to pick shapes wholly inside it, drag left (green box) to pick every shape it touches; Shift-click adds, Ctrl-click adds or takes away

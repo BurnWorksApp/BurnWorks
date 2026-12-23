@@ -181,7 +181,12 @@ pub fn bend_lines(lines: &mut Vec<(Vec<Pt>, bool)>, deg: f64, distort: bool) {
         let fit = groups.iter().position(|(g, _)| { let o = s.1.min(g.1) - s.0.max(g.0); o > 0.6 * (s.1 - s.0).min(g.1 - g.0).max(1e-9) });
         match fit { Some(k) => { let g = &mut groups[k]; g.0 = (g.0 .0.min(s.0), g.0 .1.max(s.1)); g.1.push(i); } None => groups.push((s, vec![i])) }
     }
+    // Script fonts join their letters, so a whole word can be one piece: turning it as a block would leave it
+    // straight. A piece much wider than the text is tall is bent along the circle instead (gently, like Distort).
+    let tall = (b[3] - b[1]).max(1e-9);
+    let step = (w / 400.0).max(0.02);
     for (s, idx) in groups {
+        if s.1 - s.0 > 1.5 * tall { for i in idx { let closed = lines[i].1; lines[i].0 = shapeops::densify(&lines[i].0, closed, step).into_iter().map(|q| place(q.0, q.1)).collect(); } continue; }
         let gx = (s.0 + s.1) / 2.0;
         let at = place(gx, yref);
         let a = (gx - cx) / r;
