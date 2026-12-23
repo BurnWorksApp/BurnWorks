@@ -95,6 +95,8 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (MakerSign, "Tools > Makers"),
     (MakerKeychain, "Tools > Makers"),
     (MakerOrnament, "Tools > Makers"),
+    (MakerKerf, "Tools > Makers"),
+    (MakerProduct, "Tools > Makers"),
     (MakerPack, "Tools > Makers"),
     (EditNodes, "Tools"),
     (TrimShapes, "Tools"),

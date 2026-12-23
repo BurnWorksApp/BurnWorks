@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.81.0 (2026-12-23) - beta
+
+Kerf finder and Product templates
+
+- Kerf finder (Tools > Makers): cut one test square, measure the piece (and the hole, if you can) with calipers, and BurnWorks works out the kerf. Put it on the layer's Kerf Offset (half the kerf) or into the Box maker in one click, and keep it in a list per material and thickness for next time.
+- Product templates (Tools > Makers): round and square coasters, round ornaments, pet tags, dog tags, keychain tags, bookmarks and desk name plates at their usual sizes, ready to cut, with the engraving area and a line of text ready to change.
+- Ready-made blanks too: slate coasters, ceramic tiles, cutting boards and tumbler wraps (π × the tumbler's diameter, for a rotary attachment). Their outline goes on a guide layer that is set not to burn, so you can line the blank up with Frame.
+- Czech, Spanish and Russian translate all of it.
+
 ## 0.80.0 (2026-12-22) - beta
 
 Photo Lab's AI tools, through the AI chat's own service

@@ -4417,3 +4417,110 @@
 5190	Odpověď AI neobsahovala obrys. Jak to opravit: zkuste to znovu.
 5191	Claude Code neodpověděl ({1}). Jak to opravit: jednou otevřete Claude Code a přihlaste se, pak to zkuste znovu.
 5192	Claude Code se nepodařilo spustit ({1}).
+5193	Šablony výrobků...
+5194	Hledání spáry...
+5198	fotografii se nepodařilo zmenšit
+5199	fotografii se nepodařilo zmenšit ({e})
+5202	v nastavení AI chatu vyberte model, který vidí obrázky (pro Ollamu model pro obrázky, například llava nebo llama3.2-vision)
+5203	počkejte minutu a zkuste to znovu
+5204	Claude Code nebyl na tomto počítači nalezen. Jak to opravit: v AI chatu otevřete Nastavit a vyberte Claude Code.
+5207	bez odpovědi
+5209	Hledání spáry
+5210	Šablony výrobků
+5221	není vybrán žádný model
+5222	Zkušební čtverec musí mít 5 až 200 mm.
+5223	Zadejte šířku vyříznutého čtverce.
+5224	Otvor je změřen menší než dílek.\n\nJak to opravit: otvor je prázdný čtverec, který zůstal v rámečku, a je vždy o něco větší než dílek. Změřte oba znovu.
+5225	Dílek je změřen větší než nakreslených {} mm.\n\nJak to opravit: nastavte pro zkoušku Kompenzaci spáry vrstvy na 0, vyřízněte ji znovu a měřte přes střed dílku.
+5226	To je víc než 1 mm spáry, mnohem víc, než laser vypálí.\n\nJak to opravit: zkontrolujte velikost zkoušky a zadaná čísla (vše v mm).
+5227	Kulatá ozdoba
+5228	Kulatý podtácek
+5229	Čtvercový podtácek
+5230	Štítek na klíče
+5231	Záložka
+5232	Psí známka
+5233	Známka pro mazlíčka
+5234	Jmenovka na stůl
+5235	Břidlicový podtácek (polotovar)
+5236	Keramická dlaždice (polotovar)
+5237	Obal na termohrnek (polotovar)
+5238	Prkénko (polotovar)
+5239	4 palce (102 mm)
+5240	95 mm
+5241	3,5 palce (89 mm)
+5242	3 palce (76 mm)
+5243	1,25 palce (32 mm)
+5244	1,5 palce (38 mm)
+5245	1 palec (25 mm)
+5246	51 × 29 mm
+5247	40 × 25 mm
+5248	60 × 35 mm
+5249	50 × 30 mm
+5250	40 × 140 mm
+5251	2 × 6 palců (51 × 152 mm)
+5252	50 × 150 mm
+5253	10 × 2 palce (254 × 51 mm)
+5254	8 × 2 palce (203 × 51 mm)
+5255	200 × 60 mm
+5256	4 palce, kulatý (102 mm)
+5257	4 palce, čtvercový (102 mm)
+5258	6 palců (152 mm)
+5259	4,25 palce (108 mm)
+5260	11 × 17 palců (279 × 432 mm)
+5261	9 × 12 palců (229 × 305 mm)
+5262	8 × 11 palců (203 × 279 mm)
+5263	Změřte svůj hrnek
+5264	Hotový polotovar: gravíruje se jen text a obrázky. Jeho obrys jde na pomocnou vrstvu, která se nepálí, takže polotovar srovnáte pomocí Rámečku.
+5265	Hotové prkénko: gravíruje se jen text a obrázky. Jeho obrys jde na pomocnou vrstvu, která se nepálí; prkénka se liší, tak to své změřte.
+5266	Plochý obal pro gravírování dokola termohrnku s rotačním nástavcem: dlouhý jako obvod hrnku (π × průměr). Průměr změřte tam, kde budete gravírovat. Jeho obrys jde na pomocnou vrstvu, která se nepálí.
+5267	Vyřezává se z desky: obrys a případný otvor se řežou, text se gravíruje na jiné vrstvě.
+5268	Váš text
+5269	Velikost musí být 5 až 2000 mm v každém směru.
+5270	Okraj nemůže být menší než 0.
+5271	Otvor musí mít 1 až 30 mm.
+5272	Polotovar je pro svůj otvor a okraj příliš malý.\n\nJak to opravit: zvětšete ho, nebo zmenšete otvor či okraj.
+5273	Obrys polotovaru (nepálí se)
+5274	Zjistěte spáru svého laseru: jak širokou čáru vypálí. Vyřízněte zkoušku ze svého materiálu, změřte ji posuvným měřítkem a BurnWorks spáru spočítá.
+5275	1. Vyřízněte zkoušku
+5277	Čtverec, který se vyřízne z rámečku. 20 mm se snadno měří.
+5278	Vrstva {} má Kompenzaci spáry {}, který by zkoušku změnil.\n\nJak to opravit: při řezání zkoušky ho nastavte na 0.
+5279	Čtverec {} mm v rámečku, obojí řezané na vrstvě {}.
+5280	Vytvořit zkoušku
+5281	2. Změřte ji
+5283	Dílek
+5284	Přes střed čtvercového dílku, který vypadl.
+5285	Otvor (pokud můžete)
+5286	Přes střed čtvercového otvoru, který zůstal v rámečku. S oběma čísly nezáleží na tom, jak přesné je vaše měřítko. Nechte 0 pro měření jen dílku.
+5287	Spára: {}  (Kompenzace spáry: {})
+5288	Použít na vrstvu {}
+5289	Nastaví Kompenzaci spáry vrstvy na polovinu spáry, takže vyřezané díly mají nakreslenou velikost.
+5290	Vrstva {} má teď Kompenzaci spáry {}.
+5291	Použít ve Výrobě krabic
+5292	3 mm březová překližka
+5293	Uloží tuto spáru do seznamu níže pro příště.
+5294	Nejdřív zadejte název materiálu.
+5295	Uložit
+5296	Zadejte, co jste naměřili.
+5297	Uložené spáry
+5299	Odebrat ze seznamu
+5300	Výrobek
+5301	Běžná velikost
+5302	Průměr hrnku v místě gravírování.
+5303	Průměr
+5304	Výška gravírovaného pásu.
+5305	Průměr otvoru pro kroužek, stužku nebo střapec.
+5306	Jak daleko od okraje zůstává gravírovaná plocha.
+5307	Okraj
+5308	Jeden řádek uprostřed gravírované plochy. Pro žádný text nechte prázdné. Později ho změníte pomocí Upravit text.
+5309	Text na vrstvě
+5312	Pomocná vrstva
+5313	Ukázat gravírovanou plochu
+5314	Čára na pomocné vrstvě kolem místa pro text a obrázky.
+5315	{} × {} mm. Gravírovaná plocha asi {} × {} mm.
+5316	Text je na stejné vrstvě jako obrys, takže by se prořízl.\n\nJak to opravit: dejte text na jinou vrstvu nastavenou na gravírování.
+5317	Pomocná vrstva se používá i k pálení, a pomocné čáry se nikdy nepálí.\n\nJak to opravit: vyberte pro pomocné čáry vlastní vrstvu.
+5318	Pomocná vrstva ({}) je nastavena tak, aby se nepálila.
+5319	Vytvořit
+5320	Pomocná vrstva se používá i k pálení.\n\nJak to opravit: vyberte pro pomocné čáry vlastní vrstvu.
+5321	Zjistěte spáru svého laseru: vyřízněte jeden zkušební čtverec, změřte ho a dejte spáru na vrstvu nebo do Výroby krabic. Ukládá se pro každý materiál.
+5322	Podtácky, ozdoby, známky, záložky, jmenovky, břidlice, dlaždice, prkénka a obaly na termohrnky v běžných velikostech, s gravírovanou plochou a vaším textem.

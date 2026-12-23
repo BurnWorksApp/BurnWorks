@@ -96,6 +96,8 @@ pub fn about(a: Act) -> &'static str {
         PhotoLab => "Get a photo ready to burn: pick a material for a one-click start, or build your own steps (local contrast, curves, sharpen, masks...) and see it before, after, or as the laser will burn it. Save the steps as a workflow to use again.",
         MakerKeychain => "Make a name keychain: one cut outline round the whole name, with a ring for the key ring; the name is engraved.",
         MakerOrnament => "Make a Christmas ornament: bauble, star, tree or heart, with a hanging hole, a border line and a name or year.",
+        MakerKerf => "Find your laser's kerf: cut one test square, measure it, and put the kerf on a layer or in the Box maker. Kept per material.",
+        MakerProduct => "Coasters, ornaments, tags, bookmarks, name plates, slate, tiles, cutting boards and tumbler wraps at their usual sizes, with the engraving area and your text.",
         MakerSign => "Make a sign or plaque: rectangle, rounded, oval, arched top or banner, with a border line, mounting holes and a line of text.",
         MakerPack => "Make folding card boxes: a tuck-end box, or a tray with or without a lid. Cut lines and fold lines go on different layers.",
         ImportCheckup => "Look over the whole drawing for lines burned twice, outlines broken into pieces, shapes that nearly close, specks, too many points and a size that cannot be right, with a fix for each. It also runs by itself after each import (Settings > Import).",

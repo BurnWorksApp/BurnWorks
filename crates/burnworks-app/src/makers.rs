@@ -860,7 +860,7 @@ fn tray(lp: f64, wp: f64, dp: f64, t: f64) -> Result<Dieline, String> {
 // ---------------------------------------------------------------- the Makers window
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil, Gear, Sign, Pack, Keychain, Ornament }
+pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil, Gear, Sign, Pack, Keychain, Ornament, Kerf, Product }
 
 #[derive(Clone, Debug, Default)]
 pub struct Makers {
@@ -886,13 +886,17 @@ pub struct Makers {
     pub fold_layer: Option<usize>,
     pub key: KeySpec,
     pub orn: OrnSpec,
+    pub kerf: super::products::KerfSpec,
+    pub prod: super::products::ProductSpec,
+    /// The layer for outlines that are only guides (blanks, engraving areas): it is set not to burn.
+    pub guide_layer: Option<usize>,
 }
 
 /// The name a fold-line layer gets when it still has its plain "Layer N" name.
 pub const FOLD_LAYER_NAME: &str = "Fold lines (score)";
 
 /// A drop-down to choose a layer by number. Returns the chosen one.
-fn layer_pick(ui: &mut egui::Ui, id: &str, layers: usize, l: usize) -> usize {
+pub(super) fn layer_pick(ui: &mut egui::Ui, id: &str, layers: usize, l: usize) -> usize {
     let mut l = l;
     egui::ComboBox::from_id_salt(id).selected_text(format!("{}", l + 1)).show_ui(ui, |ui| for k in 0..layers { ui.selectable_value(&mut l, k, format!("{}", k + 1)); });
     l
@@ -955,12 +959,13 @@ impl App {
         let mut made: Option<Result<(Vec<(Kind, usize)>, bool), String>> = None;
         let mut bridges = false;
         let mut name_fold: Option<usize> = None;
+        let mut guide: Option<usize> = None;
         if m.sign.font.is_empty() { m.sign.font = self.tstyle.font.clone(); }
         if m.key.font.is_empty() { m.key.font = self.tstyle.font.clone(); }
         if m.orn.font.is_empty() { m.orn.font = self.tstyle.font.clone(); }
         egui::Window::new("Makers").fits(ctx, super::feel::title_id("Makers")).open(&mut open).default_width(400.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-200.0, 110.0)).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Keychain, "Keychain"), (Tab::Ornament, "Ornament"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
+                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Kerf, "Kerf finder"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Keychain, "Keychain"), (Tab::Ornament, "Ornament"), (Tab::Pack, "Packaging"), (Tab::Product, "Product templates")] { ui.selectable_value(&mut m.tab, t, n); }
             });
             ui.separator();
             let mm = |ui: &mut egui::Ui, label: &str, v: &mut f64, lo: f64, hi: f64, tip: &str| { ui.label(label); crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(0.1).max_decimals(3).suffix(" mm")).on_hover_text(tip); };
@@ -1196,6 +1201,8 @@ impl App {
                         }));
                     }
                 }
+                Tab::Kerf => { if let Some(x) = self.kerf_tab(ui, &mut m) { made = Some(x); } }
+                Tab::Product => { let (x, g) = self.product_tab(ui, &mut m); if x.is_some() { made = x; guide = g; } }
                 Tab::Pack => {
                     ui.label("Folding card boxes. Cut on the outline, fold on the fold lines (scored lightly on their own layer), then glue the flap.");
                     let layers = self.ed.doc.layers.len();
@@ -1238,6 +1245,12 @@ impl App {
             Some(Ok((shapes, centre))) => {
                 self.add_made(shapes, centre);
                 // A fold-line layer still called "Layer N" gets a clear name (part of the same Undo step).
+                // A guide layer is set not to burn, and gets a clear name while it still has its plain one.
+                if let Some(l) = guide.filter(|&l| l < self.ed.doc.layers.len()) {
+                    let x = &mut self.ed.doc.layers[l];
+                    x.output = false;
+                    if x.name == format!("Layer {}", l + 1) { x.name = super::products::GUIDE_LAYER_NAME.into(); }
+                }
                 if let Some(l) = name_fold.filter(|&l| self.ed.doc.layers.get(l).is_some_and(|x| x.name == format!("Layer {}", l + 1))) { self.ed.doc.layers[l].name = FOLD_LAYER_NAME.into(); }
             }
             Some(Err(e)) => self.message = Some(e),

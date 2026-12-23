@@ -4417,3 +4417,110 @@
 5190	La respuesta de la IA no contenía un contorno. Cómo solucionarlo: inténtelo de nuevo.
 5191	Claude Code no respondió ({1}). Cómo solucionarlo: abra Claude Code una vez e inicie sesión, y vuelva a intentarlo.
 5192	No se pudo iniciar Claude Code ({1}).
+5193	Plantillas de productos...
+5194	Buscador del ancho de corte...
+5198	no se pudo reducir la foto
+5199	no se pudo reducir la foto ({e})
+5202	elige un modelo que pueda ver imágenes en la configuración del chat de IA (para Ollama, un modelo de visión como llava o llama3.2-vision)
+5203	espera un minuto y vuelve a intentarlo
+5204	No se encontró Claude Code en este PC. Cómo arreglarlo: abre Configurar en el chat de IA y elige Claude Code.
+5207	sin respuesta
+5209	Buscador del ancho de corte
+5210	Plantillas de productos
+5221	no hay ningún modelo elegido
+5222	El cuadrado de prueba debe medir de 5 a 200 mm.
+5223	Escribe el ancho de la pieza cuadrada que se cortó.
+5224	El agujero mide menos que la pieza.\n\nCómo arreglarlo: el agujero es el cuadrado vacío que queda en el marco, y siempre es un poco más grande que la pieza. Vuelve a medir los dos.
+5225	La pieza mide más que los {} mm con que se dibujó.\n\nCómo arreglarlo: pon a 0 el Desplazamiento de corte de la capa para la prueba, córtala de nuevo y mide por el centro de la pieza.
+5226	Eso es más de 1 mm de ancho de corte, mucho más de lo que quema un láser.\n\nCómo arreglarlo: revisa el tamaño de la prueba y los números que escribiste (todo en mm).
+5227	Adorno redondo
+5228	Posavasos redondo
+5229	Posavasos cuadrado
+5230	Placa para llavero
+5231	Marcapáginas
+5232	Placa de identificación
+5233	Placa para mascota
+5234	Placa con nombre para escritorio
+5235	Posavasos de pizarra (pieza en blanco)
+5236	Azulejo cerámico (pieza en blanco)
+5237	Envoltura para vaso térmico (pieza en blanco)
+5238	Tabla de cortar (pieza en blanco)
+5239	4 pulg. (102 mm)
+5240	95 mm
+5241	3,5 pulg. (89 mm)
+5242	3 pulg. (76 mm)
+5243	1,25 pulg. (32 mm)
+5244	1,5 pulg. (38 mm)
+5245	1 pulg. (25 mm)
+5246	51 × 29 mm
+5247	40 × 25 mm
+5248	60 × 35 mm
+5249	50 × 30 mm
+5250	40 × 140 mm
+5251	2 × 6 pulg. (51 × 152 mm)
+5252	50 × 150 mm
+5253	10 × 2 pulg. (254 × 51 mm)
+5254	8 × 2 pulg. (203 × 51 mm)
+5255	200 × 60 mm
+5256	4 pulg. redondo (102 mm)
+5257	4 pulg. cuadrado (102 mm)
+5258	6 pulg. (152 mm)
+5259	4,25 pulg. (108 mm)
+5260	11 × 17 pulg. (279 × 432 mm)
+5261	9 × 12 pulg. (229 × 305 mm)
+5262	8 × 11 pulg. (203 × 279 mm)
+5263	Mide tu vaso
+5264	Una pieza en blanco ya hecha: solo se graban el texto y las imágenes. Su contorno va en una capa guía que no se quema, para que puedas alinear la pieza con Encuadre.
+5265	Una tabla ya hecha: solo se graban el texto y las imágenes. Su contorno va en una capa guía que no se quema; las tablas varían, así que mide la tuya.
+5266	La envoltura plana para grabar alrededor de un vaso térmico con un accesorio rotativo: tan larga como la vuelta del vaso (π × diámetro). Mide el diámetro donde vas a grabar. Su contorno va en una capa guía que no se quema.
+5267	Se corta de una plancha: el contorno y el agujero, si lo hay, se cortan; el texto se graba en otra capa.
+5268	Tu texto
+5269	El tamaño debe ser de 5 a 2000 mm en cada sentido.
+5270	El margen no puede ser menor que 0.
+5271	El agujero debe medir de 1 a 30 mm.
+5272	La pieza es demasiado pequeña para su agujero y su margen.\n\nCómo arreglarlo: hazla más grande, o el agujero o el margen más pequeños.
+5273	Contorno de la pieza (no se quema)
+5274	Averigua el ancho de corte de tu láser: el ancho de la línea que quema. Corta la prueba de tu material, mídela con un calibre y BurnWorks calcula el ancho de corte.
+5275	1. Corta la prueba
+5277	El cuadrado que se corta de un marco. 20 mm se miden con facilidad.
+5278	La capa {} tiene un Desplazamiento de corte de {}, que cambiaría la prueba.\n\nCómo arreglarlo: ponlo a 0 mientras cortas la prueba.
+5279	Un cuadrado de {} mm dentro de un marco, los dos cortados en la capa {}.
+5280	Crear prueba
+5281	2. Mídela
+5283	Pieza
+5284	Por el centro de la pieza cuadrada que se soltó.
+5285	Agujero (si puedes)
+5286	Por el centro del agujero cuadrado que queda en el marco. Con los dos números el resultado no depende de lo exacto que sea tu calibre. Deja 0 para usar solo la pieza.
+5287	Ancho de corte: {}  (Desplazamiento de corte: {})
+5288	Usar en la capa {}
+5289	Pone el Desplazamiento de corte de la capa en la mitad del ancho de corte, para que las piezas cortadas salgan del tamaño dibujado.
+5290	La capa {} tiene ahora un Desplazamiento de corte de {}.
+5291	Usar en el Creador de cajas
+5292	contrachapado de abedul de 3 mm
+5293	Guarda este ancho de corte en la lista de abajo para la próxima vez.
+5294	Escribe primero el nombre del material.
+5295	Guardar
+5296	Escribe lo que mediste.
+5297	Anchos de corte guardados
+5299	Quitar de la lista
+5300	Producto
+5301	Tamaño habitual
+5302	El diámetro del vaso donde vas a grabar.
+5303	Diámetro
+5304	La altura de la banda grabada.
+5305	Diámetro del agujero para una anilla, una cinta o una borla.
+5306	A qué distancia del borde queda la zona de grabado.
+5307	Margen
+5308	Una línea en el centro de la zona de grabado. Déjalo vacío para no poner texto. Cámbialo después con Editar texto.
+5309	Texto en la capa
+5312	Capa guía
+5313	Mostrar la zona de grabado
+5314	Una línea en la capa guía alrededor del espacio para texto e imágenes.
+5315	{} × {} mm. Zona de grabado de unos {} × {} mm.
+5316	El texto está en la misma capa que el contorno, así que se cortaría de lado a lado.\n\nCómo arreglarlo: pon el texto en otra capa preparada para grabar.
+5317	La capa guía también se usa para quemar, y las líneas guía nunca se queman.\n\nCómo arreglarlo: elige una capa solo para la guía.
+5318	La capa guía ({}) está configurada para no quemarse.
+5319	Crear
+5320	La capa guía también se usa para quemar.\n\nCómo arreglarlo: elige una capa solo para la guía.
+5321	Averigua el ancho de corte de tu láser: corta un cuadrado de prueba, mídelo y pon el ancho de corte en una capa o en el Creador de cajas. Se guarda por material.
+5322	Posavasos, adornos, placas, marcapáginas, placas con nombre, pizarra, azulejos, tablas de cortar y envolturas para vasos en sus tamaños habituales, con la zona de grabado y tu texto.

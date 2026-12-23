@@ -42,6 +42,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - **Merge** (Ctrl+M, also in the tool column), like Tinkercad's Group: the selected shapes become one shape, and shapes marked as holes (H, drawn grey) are cut out of it. **Unmerge** (Ctrl+Shift+U, or Ungroup) gives the shapes back, moved and sized as the merged shape has been since.
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
 - Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, name keychains, Christmas ornaments (bauble, star, tree, heart), and packaging (tuck-end boxes, trays, and trays with lids)
+- **Product templates** (Tools > Makers): round and square coasters, ornaments, pet tags, dog tags, keychain tags, bookmarks, desk name plates, and ready-made slate coasters, tiles, cutting boards and tumbler wraps at their usual sizes. The engraving area and a line of text are ready; a blank's outline goes on a guide layer that is not burned, for lining it up with Frame.
+- **Kerf finder** (Tools > Makers): cut one test square, measure the piece (and the hole) with calipers, and the kerf goes on the layer's Kerf Offset or into the Box maker; kerfs are kept per material and thickness.
 - Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches
 - **Bend Text**: drag the blue dot in a selected text up (rainbow) or down (smile) to curve it around a circle, or type the angle in Bend; double-click the dot to straighten. Distort decides whether the letters curve too; the text stays editable
 - Undo history, snapping to the grid and to other shapes

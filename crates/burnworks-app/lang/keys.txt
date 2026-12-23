@@ -5124,3 +5124,135 @@
 5190	The AI's answer had no outline in it. How to fix it: try again.
 5191	Claude Code did not answer ({err}). How to fix it: open Claude Code once and sign in, then try again.
 5192	Claude Code could not be started ({e}).
+5193	Product Templates...
+5194	Kerf Finder...
+5195	Ctrl+Alt+L
+5196	This photo will be engraved with a laser, without its background. Find the main subject (the people, pets or main object) and trace its outline closely, including hair, ears and fingers. Answer with JSON only, no other words: {"polygons": [[[x, y], [x, y], ...]]}. x and y are from 0 to 1000: x across from the left edge, y down from the top edge. Use 60 to 200 points per outline, in order round the edge. Give one outline for each separate subject (two people standing apart: two outlines).
+5197	This photo will be engraved with a laser on {material}. Choose the image steps that will make it engrave best: usually turn it grey, fix the light, add local contrast and some sharpening, and invert it for materials where burning makes light marks (slate, anodised aluminium, glass, dark stone, black acrylic). Leave out steps that do not help. Do not dither: the laser program does that. Answer with JSON only, no other words: {{"steps": [ ... ], "why": "one or two short sentences"}}. Each step is one of these, with its settings changed to suit the photo:\n{}
+5198	the photo could not be made smaller
+5199	the photo could not be made smaller ({e})
+5200	Authorization
+5201	data:image/jpeg;base64,{b64}
+5202	choose a model that can see pictures in the AI chat set-up (for Ollama, a vision model such as llava or llama3.2-vision)
+5203	wait a minute and try again
+5204	Claude Code was not found on this PC. How to fix it: open Set up in the AI chat and choose Claude Code.
+5205	Look at the picture {} (read it with your Read tool). {question}
+5206	Read
+5207	no answer
+5208	Ben
+5209	Kerf finder
+5210	Product templates
+5211	key layer
+5212	{:.0} × {:.0} mm
+5213	orn layer
+5214	{name}.bwflow
+5215	photo lab ai
+5216	photo lab
+5217	photolab step
+5218	out 
+5219	in 
+5220	Sobel
+5221	no model chosen
+5222	The test square must be 5 to 200 mm across.
+5223	Type the width of the square piece that was cut out.
+5224	The hole measured smaller than the piece.\n\nHow to fix it: the hole is the empty square left in the frame, and it is always a little bigger than the piece. Measure both again.
+5225	The piece measured bigger than the {} mm it was drawn.\n\nHow to fix it: set the layer's Kerf Offset to 0 for the test, cut it again, and measure across the middle of the piece.
+5226	That is more than 1 mm of kerf, far more than a laser burns away.\n\nHow to fix it: check the test size and the numbers you typed (all in mm).
+5227	Round ornament
+5228	Round coaster
+5229	Square coaster
+5230	Keychain tag
+5231	Bookmark
+5232	Dog tag
+5233	Pet tag
+5234	Desk name plate
+5235	Slate coaster (blank)
+5236	Ceramic tile (blank)
+5237	Tumbler wrap (blank)
+5238	Cutting board (blank)
+5239	4 in (102 mm)
+5240	95 mm
+5241	3.5 in (89 mm)
+5242	3 in (76 mm)
+5243	1.25 in (32 mm)
+5244	1.5 in (38 mm)
+5245	1 in (25 mm)
+5246	51 × 29 mm
+5247	40 × 25 mm
+5248	60 × 35 mm
+5249	50 × 30 mm
+5250	40 × 140 mm
+5251	2 × 6 in (51 × 152 mm)
+5252	50 × 150 mm
+5253	10 × 2 in (254 × 51 mm)
+5254	8 × 2 in (203 × 51 mm)
+5255	200 × 60 mm
+5256	4 in round (102 mm)
+5257	4 in square (102 mm)
+5258	6 in (152 mm)
+5259	4.25 in (108 mm)
+5260	11 × 17 in (279 × 432 mm)
+5261	9 × 12 in (229 × 305 mm)
+5262	8 × 11 in (203 × 279 mm)
+5263	Measure your tumbler
+5264	A ready-made blank: only the text and pictures are engraved. Its outline goes on a guide layer that is not burned, so you can line the blank up with Frame.
+5265	A ready-made board: only the text and pictures are engraved. Its outline goes on a guide layer that is not burned; boards vary, so measure yours.
+5266	The flat wrap for engraving round a tumbler with a rotary attachment: as long as the tumbler is round (π × diameter). Measure the diameter where you engrave. Its outline goes on a guide layer that is not burned.
+5267	Cut out of a sheet: the outline and any hole are cut, the text is engraved on another layer.
+5268	Your text
+5269	The size must be 5 to 2000 mm each way.
+5270	The margin cannot be less than 0.
+5271	The hole must be 1 to 30 mm across.
+5272	The blank is too small for its hole and margin.\n\nHow to fix it: make it bigger, or the hole or the margin smaller.
+5273	Blank outline (not burned)
+5274	Find your laser's kerf: how wide a line it burns away. Cut the test from your material, measure it with calipers, and BurnWorks works the kerf out.
+5275	1. Cut the test
+5276	kerf test
+5277	The square that is cut out of a frame. 20 mm is easy to measure.
+5278	Layer {} has a Kerf Offset of {}, which would change the test.\n\nHow to fix it: set it to 0 while you cut the test.
+5279	A {} mm square inside a frame, both cut on layer {}.
+5280	Make test
+5281	2. Measure it
+5282	kerf measure
+5283	Piece
+5284	Across the middle of the square piece that fell out.
+5285	Hole (if you can)
+5286	Across the middle of the square hole left in the frame. With both numbers the result does not depend on how exact your calipers are. Leave 0 to use the piece only.
+5287	Kerf: {}  (Kerf Offset: {})
+5288	Use on layer {}
+5289	Sets the layer's Kerf Offset to half the kerf, so cut parts come out the size they are drawn.
+5290	Layer {} now has a Kerf Offset of {}.
+5291	Use in the Box maker
+5292	3 mm birch plywood
+5293	Keeps this kerf in the list below for next time.
+5294	Type the material's name first.
+5295	Keep
+5296	Type what you measured.
+5297	Kept kerfs
+5298	kept kerfs
+5299	Remove from the list
+5300	Product
+5301	Common size
+5302	Across the tumbler where you engrave.
+5303	Diameter
+5304	The height of the engraving band.
+5305	Diameter of the hole for a ring, ribbon or tassel.
+5306	How far the engraving area keeps from the edge.
+5307	Margin
+5308	One line in the middle of the engraving area. Leave empty for none. Change it later with Edit Text.
+5309	Text on layer
+5310	product text layer
+5311	product guide layer
+5312	Guide layer
+5313	Show the engraving area
+5314	A line on the guide layer round the space for text and pictures.
+5315	{} × {} mm. Engraving area about {} × {} mm.
+5316	The text is on the same layer as the outline, so it would be cut right through.\n\nHow to fix it: choose another layer for the text, set up to engrave.
+5317	The guide layer is also used for burning, and guide lines are never burned.\n\nHow to fix it: choose a layer of its own for the guide.
+5318	The guide layer ({}) is set not to burn.
+5319	Make it
+5320	The guide layer is also used for burning.\n\nHow to fix it: choose a layer of its own for the guide.
+5321	Find your laser's kerf: cut one test square, measure it, and put the kerf on a layer or in the Box maker. Kept per material.
+5322	Coasters, ornaments, tags, bookmarks, name plates, slate, tiles, cutting boards and tumbler wraps at their usual sizes, with the engraving area and your text.
+5323	shared edges
+5324	corner radius
