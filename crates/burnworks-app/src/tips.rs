@@ -98,6 +98,8 @@ pub fn about(a: Act) -> &'static str {
         MakerOrnament => "Make a Christmas ornament: bauble, star, tree or heart, with a hanging hole, a border line and a name or year.",
         MakerKerf => "Find your laser's kerf: cut one test square, measure it, and put the kerf on a layer or in the Box maker. Kept per material.",
         BeginnerMode => "Only the everyday tools show: drawing, text, pictures, makers, lining up and burning. Click again for Full Mode, with every tool, menu and panel. The search box still finds everything.",
+        BlendCurves => "Join two open lines at their nearest ends with a smooth curve that carries on in each line's direction, so there is no kink. Bulge sets how far it swings out.",
+        SmoothCurve => "Take the wobble out of shaky lines (freehand drawing, traced pictures) and keep the real corners sharp. The ends stay put.",
         MakerProduct => "Coasters, ornaments, tags, bookmarks, name plates, slate, tiles, cutting boards and tumbler wraps at their usual sizes, with the engraving area and your text.",
         MakerSign => "Make a sign or plaque: rectangle, rounded, oval, arched top or banner, with a border line, mounting holes and a line of text.",
         MakerPack => "Make folding card boxes: a tuck-end box, or a tray with or without a lid. Cut lines and fold lines go on different layers.",

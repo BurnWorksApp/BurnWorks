@@ -1064,12 +1064,12 @@ impl Editor {
         s.len()
     }
     /// The selected lines as plain (points, closed) lists, and which shapes they came from.
-    fn lines_sel(&self) -> (Vec<usize>, Vec<(Vec<Pt>, bool)>, usize) {
+    pub(crate) fn lines_sel(&self) -> (Vec<usize>, Vec<(Vec<Pt>, bool)>, usize) {
         let s: Vec<usize> = self.sel.iter().copied().filter(|&i| !self.is_locked(i) && matches!(self.doc.objs[i].kind, Kind::Path { .. } | Kind::Multi { .. })).collect();
         let lines = s.iter().flat_map(|&i| self.doc.objs[i].outlines()).map(|p| (p.pts, p.closed)).collect();
         (s.clone(), lines, s.first().map(|&i| self.doc.objs[i].layer).unwrap_or(0))
     }
-    fn put_lines(&mut self, gone: &[usize], lines: Vec<(Vec<Pt>, bool)>, layer: usize) {
+    pub(crate) fn put_lines(&mut self, gone: &[usize], lines: Vec<(Vec<Pt>, bool)>, layer: usize) {
         let opts = self.opts_of(gone);
         self.keep();
         let new = lines.into_iter().filter(|l| l.0.len() > 1).map(|(pts, closed)| Obj { kind: Kind::Path { pts, closed }, at: ID, layer, group: None, locked: false, opts: opts.clone() }).collect();

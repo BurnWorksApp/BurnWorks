@@ -5271,3 +5271,19 @@
 5337	Automatic guidelines
 5338	automatic guidelines smart guides alignment line up edges middles while dragging moving shapes pink lines
 5339	While shapes are dragged, their edges and middle jump into line with other shapes and the bed (within 8 pixels), and a pink line shows what they line up with. Hold Alt to move freely.
+5340	I framed the job, and it sits where I want it on the material
+5341	The laser is focused for this material
+5342	The layer settings are right for this material
+5343	The exhaust or fan is on
+5344	Frame traces where the job will burn, with the laser off. BurnWorks ticks this by itself after a Frame of this same job.
+5345	A laser out of focus burns wide, weak lines and may not cut through. Set the focus for this material's thickness.
+5346	Speed, power and passes for another material can burn through, set fire, or not mark at all. The Material Library and Material Test help.
+5347	Burning makes smoke and fumes that should not stay in the room.
+5348	Before you burn
+5349	Framed: you framed this job since it last changed
+5350	Not framed since the design last changed. Cancel, press Frame to see where it burns, then Start again.
+5351	Steps the Start window asks about before every burn:
+5352	Laser focused
+5353	Exhaust or fan on
+5354	Framed the job
+5355	Settings right for the material

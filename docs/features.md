@@ -9,6 +9,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Power is never sent above 100%, and every job is checked against your design before it is sent
 - Nothing burns until BurnWorks has read the laser's own bed size, top speed and 100% power value
 - The Start window shows the time a job takes and asks you to confirm the safety checks
+- **Before you burn** steps in the Start window: framed the job (ticked by itself after a Frame of this same job, with a reminder when the design changed since), laser focused, layer settings right for the material, exhaust on. Each can be switched off in Device Settings > Job checklist
 - Laser-mode check (`$32`), protected safety settings, and Windows kept awake during jobs
 - **Job Queue**: designs, projects or G-code files lined up with copies and a note each. The queue never starts a job by itself: Start next opens the normal Start window, and STOP pauses the queue and holds the stopped job
 - A job sent while the head is still moving waits for it to stand still instead of being refused

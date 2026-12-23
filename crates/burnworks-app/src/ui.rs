@@ -150,6 +150,8 @@ mod bar_order;
 pub mod beginner;
 #[path = "guides.rs"]
 pub mod guides;
+#[path = "jobsteps.rs"]
+pub mod jobsteps;
 #[path = "feel.rs"]
 pub mod feel;
 #[path = "live_adjust.rs"]
@@ -434,6 +436,10 @@ pub struct App {
     mode_ask: bool,
     /// The automatic guidelines showing while shapes are dragged (guides.rs).
     guides: Vec<guides::Guide>,
+    /// The box of the job last framed (design coordinates), and the job steps ticked in the Start window (jobsteps.rs).
+    framed: Option<[f64; 4]>,
+    step_ticks: [bool; 4],
+    ready_framed: bool,
     /// Set Home Here: the question is open.
     home_ask: bool,
     /// Layer colours changed by hand, to be remembered for new designs when the mouse is let go (feel.rs).
@@ -528,9 +534,9 @@ pub struct App {
 
 /// Settings remembered by the shape tool windows.
 #[derive(Clone)]
-struct ToolParams { shared_tol: f64, nest_shared: bool, corner_r: f64, corner_style: crate::corners::Style, focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, path_in: bool, path_gap: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
+struct ToolParams { blend_bulge: f64, blend_join: bool, sm_strength: u32, sm_corner: f64, shared_tol: f64, nest_shared: bool, corner_r: f64, corner_style: crate::corners::Style, focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, path_in: bool, path_gap: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
 impl Default for ToolParams {
-    fn default() -> Self { ToolParams { shared_tol: 0.05, nest_shared: false, corner_r: 3.0, corner_style: crate::corners::Style::Round, focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, path_in: false, path_gap: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
+    fn default() -> Self { ToolParams { blend_bulge: 1.0, blend_join: true, sm_strength: 5, sm_corner: 60.0, shared_tol: 0.05, nest_shared: false, corner_r: 3.0, corner_style: crate::corners::Style::Round, focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, path_in: false, path_gap: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
 }
 
 /// What a picture preview was made from; any change makes a new one.
@@ -553,7 +559,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, pwm_want: 1000.0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, guides: vec![], home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, guides: vec![], framed: None, step_ticks: [false; 4], ready_framed: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -652,7 +658,7 @@ impl App {
         if let Some(r) = &self.working {
             if let Ok(x) = r.try_recv() {
                 self.working = None;
-                match x { Ok(j) => { self.ready = Some(j); self.checked = [false; 3]; self.notes_read = false; self.extra_checked = vec![false; self.prefs.checklist.len()]; self.pump_on = false; } Err(e) => self.message = Some(explain(&e)) }
+                match x { Ok(j) => { self.ready = Some(j); self.checked = [false; 3]; self.notes_read = false; self.extra_checked = vec![false; self.prefs.checklist.len()]; self.pump_on = false; self.step_ticks = [false; 4]; self.ready_framed = self.ready_info.is_none() && self.framed_now(); } Err(e) => self.message = Some(explain(&e)) }
             }
         }
         // Frame continuously (Device Settings): once a laser-off frame is done, go round again. Anything else stops it.
@@ -1057,7 +1063,7 @@ impl App {
                 if !self.prefs.beginner { ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); }); }
                 self.items(ui, &[ImportCheckup], s);
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerKeychain, MakerOrnament, MakerPack, MakerKerf, MakerProduct], s));
-                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
+                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, BlendCurves, SmoothCurve, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 if !self.prefs.beginner { ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); }); }
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch, JoiningPin], s);
@@ -1995,6 +2001,7 @@ impl App {
         let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
         for q in &shapes { if let Body::Paths(v) = &q.body { for p in v.iter().flat_map(|p| &p.pts) { b = [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]; } } else if let Body::Image(r) = &q.body { b = [b[0].min(r.x), b[1].min(r.y), b[2].max(r.x + r.w_mm), b[3].max(r.y + r.h_mm)]; } }
         if b[0] > b[2] { self.message = Some("There is nothing to frame.\n\nHow to fix it: put shapes on a layer with Output on (or select some, with Cut Selected Graphics).".into()); return; }
+        if self.machine(s).is_some() { self.framed = Some(b); }
         self.frame_box(b, s, false);
     }
 
@@ -2065,9 +2072,10 @@ impl App {
             if pump { ui.checkbox(&mut self.pump_on, "The air assist pump is switched on").on_hover_text("A layer in this job has Air on. Your air pump is switched by hand (Device Settings), so BurnWorks cannot switch it on for you. Air keeps flames down and the lens clean."); }
             if self.extra_checked.len() != self.prefs.checklist.len() { self.extra_checked = vec![false; self.prefs.checklist.len()]; }
             for (k, item) in self.prefs.checklist.iter().enumerate() { ui.checkbox(&mut self.extra_checked[k], item).on_hover_text("Your own checklist item (Device Settings > Basic Settings)"); }
+            let steps_ok = { let design = self.ready_info.is_none(); self.job_steps_ui(ui, design) };
             let tune_label = format!("Optional: play a tune when this job finishes ({})", self.tune_name()); ui.checkbox(&mut self.play_tune, tune_label).on_hover_text("Not needed to start. When the job finishes (not when stopped), the motors play a short tune of 15 seconds or less, laser off. Choose the tune in Device Settings. STOP ends it at once.");
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.checked.iter().all(|c| *c) && (self.notes_read || !notes_due) && self.extra_checked.iter().all(|c| *c) && (self.pump_on || !pump) && script_bad.is_none() && self.idle(s), egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
+                if ui.add_enabled(self.checked.iter().all(|c| *c) && (self.notes_read || !notes_due) && self.extra_checked.iter().all(|c| *c) && steps_ok && (self.pump_on || !pump) && script_bad.is_none() && self.idle(s), egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
                 if ui.button("Cancel").clicked() { cancel = true; }
             });
             // A job sent while the head is still moving (for example back to the finish position after the last job)
@@ -2233,6 +2241,22 @@ impl App {
                     });
                     ui.weak("Only shapes on Line (cut) layers change; they become open lines. Fill and Picture layers are left alone.");
                     go = ui.button("OK").clicked();
+                }
+                BlendCurves => {
+                    egui::Grid::new("blend curves").num_columns(2).show(ui, |ui| {
+                        ui.label("Bulge"); crate::ui::feel::slide(ui, egui::Slider::new(&mut p.blend_bulge, 0.2..=3.0)).on_hover_text("How far the curve swings out: 1 is a natural curve, more swings wider, less makes it tighter."); ui.end_row();
+                        ui.label(""); ui.checkbox(&mut p.blend_join, "Join into one line").on_hover_text("The two lines and the curve become one line. Off: the curve is added as its own line."); ui.end_row();
+                    });
+                    ui.weak("Select two open lines. The curve joins their nearest ends and carries on in each line's direction.");
+                    go = ui.button("Blend").clicked();
+                }
+                SmoothCurve => {
+                    egui::Grid::new("smooth curve").num_columns(2).show(ui, |ui| {
+                        ui.label("Strength"); crate::ui::feel::slide(ui, egui::Slider::new(&mut p.sm_strength, 1..=10)).on_hover_text("How much wobble is taken out. 10 makes long, calm curves."); ui.end_row();
+                        ui.label("Keep corners sharper than"); crate::ui::feel::slide(ui, egui::Slider::new(&mut p.sm_corner, 20.0..=150.0).suffix("°")).on_hover_text("A turn of more than this stays a sharp corner. Lower keeps more corners."); ui.end_row();
+                    });
+                    ui.weak("Works on lines and curves (freehand, traced pictures). The ends of open lines stay where they are.");
+                    go = ui.button("Smooth").clicked();
                 }
                 RoundCorners => {
                     use crate::corners::Style;
@@ -2475,6 +2499,8 @@ impl App {
                     })
                 }
                 SharedEdges => self.ed.remove_shared_edges(p.shared_tol).map(|(n, mm)| format!("Took {} of shared edges out of {n} shape(s): each is now cut once.", units::len_text(mm))),
+                BlendCurves => self.ed.blend_curves(p.blend_bulge, p.blend_join),
+                SmoothCurve => match self.ed.smooth_curves(p.sm_strength, p.sm_corner) { 0 => Err("Select lines or curves to smooth (shapes such as rectangles and text are not changed; Convert to Path first).".into()), n => Ok(format!("Smoothed {n} line(s).")) },
                 RoundCorners => self.ed.corner_radius(p.corner_r, p.corner_style).map(|(n, k)| format!("Changed {k} corner(s) on {n} shape(s).")),
                 CloseWithTolerance => Ok(format!("Closed {} line(s).", self.ed.close_within(p.tol))),
                 AutoJoin => { let (b, a2) = self.ed.auto_join(p.tol); Ok(format!("{b} line(s) became {a2}.")) }
@@ -2737,6 +2763,7 @@ impl App {
                 for (k, item) in prefs.checklist.iter_mut().enumerate() { ui.horizontal(|ui| { ui.add(egui::TextEdit::singleline(item).desired_width(360.0)); if ui.small_button("Remove").clicked() { remove = Some(k); } }); }
                 if let Some(k) = remove { prefs.checklist.remove(k); }
                 if prefs.checklist.len() < 10 && ui.button("Add an item").on_hover_text("For example: Exhaust fan is on").clicked() { prefs.checklist.push("Exhaust fan is on".into()); }
+                ui.add_space(4.0); Self::job_steps_settings(ui, &mut prefs.job_steps);
                 ui.separator();
                 ui.strong("Start and end G-code");
                 ui.weak("Sent before and after every job (not framing). They may never turn the laser on or move the job: laser-off moves, dwells (G4), homing ($H, G28, G30), G53 and air (M7, M8, M9) only. Saved with the device.");

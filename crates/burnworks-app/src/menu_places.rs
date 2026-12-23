@@ -110,6 +110,8 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (Barcode, "Tools"),
     (Offset, "Tools"),
     (RoundCorners, "Tools"),
+    (BlendCurves, "Tools"),
+    (SmoothCurve, "Tools"),
     (SharedEdges, "Tools"),
     (Weld, "Tools"),
     (Union, "Tools"),

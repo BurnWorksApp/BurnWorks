@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.84.0 (2026-12-23) - beta
+
+Before you burn: job steps
+
+- Before you burn: the Start window now asks about the steps people forget, not only safety: the job was framed, the laser is focused for this material, the layer settings are right for this material, and the exhaust or fan is on.
+- A Frame of this same job ticks "framed" by itself; when the design changed after the last Frame, a reminder says so.
+- Every step must be ticked before START BURNING. Each one can be switched off in Device Settings > Job checklist.
+- The Start window, with everything it can ask, still fits a 1280 x 720 screen.
+- Translated into Czech, Spanish and Russian.
+
 ## 0.83.0 (2026-12-23) - beta
 
 Automatic guidelines

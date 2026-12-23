@@ -4538,3 +4538,19 @@
 5336	Shift: rovně  ·  Ctrl+Shift: jemně  ·  Alt: bez vodítek  ·  Enter: zamknout zde  ·  Esc: vrátit zpět
 5337	Automatická vodítka
 5339	Při tažení tvarů jejich okraje a střed skočí do zákrytu s jinými tvary a s plochou (do 8 pixelů) a růžová čára ukáže, s čím jsou zarovnané. Podržením Alt posunete volně.
+5340	Úlohu jsem orámoval a leží na materiálu tam, kde chci
+5341	Laser je zaostřený pro tento materiál
+5342	Nastavení vrstev odpovídá tomuto materiálu
+5343	Odsávání nebo ventilátor je zapnutý
+5344	Rámeček objede místo, kde se bude pálit, s vypnutým laserem. BurnWorks toto zaškrtne sám po orámování této úlohy.
+5345	Nezaostřený laser pálí široké, slabé čáry a nemusí prořezat. Nastavte ostření podle tloušťky tohoto materiálu.
+5346	Rychlost, výkon a průchody pro jiný materiál mohou propálit, zapálit, nebo nic nevypálit. Pomůže knihovna materiálů a test materiálu.
+5347	Pálení vytváří kouř a výpary, které by neměly zůstat v místnosti.
+5348	Než začnete pálit
+5349	Orámováno: tuto úlohu jste orámovali od její poslední změny
+5350	Od poslední změny návrhu neorámováno. Zrušte, stiskněte Rámeček a podívejte se, kde se bude pálit, pak znovu Start.
+5351	Kroky, na které se okno Start zeptá před každým pálením:
+5352	Laser zaostřený
+5353	Odsávání nebo ventilátor zapnutý
+5354	Úloha orámovaná
+5355	Nastavení odpovídá materiálu

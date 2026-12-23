@@ -201,6 +201,7 @@ impl App {
 
     /// Frame (rubber band): the laser, off, follows a tight outline round the job instead of its box.
     pub(super) fn frame_rubber(&mut self, s: &Snap) {
+        if self.start == 0 && self.machine(s).is_some() { self.framed = self.job_box(); }
         if self.start != 0 { self.message = Some("The rubber-band frame works with Start From: Absolute Coords.\n\nHow to fix it: use Frame for the other start points, or set Start From to Absolute Coords.".into()); return; }
         let Some(m) = self.machine(s) else { return };
         // The same shapes the job burns, where it burns them (Print and Cut, rotary mirror, Cut Selected Graphics).

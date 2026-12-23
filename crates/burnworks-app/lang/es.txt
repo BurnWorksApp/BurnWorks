@@ -4538,3 +4538,19 @@
 5336	Mayús: recto  ·  Ctrl+Mayús: fino  ·  Alt: sin guías  ·  Intro: fijar aquí  ·  Esc: devolver
 5337	Guías automáticas
 5339	Al arrastrar formas, sus bordes y su centro se alinean con otras formas y con la cama (a menos de 8 píxeles), y una línea rosa muestra con qué se alinean. Mantén Alt para moverlas libremente.
+5340	He encuadrado el trabajo y está donde quiero en el material
+5341	El láser está enfocado para este material
+5342	Los ajustes de las capas son los adecuados para este material
+5343	El extractor o ventilador está encendido
+5344	Encuadrar recorre por dónde se grabará el trabajo, con el láser apagado. BurnWorks marca esto solo después de encuadrar este mismo trabajo.
+5345	Un láser desenfocado graba líneas anchas y débiles y puede no cortar. Ajusta el enfoque al grosor de este material.
+5346	La velocidad, potencia y pasadas de otro material pueden atravesarlo, prender fuego o no marcar nada. La biblioteca de materiales y la prueba de material ayudan.
+5347	Grabar produce humo y gases que no deben quedarse en la habitación.
+5348	Antes de grabar
+5349	Encuadrado: has encuadrado este trabajo desde su último cambio
+5350	Sin encuadrar desde el último cambio del diseño. Cancela, pulsa Encuadre para ver dónde graba y vuelve a pulsar Iniciar.
+5351	Pasos que la ventana Iniciar pregunta antes de cada grabado:
+5352	Láser enfocado
+5353	Extractor o ventilador encendido
+5354	Trabajo encuadrado
+5355	Ajustes adecuados al material
