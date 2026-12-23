@@ -146,6 +146,8 @@ mod measure_ui;
 mod tool_order;
 #[path = "bar_order.rs"]
 mod bar_order;
+#[path = "beginner.rs"]
+pub mod beginner;
 #[path = "feel.rs"]
 pub mod feel;
 #[path = "live_adjust.rs"]
@@ -426,6 +428,8 @@ pub struct App {
     open_saved: Option<feel::OpenState>,
     /// Help > Reset to Default: the confirm screen is open.
     reset_all_ask: bool,
+    /// The first-start question: Beginner Mode or Full Mode (beginner.rs).
+    mode_ask: bool,
     /// Set Home Here: the question is open.
     home_ask: bool,
     /// Layer colours changed by hand, to be remembered for new designs when the mouse is let go (feel.rs).
@@ -545,7 +549,7 @@ impl Default for App {
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
             devices: panels::load_json("devices.json"), device_name: String::new(), device_form: String::new(), found_ports: vec![], win_devices: false, mset_edit: Default::default(), win_center: false, center_pts: vec![], positions: panels::load_json("positions.json"), pos_sel: None, pos_name: String::new(), finish: 1, finish_at: (0.0, 0.0), burns_seen: 0, ran_at: None, pwm_want: 1000.0, job_clock: None, start_clock: None, job_learned: panels::load_json::<crate::jobtime::Learned>(crate::jobtime::FILE).current(), job_seen: false, last_job: None, came_back: false, pump_on: false,
-            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
+            cam: camera::Cam { opacity: 0.6, bed: [(0.0, 0.0), (400.0, 0.0), (400.0, 400.0), (0.0, 400.0)], ..Default::default() }, cam_tex: None, cam_overlay_tex: None, pc_design: [None; 2], pc_laser: [None; 2], pc_mode: 0, pc_win: false, debug_draw: false, debug_log: false, debug_path: None, logged: 0, win_stats: false, win_guide: false, win_keys: false, notices: vec![], notice_seen: 0, run_g: None, run_checks: [false; 4], frame_power: 0.0, tangents: vec![], live: None, cam_list: vec![], cam_pick: 0, net: Default::default(), tray: Default::default(), dock_asked: (usize::MAX, usize::MAX), dock_saved: String::new(), window_saved: crate::window_place::load(), open_saved: None, rpress: None, notes: Default::default(), square: false, find: Default::default(), settings_find: String::new(), turn_pivot: None, reset_all_ask: false, mode_ask: false, home_ask: false, layers_to_keep: vec![], layers_kept: 0, side_width: feel::load_side_width(), bar_at: bars::load(), bar_down: false, bar_drag: None, grips: [Rect::NOTHING; 4], side_left: bars::load_side_left(), outside: None, keep_on_top: true, outside_pressed: Default::default(), outside_seen: 0, outside_starts: 0, dock: dock::load(),
             coach_hidden: false, update: Default::default(), help: Default::default(), spots: vec![], hovered: None, mt: Default::default(), mt_user: vec![], it: Default::default(), an: analyzer_ui::State::load(), al: Default::default(), ready_info: None, ready_air: false, layer_adv: false, dev_page: 1, rot_mirror: false, trace_del: false, bool_cache: None, frame_again: None, autosaved: std::time::Instant::now(), recover: vec![], auto_lock: None, plates: Default::default(), reopen: None, hk_search: String::new(), hk_only: false, hk_sel: None, hk_listen: false, hk_note: None, extra_checked: vec![], play_tune: false, tune_armed: false, tune_wait: None, tune_test: false, homed: false, sk: Default::default(), checkup: None, makers: Default::default(), picsel: Default::default(), export: Default::default(), web: Default::default(), queue: queue::Queue::load(), win_queue: false,
         };
         a.apply_prefs();
@@ -636,6 +640,7 @@ impl App {
         self.fit_on_screen(&ctx); self.keep_window_place(&ctx);
         self.keep_open_state(); self.keep_plates();
         self.plates_step();
+        let hidden = self.hide_advanced();
         self.dropped_files(&ctx, &snap);
         // A selection can never point at a shape that is gone.
         let n = self.ed.doc.objs.len();
@@ -696,6 +701,7 @@ impl App {
         self.reset_all_window(&ctx);
         self.home_here_window(&ctx, &snap);
         self.notes_window(&ctx);
+        self.mode_window(&ctx);
         let r = egui::CentralPanel::default().show(ui, |ui| self.canvas(ui, &snap)).response.rect; self.spot(Spot::Canvas, r);
         let before = self.ed.doc.layers.clone();
         self.layer_window(&ctx);
@@ -730,6 +736,7 @@ impl App {
         self.draw_hint(&ctx, &snap);
         self.update_window(&ctx, snap.may_be_on);
         self.stop_button(&ctx);
+        self.show_advanced(hidden);
     }
 
     /// The AI chat bar, where dropped files are attached, when Claude Code answers it.
@@ -1017,17 +1024,17 @@ impl App {
                     if self.recent.is_empty() { ui.weak("None yet"); }
                     for i in 0..self.recent.len() { let p = self.recent[i].clone(); if ui.button(p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).on_hover_text(p.display().to_string()).clicked() { self.leave(After::Recent(i)); } }
                 });
-                ui.menu_button(actions::info(RecentTemplates).0, |ui| {
+                if !self.prefs.beginner { ui.menu_button(actions::info(RecentTemplates).0, |ui| {
                     let t = job_tools::template_list();
                     if t.is_empty() { ui.weak("None yet. Use Save As Template."); }
                     for p in t { if ui.button(p.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).clicked() { if self.ed.changed { self.message = Some("Save or discard your changes first (File > New), then open the template.".into()); } else if let Err(e) = self.do_file(Do::Open, &p, None, s) { self.message = Some(e); } else { self.file = None; } } }
-                });
+                }); }
                 self.items(ui, &[Open, Import, ShowNotes], s); ui.separator();
                 self.items(ui, &[Save, SaveAs, SaveTemplate, SaveGcode], s);
                 ui.menu_button("Export", |ui| self.items(ui, &[ExportSvg, ExportDxf, ExportPdf, ExportPng], s));
                 ui.separator();
-                ui.menu_button("Preferences", |ui| { self.items(ui, &[ImportPrefs, ExportPrefs], s); ui.separator(); self.items(ui, &[OpenPrefsFolder, LoadPrefsBackup], s); ui.separator(); self.items(ui, &[EditHotkeys], s); });
-                ui.menu_button("Bundles", |ui| self.items(ui, &[ImportBundle, ExportBundle], s));
+                if !self.prefs.beginner { ui.menu_button("Preferences", |ui| { self.items(ui, &[ImportPrefs, ExportPrefs], s); ui.separator(); self.items(ui, &[OpenPrefsFolder, LoadPrefsBackup], s); ui.separator(); self.items(ui, &[EditHotkeys], s); });
+                ui.menu_button("Bundles", |ui| self.items(ui, &[ImportBundle, ExportBundle], s)); }
                 ui.separator(); self.items(ui, &[PrintBlack, PrintColors], s);
                 ui.separator(); self.items(ui, &[SaveProcessedBitmap, SaveBackgroundCapture], s);
                 ui.separator(); self.items(ui, &[Exit], s);
@@ -1037,18 +1044,18 @@ impl App {
                 self.items(ui, &[SelectAll, InvertSelection, Cut, Copy, Duplicate, Paste, PasteInPlace, Delete], s); ui.separator();
                 self.items(ui, &[ConvertToPath, ConvertToBitmap, PathFromCut, ClosePath, CloseWithTolerance, AutoJoin, OptimizeShapes, DeleteDuplicates, ReverseDirection], s); ui.separator();
                 self.items(ui, &[SelectOpen, SelectOpenFill, SelectLayer, FlashLayer, SelectContained, SelectSmaller, SelectCircles], s); ui.separator();
-                ui.menu_button("Image options", |ui| self.items(ui, &[RefreshImage, ReplaceImage, ReplaceImageFit], s));
+                if !self.prefs.beginner { ui.menu_button("Image options", |ui| self.items(ui, &[RefreshImage, ReplaceImage, ReplaceImageFit], s)); }
                 ui.separator(); self.items(ui, &[Settings], s);
             });
             feel::menu(ui, "Tools", |ui| {
                 self.items(ui, &[ToolSelect, ToolPen], s);
                 ui.menu_button("Draw Shape", |ui| self.items(ui, &SHAPES, s));
-                ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); });
+                if !self.prefs.beginner { ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); }); }
                 self.items(ui, &[ImportCheckup], s);
                 ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerKeychain, MakerOrnament, MakerPack, MakerKerf, MakerProduct], s));
                 self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
                 self.items(ui, &[CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
-                ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
+                if !self.prefs.beginner { ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); }); }
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch, JoiningPin], s);
             });
             feel::menu(ui, "Arrange", |ui| {
@@ -1056,36 +1063,39 @@ impl App {
                 self.items(ui, &[Merge, Unmerge, ToggleHole], s); ui.separator();
                 self.items(ui, &[FlipH, FlipV, MirrorLine, Rot90Cw, Rot90Ccw, TwoPointRotate], s); ui.separator();
                 ui.menu_button("Align", |ui| { self.items(ui, &[AlignDots], s); ui.separator(); self.items(ui, &[AlignCenters, AlignLeft, AlignRight, AlignTop, AlignBottom, AlignHCenter, AlignVCenter], s); self.align_to_ui(ui); });
-                ui.menu_button("Distribute", |ui| { self.items(ui, &[DistHSpaced, DistHCentered, DistVSpaced, DistVCentered], s); ui.separator(); self.items(ui, &[MoveHTogether, MoveVTogether], s); });
+                if !self.prefs.beginner { ui.menu_button("Distribute", |ui| { self.items(ui, &[DistHSpaced, DistHCentered, DistVSpaced, DistVCentered], s); ui.separator(); self.items(ui, &[MoveHTogether, MoveVTogether], s); }); }
                 ui.separator(); self.items(ui, &[Nesting, SvgNest, SplitPlates], s);
+                if !self.prefs.beginner {
                 ui.menu_button("Dock", |ui| self.items(ui, &DOCKS, s));
                 ui.menu_button("Move Selected Objects", |ui| self.items(ui, &[MoveToLaser, MoveToCenter, MoveUL, MoveUR, MoveLL, MoveLR, MoveLeft, MoveRight, MoveTop, MoveBottom], s));
                 ui.menu_button("Move Laser to Selection", |ui| { self.items(ui, &[LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight], s); ui.separator(); self.items(ui, &[JogLeft, JogRight, JogDown, JogUp], s); });
+                }
                 ui.separator(); self.items(ui, &[GridArray, CircularArray, CopyAlongPath], s);
                 ui.separator(); self.items(ui, &[RubberBand, BreakApart], s);
                 ui.separator(); self.items(ui, &[PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, LockToggle], s);
                 ui.separator(); self.items(ui, &[SameWidth, SameHeight, MoveSelection], s);
             });
             feel::menu(ui, "Laser Tools", |ui| {
-                ui.menu_button("Print and Cut", |ui| { self.items(ui, &[PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale], s); ui.separator(); self.items(ui, &[PcReset], s); });
+                if !self.prefs.beginner { ui.menu_button("Print and Cut", |ui| { self.items(ui, &[PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale], s); ui.separator(); self.items(ui, &[PcReset], s); }); }
                 ui.separator(); self.items(ui, &[ManageCameras], s);
                 ui.separator(); self.items(ui, &[RotarySetup], s);
                 ui.separator(); self.items(ui, &[FocusTest, IntervalTest, MaterialTest, MaterialAnalyzer, MakerComb, CenterFinder, TaperWarp], s);
                 ui.separator(); self.items(ui, &[ManageDevices, DeviceSettings, MachineSettings], s); self.items(ui, &[JobQueue, SetHomeHere], s);
-                if ui.button("Watch from Phone...").on_hover_text("Follow a job from a phone on your home network, with a STOP button. The phone cannot start or move the laser.").clicked() { self.web.win = true; }
+                if !self.prefs.beginner && ui.button("Watch from Phone...").on_hover_text("Follow a job from a phone on your home network, with a STOP button. The phone cannot start or move the laser.").clicked() { self.web.win = true; }
                 ui.separator();
                 if self.laser.is_none() { if ui.button("Connect Practice Laser").clicked() { self.laser = Some(Laser::pretend()); } }
                 else if ui.button("Disconnect").clicked() { self.laser = None; self.ready = None; }
             });
-            feel::menu(ui, "Web Tools", |ui| {
+            if !self.prefs.beginner { feel::menu(ui, "Web Tools", |ui| {
                 self.items(ui, &[Cuttle], s);                ui.menu_button(actions::info(MyLaserTools).0, |ui| {
                     if self.web_tools.is_empty() { ui.weak("None yet. Add them with Manage User Tools."); }
                     for (n, u) in self.web_tools.clone() { if ui.button(&n).on_hover_text(&u).clicked() { self.open_web(&u); } }
                 });
                 ui.separator(); self.items(ui, &[UserTools], s);
-            });
+            }); }
             feel::menu(ui, "Window", |ui| {
-                self.items(ui, &[ResetLayout], s); self.tool_column_menu(ui);
+                self.items(ui, &[BeginnerMode], s); ui.separator();
+                self.items(ui, &[ResetLayout], s); if !self.prefs.beginner { self.tool_column_menu(ui); }
                 if ui.checkbox(&mut self.ai.place.show, "AI Chat bar").on_hover_text("Ask an AI (your own Claude, OpenAI-style or Ollama model) to change the design. It can never start, frame or fire the laser.").changed() { self.ai.save(); }
                 ui.separator();
                 self.items(ui, &[Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection], s); ui.separator();
@@ -1099,12 +1109,14 @@ impl App {
                 ui.checkbox(&mut p.guide, "Cursor Guide Lines").on_hover_text("Lines through the mouse pointer, marked on the rulers.");
                 ui.checkbox(&mut p.pic_dots, "Pictures as Burn Dots").on_hover_text("Show pictures on Image layers as the dots the laser will burn. Off: smooth shades, which are easier to look at. The burn is the same either way.");
                 if p != self.prefs { if p.rulers != self.prefs.rulers { self.fitted = false; } self.prefs = p; panels::save_json("settings.json", &self.prefs); }
+                if !self.prefs.beginner {
                 ui.separator();
                 for i in 0..BARS.len() { ui.checkbox(&mut self.bars[i], BARS[i]); }
                 self.layout_menu(ui);
                 ui.menu_button("Toolbar Positions", |ui| for g in 0..bars::GROUPS.len() { ui.menu_button(bars::GROUPS[g], |ui| self.bar_edge_choices(ui, g)); });
                 ui.separator();
                 for i in 0..PANELS.len() { let r = ui.checkbox(&mut self.panels[i], PANELS[i].0); if r.changed() && self.panels[i] { self.side_hidden = false; if LOWER.contains(&i) { self.tab_down = i; } else { self.tab_up = i; } } }
+                }
             });
             feel::menu(ui, "Language", |ui| self.language_menu(ui));
             feel::menu(ui, "Help", |ui| {
@@ -1134,6 +1146,7 @@ impl App {
             if r.changed() || r.has_focus() { self.find.open = !self.find.text.trim().is_empty(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.find.text.trim().is_empty() { self.find.enter = true; self.find.open = true; }
             self.find.at = Some(r.rect.left_bottom()); self.find.boxr = Some(r.rect);
+            self.mode_badge(ui);
         });
     }
 

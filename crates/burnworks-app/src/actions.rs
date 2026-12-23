@@ -42,7 +42,7 @@ pub enum Act {
     ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
     // Help
     About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp,
-    SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
+    SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints, BeginnerMode,
     // Laser panel
     Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, SetHomeHere, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue,
 }
@@ -113,7 +113,7 @@ pub fn info(a: Act) -> (&'static str, &'static str, u8) {
         ReportProblem => ("Report a Problem (GitHub)", "", 0), GettingStarted => ("Getting Started", "", 0), QuickHelp => ("Help for the Button Under the Mouse", "F1", 0), ShowTips => ("Tips", "", 0), OnlineDocs => ("Documentation", "", 0), PdfDocs => ("Printable Documentation", "", 0),
         ImportHelp => ("Bringing In Designs from Other Programs", "", 0), SupportData => ("Make a Support File...", "", 0),
         CameraHelp => ("Camera Selection Help", "", 0), NewestVersion => ("Update BurnWorks...", "", 0), DebugLog => ("Enable Debug Log...", "", 0),
-        ShowPoints => ("Show Shape Points", "", 0), Performance => ("Performance", "", 0), NextStepHints => ("Show Next-Step Hints", "", 0),
+        ShowPoints => ("Show Shape Points", "", 0), Performance => ("Performance", "", 0), NextStepHints => ("Show Next-Step Hints", "", 0), BeginnerMode => ("Beginner Mode", "", 0),
         Start => ("Start", "Alt+S", 0), Pause => ("Pause", "Pause", 0), Resume => ("Resume", "", 0), Stop => ("Stop", "F9", 0), Frame => ("Frame", "Alt+R", 0), FrameRubber => ("Frame (rubber band)", "Alt+Shift+R", 0),
         RunGcode => ("Run G-code...", "", 0), JobQueue => ("Job Queue...", "", 0), Home => ("Home", "Ctrl+H", 0), SetHomeHere => ("Set Home Here", "", 0), GoOrigin => ("Go to Origin", "", 0), ShowLastPos => ("Show Last Position", "", 0), OptimizeSettings => ("Optimization Settings", "", 0), Devices => ("Devices", "", 0),
     }
@@ -305,7 +305,7 @@ impl App {
         Some(match a {
             ToolSelect => self.tool == Tool::Select, ToolPen => self.tool == Tool::Pen, ToolRect => self.tool == Tool::Rect, ToolEllipse => self.tool == Tool::Ellipse, ToolCircle => self.tool == Tool::Circle,
             ToolTriangle => poly(3), ToolPentagon => poly(5), ToolOctagon => poly(8), ToolPolygon => self.tool == Tool::Polygon && ![3, 5, 8].contains(&self.sides),
-            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolBoxSel => self.tool == Tool::BoxSel, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden, AlignDots => self.align_dots.is_some(),
+            ToolStar => self.tool == Tool::Star, EditText => self.tool == Tool::Text, EditNodes => self.tool == Tool::Nodes, PositionLaser => self.tool == Tool::PositionLaser, Warp => self.tool == Tool::Warp, Deform => self.tool == Tool::Deform, TrimShapes => self.tool == Tool::Trim, AddTabs => self.tool == Tool::Tabs, Measure => self.tool == Tool::Measure, ToolKnife => self.tool == Tool::Knife, ToolEraser => self.tool == Tool::Eraser, ToolFreehand => self.tool == Tool::Freehand, TwoPointRotate => self.tool == Tool::TwoPoint, ToolDualStar => self.tool == Tool::DualStar, ToolWand => self.tool == Tool::Wand, ToolBoxSel => self.tool == Tool::BoxSel, ToolLasso => self.tool == Tool::Lasso, ToolPolyLasso => self.tool == Tool::PolyLasso, ToolMagnet => self.tool == Tool::Magnet, ToolSpline => self.tool == Tool::Spline, ToolArc3 => self.tool == Tool::Arc3, ToolSketchLine => self.tool == Tool::SketchLine, EditSketch => self.tool == Tool::SketchEdit, SketchTrim => self.tool == Tool::SketchTrim, SketchExtend => self.tool == Tool::SketchExtend, ToggleFilled => self.filled, ShowLastPos => self.show_last, PcAlign => self.pc_mode == 1, PcAlignNoScale => self.pc_mode == 2, DebugLog => self.debug_log, ShowPoints => self.debug_draw, Performance => self.win_stats, PanView => self.pan, ToggleSidePanels => !self.side_hidden, AlignDots => self.align_dots.is_some(), BeginnerMode => self.prefs.beginner,
             _ => return None,
         })
     }
@@ -413,7 +413,7 @@ impl App {
             ShowTips => { self.open_help(None); self.help.tab = 2; }
             PdfDocs => { let h = help::guide_html(); self.open_temp("BurnWorks guide.html", h.as_bytes()); }
             DebugLog => { if self.debug_log { self.debug_log = false; self.message = Some(self.debug_log_note()); } else { self.browse(Do::DebugLog, None); } }
-            ShowPoints => self.debug_draw = !self.debug_draw,            NextStepHints => self.toggle_hints(),
+            ShowPoints => self.debug_draw = !self.debug_draw,            NextStepHints => self.toggle_hints(), BeginnerMode => { let on = !self.prefs.beginner; self.set_beginner(on); }
             Performance => self.win_stats = !self.win_stats,
             PcFirst | PcSecond => {
                 let k = if a == PcFirst { 0 } else { 1 };
@@ -504,6 +504,7 @@ impl App {
 
     /// A menu entry for a command, greyed out with its stage when not built yet.
     pub(super) fn mi(&mut self, ui: &mut egui::Ui, a: Act, s: &Snap) {
+        if self.hides(a) { return; }
         let (n, _, st) = info(a);
         let mut b = egui::Button::new(n).shortcut_text(key_of(a));
         if let Some(c) = self.checked(a) { b = b.selected(c); }
@@ -526,6 +527,7 @@ impl App {
     }
     /// A toolbar button for a command: hover shows its name and key, what it does, and why it is greyed out.
     pub(super) fn tb(&mut self, ui: &mut egui::Ui, a: Act, ic: Icon, s: &Snap) {
+        if self.hides(a) { return; }
         let st = info(a).2;
         let tip = self.tip(a, s, true);
         let on = st == 0 && self.can(a, s);
@@ -545,6 +547,7 @@ impl App {
         if v != self.prefs.align_to_last { self.prefs.align_to_last = v; super::panels::save_json("settings.json", &self.prefs); }
     }
     pub(super) fn tb_menu(&mut self, ui: &mut egui::Ui, ic: Icon, tip: &str, on: bool, list: &[Act], s: &Snap) {
+        if self.hides_all(list) { return; }
         let r = icons::response(ui, ic, tip, on, true);
         for &a in list { self.spot(help::Spot::Act(a), r.rect); }
         if r.contains_pointer() { self.hovered = list.first().copied(); }
@@ -573,6 +576,6 @@ pub const ALL_ACTS: &[Act] = {
       JogLeft, JogRight, JogDown, JogUp, GridArray, CircularArray, CopyAlongPath, RubberBand, BreakApart, ToolCircle, FindCommand, PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, LockToggle, SameWidth, SameHeight, MoveSelection,
       PcWizard, PcFirst, PcSecond, PcAlign, PcAlignNoScale, PcReset, ManageCameras, RotarySetup, FocusTest, IntervalTest, MaterialTest, MaterialAnalyzer, CenterFinder, TaperWarp, ManageDevices, DeviceSettings, MachineSettings,
       Cuttle, MyLaserTools, UserTools, ResetLayout, Preview, ZoomPage, ZoomIn, ZoomOut, ZoomSelection, ToggleFilled, ToggleSidePanels, PanView,
-      About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints,
+      About, Licence, AskQuestion, RequestFeature, ReportProblem, GettingStarted, QuickHelp, ShowTips, OnlineDocs, PdfDocs, ImportHelp, SupportData, CameraHelp, NewestVersion, DebugLog, ShowPoints, Performance, NextStepHints, BeginnerMode,
       Start, Pause, Resume, Stop, Frame, FrameRubber, RunGcode, Home, SetHomeHere, GoOrigin, ShowLastPos, OptimizeSettings, Devices, JobQueue]
 };

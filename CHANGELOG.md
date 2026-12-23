@@ -14,6 +14,17 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.82.0 (2026-12-23) - beta
+
+Beginner Mode
+
+- Beginner Mode: a new install asks at the first start whether to begin in Beginner Mode or Full Mode. People who have used BurnWorks before are not asked and stay in Full Mode.
+- Beginner Mode shows only the everyday tools: drawing shapes, lines and text, pictures (Adjust, Photo Lab, Trace, Bend Text), the makers and product templates, lining up, grouping, merging, flipping and turning, the material, focus and kerf tests, and burning.
+- The advanced menus (Web Tools, Sketch, Print and Cut, Distribute, Dock and others), toolbars (Arrange (long), Docking, Modes, Sketch Tools) and panels (Console, Macros, Pages, Variable Text, camera panels, File List, Shape Properties) are hidden; what you had chosen for them comes back in Full Mode.
+- STOP, Start, Pause, Resume, Frame and Home are never hidden, and the search box (Ctrl+F) and keyboard shortcuts still reach every command.
+- Switch to Full Mode, at the top right beside the search box, shows everything in one click; Window > Beginner Mode switches either way. The choice is remembered, and Help > Reset to Default keeps it.
+- Translated into Czech, Spanish and Russian.
+
 ## 0.81.0 (2026-12-23) - beta
 
 Kerf finder and Product templates

@@ -4524,3 +4524,14 @@
 5320	La capa guía también se usa para quemar.\n\nCómo arreglarlo: elige una capa solo para la guía.
 5321	Averigua el ancho de corte de tu láser: corta un cuadrado de prueba, mídelo y pon el ancho de corte en una capa o en el Creador de cajas. Se guarda por material.
 5322	Posavasos, adornos, placas, marcapáginas, placas con nombre, pizarra, azulejos, tablas de cortar y envolturas para vasos en sus tamaños habituales, con la zona de grabado y tu texto.
+5325	Modo principiante
+5326	Cambiar al modo completo
+5327	Muestra todas las herramientas, menús y paneles. Ventana > Modo principiante vuelve a la pantalla sencilla.
+5328	Bienvenido a BurnWorks
+5329	¿Cómo quieres empezar?
+5330	Empezar en modo principiante
+5331	Solo las herramientas de uso diario: dibujar, escribir texto, añadir imágenes, creadores y plantillas, alinear y grabar. Menos botones que aprender.
+5332	Empezar en modo completo
+5333	Todas las herramientas, menús y paneles, para quien ya conoce los programas láser.
+5334	Puedes cambiar cuando quieras: con el botón Cambiar al modo completo de arriba, o en Ventana > Modo principiante. Tus diseños y ajustes no cambian.
+5335	Solo se muestran las herramientas de uso diario: dibujo, texto, imágenes, creadores, alineación y grabado. Haz clic otra vez para el modo completo, con todas las herramientas, menús y paneles. La búsqueda sigue encontrándolo todo.

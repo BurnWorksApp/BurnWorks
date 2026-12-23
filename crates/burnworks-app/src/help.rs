@@ -141,6 +141,8 @@ impl App {
             self.prefs.welcomed = true;
             panels::save_json("settings.json", &self.prefs);
             self.help.open = true; self.help.tab = 0; self.help.chapter = 0;
+            // A new install chooses Beginner Mode or Full Mode first (beginner.rs).
+            self.mode_ask = true;
         } else if self.prefs.tips {
             let n = panels::load_json::<usize>("tip.json") % TIPS.len();
             self.help.tip = Some(n);

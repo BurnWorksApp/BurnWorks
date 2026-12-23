@@ -52,6 +52,11 @@ fn ordered(saved: &[String]) -> Vec<(usize, Item)> {
 pub fn shown(saved: &[String], on: &[bool], all: bool) -> Vec<Item> {
     let v: Vec<Item> = ordered(saved).into_iter().filter(|(b, _)| on.get(*b).copied().unwrap_or(false)).map(|x| x.1).collect();
     if all { return v; }
+    without_lone_lines(v)
+}
+
+/// Dividing lines with nothing between them, or at an end, left out.
+fn without_lone_lines(v: Vec<Item>) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::with_capacity(v.len());
     for i in v { if !matches!(i, Item::Line(_)) || out.last().is_some_and(|l| !matches!(l, Item::Line(_))) { out.push(i); } }
     if matches!(out.last(), Some(Item::Line(_))) { out.pop(); }
@@ -75,7 +80,8 @@ pub fn moved(saved: &[String], from: &str, to: &str, after: bool) -> Vec<String>
 impl App {
     /// The Main and Arrange buttons, or while rearranging, buttons to drag.
     pub(super) fn main_buttons(&mut self, ui: &mut egui::Ui, s: &Snap) {
-        let items = shown(&self.prefs.main_order, &self.bars, self.arrange);
+        let mut items = shown(&self.prefs.main_order, &self.bars, self.arrange);
+        if self.prefs.beginner { items = without_lone_lines(items.into_iter().filter(|i| match i { Item::Tool(a, _) => !self.hides(*a), Item::Menu(m) => !self.hides_all(match *m { "spread v" => &[DistVSpaced, DistVCentered, MoveVTogether], "spread h" => &[DistHSpaced, DistHCentered, MoveHTogether], _ => &[AlignLeft] }), Item::Line(_) => true }).collect()); }
         if !self.arrange {
             for it in items {
                 match it {

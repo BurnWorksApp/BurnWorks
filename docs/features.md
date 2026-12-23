@@ -136,6 +136,8 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Your layout
 
+- **Beginner Mode**: a new install asks at the first start whether to begin in Beginner Mode or Full Mode. Beginner Mode shows only the everyday tools (drawing, text, pictures, makers and product templates, lining up, the material and focus tests, and burning) and hides the advanced menus, toolbars and panels; STOP, Start and Frame always show, and the search box and shortcuts still reach everything. **Switch to Full Mode** at the top right gives every tool back in one click, and Window > Beginner Mode switches either way
+
 - Panels and toolbars you can move to any edge, layout presets, light and dark themes
 - Your own keyboard shortcuts
 - Millimetres or inches

@@ -4524,3 +4524,14 @@
 5320	Pomocná vrstva se používá i k pálení.\n\nJak to opravit: vyberte pro pomocné čáry vlastní vrstvu.
 5321	Zjistěte spáru svého laseru: vyřízněte jeden zkušební čtverec, změřte ho a dejte spáru na vrstvu nebo do Výroby krabic. Ukládá se pro každý materiál.
 5322	Podtácky, ozdoby, známky, záložky, jmenovky, břidlice, dlaždice, prkénka a obaly na termohrnky v běžných velikostech, s gravírovanou plochou a vaším textem.
+5325	Režim pro začátečníky
+5326	Přepnout na úplný režim
+5327	Zobrazí všechny nástroje, nabídky a panely. Okno > Režim pro začátečníky vrátí jednodušší obrazovku.
+5328	Vítejte v BurnWorks
+5329	Jak chcete začít?
+5330	Začít v režimu pro začátečníky
+5331	Jen běžné nástroje: kreslení, text, obrázky, výroba a šablony, zarovnání a pálení. Méně tlačítek k naučení.
+5332	Začít v úplném režimu
+5333	Všechny nástroje, nabídky a panely, pro ty, kdo znají laserové programy.
+5334	Přepnout můžete kdykoli: tlačítkem Přepnout na úplný režim nahoře, nebo Okno > Režim pro začátečníky. Vaše návrhy a nastavení zůstanou stejné.
+5335	Zobrazí se jen běžné nástroje: kreslení, text, obrázky, výroba, zarovnání a pálení. Dalším kliknutím přejdete do úplného režimu se všemi nástroji, nabídkami a panely. Vyhledávání stále najde vše.

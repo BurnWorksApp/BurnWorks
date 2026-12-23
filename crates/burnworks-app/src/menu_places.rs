@@ -255,6 +255,7 @@ pub const MENU_PLACES: &[(Act, &str)] = &[
     (Performance, "Help > Troubleshooting"),
     (SupportData, "Help > Troubleshooting"),
     (NextStepHints, "Help"),
+    (BeginnerMode, "Window"),
     (About, "Help"),
     (Licence, "Help"),
 ];

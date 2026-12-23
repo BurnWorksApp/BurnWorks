@@ -5256,3 +5256,14 @@
 5322	Coasters, ornaments, tags, bookmarks, name plates, slate, tiles, cutting boards and tumbler wraps at their usual sizes, with the engraving area and your text.
 5323	shared edges
 5324	corner radius
+5325	Beginner Mode
+5326	Switch to Full Mode
+5327	Show every tool, menu and panel. Window > Beginner Mode brings the simpler screen back.
+5328	Welcome to BurnWorks
+5329	How would you like to start?
+5330	Start in Beginner Mode
+5331	Only the everyday tools: draw, write text, add pictures, makers and templates, line things up and burn. Fewer buttons to learn.
+5332	Start in Full Mode
+5333	Every tool, menu and panel, for people who know laser software.
+5334	You can switch any time: the Switch to Full Mode button at the top, or Window > Beginner Mode. Your designs and settings stay the same either way.
+5335	Only the everyday tools show: drawing, text, pictures, makers, lining up and burning. Click again for Full Mode, with every tool, menu and panel. The search box still finds everything.
