@@ -58,6 +58,7 @@ pub mod corners;
 pub mod curves;
 pub mod depthmap;
 pub mod font_preview;
+pub mod lenscal;
 pub mod shared_edges;
 pub mod photolab;
 pub mod ai_vision;

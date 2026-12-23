@@ -249,9 +249,13 @@ impl App {
             self.cam_tex = Some((self.cam.k1, t));
         }
         let mut open = true;
-        let mut make = false;
+        let (mut make, mut auto, mut grid) = (false, false, false);
         egui::Window::new("Align camera picture").fits(ctx, super::feel::title_id("Align camera picture")).open(&mut open).collapsible(false).default_size([700.0, 600.0]).show(ctx, |ui| {
             crate::ui::feel::slide(ui, egui::Slider::new(&mut self.cam.k1, -0.5..=0.5).text("Lens correction (straighten lines)"));
+            ui.horizontal(|ui| {
+                auto = ui.button("Find lens correction from this photo").on_hover_text("Take the photo of a grid of dots (such as the lens grid below, burned on scrap) and BurnWorks sets the lens correction so the rows of dots are straight.").clicked();
+                grid = ui.button("Add the lens grid to the design").on_hover_text("A grid of round dots across the bed. Burn it on light scrap (a Fill layer), leave it in place, take a photo, then press Find lens correction.").clicked();
+            });
             ui.label(format!("Click the four marks in this order: bed point 1, 2, 3, 4 ({} of 4 done). Their bed positions (mm):", self.cam.px.len()));
             ui.horizontal(|ui| for (i, b) in self.cam.bed.iter_mut().enumerate() { ui.label(format!("{}", i + 1)); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.0).speed(0.5)); crate::ui::feel::num(ui, egui::DragValue::new(&mut b.1).speed(0.5)); });
             ui.horizontal(|ui| { if ui.button("Use the bed corners").clicked() { self.cam.bed = [(0.0, 0.0), (bed.0, 0.0), (bed.0, bed.1), (0.0, bed.1)]; } if ui.button("Clear the clicks").clicked() { self.cam.px.clear(); } make = ui.add_enabled(self.cam.px.len() == 4, egui::Button::new("Make the overlay")).clicked(); });
@@ -263,6 +267,24 @@ impl App {
                 for (i, p) in self.cam.px.iter().enumerate() { let q = r.rect.min + Vec2::new(p.0 as f32 * k, p.1 as f32 * k); ui.painter().circle_stroke(q, 6.0, Stroke::new(2.0, icons::ACCENT)); ui.painter().text(q + Vec2::new(8.0, -8.0), Align2::LEFT_BOTTOM, format!("{}", i + 1), FontId::proportional(14.0), icons::ACCENT); }
             }
         });
+        if auto {
+            self.message = Some(match crate::lenscal::calibrate(w, h, &px) {
+                Ok((k, before, after, n)) => { self.cam.k1 = k; format!("Lens correction set to {k:.3}. Found {n} dots: rows were {before:.1} pixels off straight, now {after:.1}.") }
+                Err(e) => e,
+            });
+        }
+        if grid {
+            let (cols, rows) = (9usize, 7usize);
+            let step = (bed.0 / (cols as f64 + 1.0)).min(bed.1 / (rows as f64 + 1.0));
+            let r = (step * 0.18).clamp(1.0, 6.0);
+            let (x0, y0) = ((bed.0 - step * (cols - 1) as f64) / 2.0, (bed.1 - step * (rows - 1) as f64) / 2.0);
+            let before = self.ed.doc.objs.len();
+            self.ed.keep();
+            for j in 0..rows { for i in 0..cols { self.ed.doc.objs.push(Obj { kind: Kind::Ellipse { rx: r, ry: r }, at: [1.0, 0.0, 0.0, 1.0, x0 + i as f64 * step, y0 + j as f64 * step], layer: self.layer, group: None, locked: false, opts: Default::default() }); } }
+            self.ed.sel = (before..self.ed.doc.objs.len()).collect();
+            self.ed.group();
+            self.message = Some("Added the lens grid (9 x 7 dots) across the bed. Burn it filled on light scrap, take a photo without moving it, then press Find lens correction from this photo.".into());
+        }
         if make {
             match straighten(&self.cam, bed, 0.5) { Some(o) => { self.cam.overlay = Some(o); self.cam.show = true; self.cam_overlay_tex = None; self.cam.win = false; } None => self.message = Some("Could not line the photo up (are three of the marks in a straight line?).\n\nHow to fix it: click four points that form a box, such as the four corners of the bed.".into()) }
         }

@@ -41,7 +41,7 @@ mod update;
 #[path = "device.rs"]
 mod device;
 #[path = "camera.rs"]
-mod camera;
+pub mod camera;
 #[path = "finish.rs"]
 mod finish;
 #[path = "notices.rs"]
@@ -2592,7 +2592,7 @@ impl App {
             ui.add(egui::TextEdit::singleline(&mut self.font_find).hint_text("Find a font"));
             let find = self.font_find.to_lowercase();
             for f in fonts.iter().filter(|f| find.is_empty() || f.to_lowercase().contains(&find)).take(400) {
-                let (rect, r) = ui.allocate_exact_size(Vec2::new(240.0, crate::font_preview::ROW_PX as f32 + 4.0), Sense::click());
+                let (rect, r) = ui.allocate_exact_size(Vec2::new(300.0, crate::font_preview::ROW_PX as f32 + 4.0), Sense::click());
                 if ui.is_rect_visible(rect) {
                     let on = st.font == *f;
                     if on || r.hovered() { ui.painter().rect_filled(rect, 2.0, if on { ui.visuals().selection.bg_fill } else { ui.visuals().widgets.hovered.weak_bg_fill }); }
@@ -2603,7 +2603,7 @@ impl App {
                     }
                     let ink = ui.visuals().text_color();
                     match self.font_prev.get(f) {
-                        Some(Some(t)) => { let sz = t.resolution_vec2(); ui.painter().image(t.id(), Rect::from_min_size(rect.left_top() + Vec2::new(4.0, 2.0), sz), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), ink); }
+                        Some(Some(t)) => { let sz = t.resolution_vec2(); ui.painter().image(t.id(), Rect::from_min_size(rect.left_top() + Vec2::new(4.0, 2.0), sz), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), ink); ui.painter().text(Pos2::new(rect.left() + sz.x + 12.0, rect.center().y), Align2::LEFT_CENTER, f, FontId::proportional(10.0), ui.visuals().weak_text_color()); }
                         _ => { ui.painter().text(rect.left_center() + Vec2::new(4.0, 0.0), Align2::LEFT_CENTER, f, FontId::proportional(14.0), ink); }
                     }
                 }

@@ -4594,3 +4594,10 @@
 5393	3D model (STL)
 5394	Převede 3D model (STL) na šedý obrázek pro 3D gravírování: vysoké části bílé, nízké tmavé, ve skutečné velikosti modelu.
 5395	Vyberte 3D model (STL) pro jeho hloubkovou mapu
+5397	Najít korekci objektivu z této fotky
+5398	Vyfoťte mřížku teček (například mřížku pro objektiv níže, vypálenou na odpad) a BurnWorks nastaví korekci objektivu tak, aby řady teček byly rovné.
+5399	Přidat do návrhu mřížku pro objektiv
+5400	Mřížka kulatých teček přes celou plochu. Vypalte ji na světlý odpad (vrstva Výplň), nechte ji na místě, vyfoťte ji a pak stiskněte Najít korekci objektivu.
+5401	Korekce objektivu nastavena na {k:.3}. Nalezeno teček: {n}. Řady byly {before:.1} pixelů mimo přímku, teď {after:.1}.
+5402	Mřížka pro objektiv (9 x 7 teček) přidána přes plochu. Vypalte ji vyplněnou na světlý odpad, vyfoťte ji bez posunutí a pak stiskněte Najít korekci objektivu z této fotky.
+5403	Na fotce bylo v řadách nalezeno jen {} teček.\n\nJak to opravit: vypalte mřížku pro objektiv (Přidat do návrhu mřížku pro objektiv) na světlý odpad, rovnoměrně ji osvětlete a vyfoťte tak, aby celá mřížka zabírala většinu snímku.

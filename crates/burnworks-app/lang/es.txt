@@ -4594,3 +4594,10 @@
 5393	Modelo 3D (STL)
 5394	Convierte un modelo 3D (STL) en una imagen gris para grabado 3D: partes altas blancas, partes bajas oscuras, al tamaño real del modelo.
 5395	Elija un modelo 3D (STL) para su mapa de profundidad
+5397	Buscar corrección de lente con esta foto
+5398	Tome la foto de una cuadrícula de puntos (como la cuadrícula de lente de abajo, grabada en un retal) y BurnWorks ajusta la corrección de lente para que las filas de puntos queden rectas.
+5399	Añadir la cuadrícula de lente al diseño
+5400	Una cuadrícula de puntos redondos por toda la cama. Grábela en un retal claro (capa de Relleno), déjela en su sitio, tome una foto y pulse Buscar corrección de lente.
+5401	Corrección de lente ajustada a {k:.3}. Se encontraron {n} puntos: las filas estaban {before:.1} píxeles fuera de la recta, ahora {after:.1}.
+5402	Se añadió la cuadrícula de lente (9 x 7 puntos) por la cama. Grábela rellena en un retal claro, tome una foto sin moverla y pulse Buscar corrección de lente con esta foto.
+5403	Solo se encontraron {} punto(s) en filas en la foto.\n\nCómo solucionarlo: grabe la cuadrícula de lente (Añadir la cuadrícula de lente al diseño) en un retal claro, ilumínela de forma pareja y tome la foto de modo que la cuadrícula ocupe casi toda la imagen.

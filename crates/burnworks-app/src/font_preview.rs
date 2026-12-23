@@ -8,7 +8,7 @@ use burnworks_core::checker::Pt;
 /// Preview pictures are this many pixels tall.
 pub const ROW_PX: usize = 22;
 /// And at most this wide.
-pub const MAX_W: usize = 230;
+pub const MAX_W: usize = 170;
 
 /// The name of `font` drawn in that font: (width, height, coverage 0..=255 per pixel, top row first). None when the
 /// font draws nothing for its name (a symbol font, or one that cannot be read).
@@ -19,8 +19,8 @@ pub fn render(font: &str) -> Option<(usize, usize, Vec<u8>)> {
     let b = closed.iter().flat_map(|l| l.iter()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
     let (tw, th) = (b[2] - b[0], b[3] - b[1]);
     if !(tw > 0.0 && th > 0.0) { return None; }
-    // Fit the height (with a pixel of room), unless that would make it too wide.
-    let s = ((ROW_PX as f64 - 2.0) / th).min((MAX_W as f64 - 2.0) / tw);
+    // Every font at the same size (10 mm text drawn 1.6 pixels per mm), smaller only if it would not fit.
+    let s = 1.6f64.min((ROW_PX as f64 - 2.0) / th).min((MAX_W as f64 - 2.0) / tw);
     let (w, h) = (((tw * s).ceil() as usize + 2).min(MAX_W), ROW_PX);
     let oy = (h as f64 - th * s) / 2.0;
     let edges: Vec<(Pt, Pt)> = closed.iter().flat_map(|l| (0..l.len()).map(move |i| (l[i], l[(i + 1) % l.len()])))

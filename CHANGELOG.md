@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.86.0 (2026-12-23) - beta
+
+Camera lens calibration
+
+- Camera lens calibration (Cameras panel > Align): Add the lens grid to the design puts a 9 x 7 grid of dots on the bed; burn it on scrap, take a photo, and Find lens correction from this photo sets the lens correction so the rows of dots are straight (it says how far off they were before and after).
+- Font list: every font now shows at the same size, with its plain name in grey beside the preview (so symbol fonts can be read).
+- Translated into Czech, Spanish and Russian.
+
 ## 0.85.0 (2026-12-23) - beta
 
 Curve tools and 3D model to depth map

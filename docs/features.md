@@ -120,6 +120,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Time estimates worked out from your laser's own top speed, acceleration and corner settings, and corrected by how long your finished jobs really took
 - Rotary (chuck or roller) with test roll, motorised Z, taper warp for cups. Rotary Setup's **Work it out for me** calculator takes the motor's steps, microstepping and gearing and either sets Travel per rotation (nothing written into the laser) or writes the steps per mm into the laser ($101 or $103), keeping the old value with a one-click Put back for flat burning
 - Camera overlay and Print and Cut with two printed marks
+- **Camera lens calibration**: add a grid of dots to the design, burn it on scrap, take a photo, and BurnWorks finds the lens correction that makes the rows straight
 - Network cameras: a snapshot or MJPEG address (with user name and password if needed) works as a live camera, just like a USB camera
 - A tune played by the laser's motors when a job finishes (optional)
 

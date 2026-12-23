@@ -5328,3 +5328,13 @@
 5394	Turn a 3D model (STL) into a grey picture for 3D engraving: high parts white, low parts dark, at the model's real size.
 5395	Choose a 3D model (STL) for its depth map
 5396	font-{f}
+5397	Find lens correction from this photo
+5398	Take the photo of a grid of dots (such as the lens grid below, burned on scrap) and BurnWorks sets the lens correction so the rows of dots are straight.
+5399	Add the lens grid to the design
+5400	A grid of round dots across the bed. Burn it on light scrap (a Fill layer), leave it in place, take a photo, then press Find lens correction.
+5401	Lens correction set to {k:.3}. Found {n} dots: rows were {before:.1} pixels off straight, now {after:.1}.
+5402	Added the lens grid (9 x 7 dots) across the bed. Burn it filled on light scrap, take a photo without moving it, then press Find lens correction from this photo.
+5403	Found only {} dot(s) in rows in the photo.\n\nHow to fix it: burn the lens grid (Add the lens grid to the design) on light scrap, light it evenly, and take the photo so the whole grid fills most of the picture.
+5404	all 63 dots found
+5405	lens {k}: found {found}
+5406	straighter after: {before} -> {after}
