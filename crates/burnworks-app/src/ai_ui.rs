@@ -192,7 +192,7 @@ impl App {
             let w = if side { ui.available_width() } else { (ui.available_width() - 70.0).max(80.0) };
             // In the side panel the box has two lines, where Enter would only start a new line: Enter sends there
             // too (Shift+Enter starts a new line), as in the bar along the bottom.
-            let id = egui::Id::new("ai-input");
+            let id = egui::Id::unique("ai-input");
             if side && ui.memory(|m| m.has_focus(id)) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) { *go = true; }
             let te = if side { egui::TextEdit::multiline(&mut me.ai.input).desired_rows(2) } else { egui::TextEdit::singleline(&mut me.ai.input) };
             let r = ui.add(te.id(id).hint_text(if me.prefs.ai.ready().is_ok() { "Ask AI to change the design..." } else { "Ask AI... (click to set up)" }).desired_width(w));
