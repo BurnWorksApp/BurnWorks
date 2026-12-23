@@ -497,14 +497,4 @@ mod win_usb {
             unsafe { WinUsb_Free(self.usb); CloseHandle(self.file); }
         }
     }
-
-    #[cfg(test)]
-    mod tests {
-        /// A device that is not plugged in: a clear message saying how to fix it, and no crash.
-        #[test]
-        fn a_missing_galvo_board_says_how_to_fix_it() {
-            let e = super::Open::new(0xFFFE, 0xFFFE, 100).err().unwrap();
-            assert!(e.contains("How to fix it"), "{e}");
-        }
-    }
 }

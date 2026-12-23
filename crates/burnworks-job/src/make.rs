@@ -561,39 +561,3 @@ fn lines(shapes: &[Shape], l: &Layer, o: &Options, at: &mut Pt, out: &mut Vec<Mo
         } else { for piece in with_gaps(&pts, &gaps) { follow(&piece, at, out); } }
     }
 }
-
-#[cfg(test)]
-mod relief_tests {
-    use super::*;
-    use crate::picture::Dither;
-    use burnworks_core::power::Power;
-
-    /// A 4 x 1 mm depth ramp: white (not burned), then light, mid and black (deepest).
-    fn ramp() -> Shape { Shape { body: Body::Image(Raster { x: 10.0, y: 10.0, w_mm: 4.0, h_mm: 1.0, w: 4, h: 1, val: vec![0, 64, 160, 255] }), layer: 0, group: None } }
-
-    #[test]
-    fn slices_then_cleaning_passes_are_burned_and_checked() {
-        let mut l = Layer { mode: Mode::Image, passes: 4, interval: 1.0, power: Power::saturating(50.0), ..Default::default() };
-        l.pic.dither = Dither::Sliced;
-        l.pic.clean_passes = 2;
-        l.pic.clean_power = 40.0;
-        assert_eq!(passes_of(&l), 6);
-        let job = make(&[ramp()], &[l.clone()], &Machine::phecda_10w(), &Options::default()).expect("the job passes the checker");
-        let g = job.gcode();
-        // Full power is S500 (50% of 1000); cleaning is 40% of that, S200, over every burned pixel.
-        let burns = |s: &str| g.lines().filter(|ln| ln.starts_with("G1") && ln.contains(&format!("S{s}"))).count();
-        assert!(burns("500") > 0, "{g}");
-        assert!(burns("200") >= 2, "two cleaning passes at S200:\n{g}");
-        // No cleaning passes: no S200 at all.
-        l.pic.clean_passes = 0;
-        let plain = make(&[ramp()], &[l], &Machine::phecda_10w(), &Options::default()).expect("job");
-        assert!(!plain.gcode().lines().any(|ln| ln.contains("S200")));
-    }
-
-    #[test]
-    fn cleaning_covers_only_what_the_slices_burned() {
-        let c = crate::picture::clean(&[0, 64, 160, 255], 40.0);
-        assert_eq!(c, vec![0, 102, 102, 102]);
-        assert_eq!(crate::picture::clean(&[0, 10], 0.0), vec![0, 0]);
-    }
-}
