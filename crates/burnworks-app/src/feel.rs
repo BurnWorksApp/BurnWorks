@@ -478,7 +478,7 @@ impl App {
         ui.separator();
         self.items(ui, &[Preview], s);
         // Trace Image is always here (greyed, saying why, until one picture is selected).
-        self.items(ui, &[TraceImage], s);
+        self.items(ui, &[TraceImage, PhotoLab], s);
         if self.one_picture().is_some() { self.items(ui, &[AdjustImage, SaveProcessedBitmap], s); }
         ui.separator();
         if ui.button("Show Properties").on_hover_text("Open Shape Properties for the selection").clicked() { self.show_panel(11); ui.close(); }

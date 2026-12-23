@@ -121,7 +121,7 @@ pub(crate) fn build(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options
         let s_max = m.max_s.s_for(lay.power);
         let s_min = m.max_s.s_for(lay.min_power);
         describe(&mine, lay, s_min, s_max, &mut items);
-        for pass in 0..lay.passes {
+        for pass in 0..passes_of(lay) {
             let mv = moves(&mine, lay, pass, o, &lim, &mut at);
             if mv.is_empty() { continue; }
             if m.has_z {
@@ -208,9 +208,12 @@ fn dots(mut s: Shape, l: &Layer) -> Shape {
     if let Body::Image(r) = &mut s.body { if l.pic.dither != Dither::Sliced { r.val = crate::picture::render(&r.val, r.w, r.h, r.w_mm / r.w as f64, r.h_mm / r.h as f64, &l.pic); } }
     s
 }
-/// What one pass burns of a picture.
+/// How many passes a layer burns: its Passes, and for a 3D slice its cleaning passes after them.
+pub fn passes_of(l: &Layer) -> u32 { l.passes + if l.mode == Mode::Image && l.pic.dither == Dither::Sliced { l.pic.clean_passes } else { 0 } }
+/// What one pass burns of a picture. A 3D slice: the slices first, then the cleaning passes.
 fn pass_val<'a>(r: &'a Raster, l: &Layer, pass: u32) -> std::borrow::Cow<'a, [u8]> {
-    if l.pic.dither == Dither::Sliced { crate::picture::slice(&r.val, pass, l.passes).into() } else { (&r.val[..]).into() }
+    if l.pic.dither != Dither::Sliced { return (&r.val[..]).into(); }
+    if pass < l.passes { crate::picture::slice(&r.val, pass, l.passes).into() } else { crate::picture::clean(&r.val, l.pic.clean_power).into() }
 }
 /// The box round some points, and whether a point lies in it (a point outside the box is never inside the shape).
 fn box_of(r: &[Pt]) -> [f64; 4] { r.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]) }
@@ -322,7 +325,7 @@ fn describe(shapes: &[Shape], l: &Layer, s_min: f64, s_max: f64, items: &mut Vec
             let Body::Image(r) = &s.body else { continue };
             let item = |val: Vec<u8>, passes: u32| Item::Image { x0: r.x, y0: r.y, px_w: r.w_mm / r.w as f64, px_h: r.h_mm / r.h as f64, w: r.w, h: r.h, val, s_min, s_max, passes, back_shift: if l.bidirectional { l.scan_offset } else { 0.0 }, angle: l.scan_angle };
             // A 3D slice is one design item per pass, each allowed once.
-            if l.pic.dither == Dither::Sliced { for k in 0..l.passes { items.push(item(pass_val(r, l, k).into_owned(), 1)); } } else { items.push(item(r.val.clone(), l.passes)); }
+            if l.pic.dither == Dither::Sliced { for k in 0..passes_of(l) { items.push(item(pass_val(r, l, k).into_owned(), 1)); } } else { items.push(item(r.val.clone(), l.passes)); }
         },
     }
 }
@@ -556,5 +559,41 @@ fn lines(shapes: &[Shape], l: &Layer, o: &Options, at: &mut Pt, out: &mut Vec<Mo
                 for piece in with_gaps(&pts, &[(-1.0, a), (b, total + 1.0)]) { follow_at(&piece, at, out, if tab { l.tab_power / 100.0 } else { 1.0 }); }
             }
         } else { for piece in with_gaps(&pts, &gaps) { follow(&piece, at, out); } }
+    }
+}
+
+#[cfg(test)]
+mod relief_tests {
+    use super::*;
+    use crate::picture::Dither;
+    use burnworks_core::power::Power;
+
+    /// A 4 x 1 mm depth ramp: white (not burned), then light, mid and black (deepest).
+    fn ramp() -> Shape { Shape { body: Body::Image(Raster { x: 10.0, y: 10.0, w_mm: 4.0, h_mm: 1.0, w: 4, h: 1, val: vec![0, 64, 160, 255] }), layer: 0, group: None } }
+
+    #[test]
+    fn slices_then_cleaning_passes_are_burned_and_checked() {
+        let mut l = Layer { mode: Mode::Image, passes: 4, interval: 1.0, power: Power::saturating(50.0), ..Default::default() };
+        l.pic.dither = Dither::Sliced;
+        l.pic.clean_passes = 2;
+        l.pic.clean_power = 40.0;
+        assert_eq!(passes_of(&l), 6);
+        let job = make(&[ramp()], &[l.clone()], &Machine::phecda_10w(), &Options::default()).expect("the job passes the checker");
+        let g = job.gcode();
+        // Full power is S500 (50% of 1000); cleaning is 40% of that, S200, over every burned pixel.
+        let burns = |s: &str| g.lines().filter(|ln| ln.starts_with("G1") && ln.contains(&format!("S{s}"))).count();
+        assert!(burns("500") > 0, "{g}");
+        assert!(burns("200") >= 2, "two cleaning passes at S200:\n{g}");
+        // No cleaning passes: no S200 at all.
+        l.pic.clean_passes = 0;
+        let plain = make(&[ramp()], &[l], &Machine::phecda_10w(), &Options::default()).expect("job");
+        assert!(!plain.gcode().lines().any(|ln| ln.contains("S200")));
+    }
+
+    #[test]
+    fn cleaning_covers_only_what_the_slices_burned() {
+        let c = crate::picture::clean(&[0, 64, 160, 255], 40.0);
+        assert_eq!(c, vec![0, 102, 102, 102]);
+        assert_eq!(crate::picture::clean(&[0, 10], 0.0), vec![0, 0]);
     }
 }

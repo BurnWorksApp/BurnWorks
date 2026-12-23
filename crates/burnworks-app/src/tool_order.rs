@@ -105,7 +105,7 @@ impl App {
             Item::Tool(a, ic) => self.tb(ui, a, ic, s),
             Item::Menu("shapes") => { let on = matches!(self.tool, Tool::Rect | Tool::Circle | Tool::Ellipse | Tool::Polygon | Tool::Star | Tool::DualStar); self.tb_menu(ui, Icon::Shapes, "Draw Shape: rectangle, circle, ellipse, triangle, pentagon, polygon, octagon, star", on, &SHAPES, s); }
             Item::Menu("picsel") => self.tb_menu(ui, Icon::PicMenu, "Picture selection: erase it, keep only it (trims the picture), invert it, or make a cut line round it", false, &actions::PICSEL_ACTS, s),
-            Item::Menu("makers") => { let on = self.makers.open; self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, packaging", on, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s); }
+            Item::Menu("makers") => { let on = self.makers.open; self.tb_menu(ui, Icon::Makers, "Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, keychain, ornament, packaging", on, &[MakerBox, MakerHinge, MakerJigsaw, MakerGear, MakerSign, MakerPack], s); }
             Item::Menu("boolean") => self.tb_menu(ui, Icon::Boolean, "Weld and Boolean tools", false, &[Weld, Union, Subtract, Intersect, BoolAssistant], s),
             Item::Menu(_) => self.tb_menu(ui, Icon::Array, "Grid / Array, Circular Array, Copy Along Path", false, &[GridArray, CircularArray, CopyAlongPath], s),
         }

@@ -7,15 +7,16 @@
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dither { Threshold, Ordered, Atkinson, Floyd, Stucki, Jarvis, Newsprint, Halftone, Sketch, Grayscale, Sliced }
+pub enum Dither { Threshold, Ordered, Atkinson, Floyd, Stucki, Jarvis, Newsprint, Halftone, Sketch, Grayscale, Sliced, Bayer4, BlueNoise, Sierra, SierraLite, Burkes }
 
 impl Dither {
-    pub const ALL: [Dither; 11] = [Dither::Threshold, Dither::Ordered, Dither::Atkinson, Dither::Floyd, Dither::Stucki, Dither::Jarvis, Dither::Newsprint, Dither::Halftone, Dither::Sketch, Dither::Grayscale, Dither::Sliced];
+    pub const ALL: [Dither; 16] = [Dither::Threshold, Dither::Ordered, Dither::Atkinson, Dither::Floyd, Dither::Stucki, Dither::Jarvis, Dither::Newsprint, Dither::Halftone, Dither::Sketch, Dither::Grayscale, Dither::Sliced, Dither::Bayer4, Dither::BlueNoise, Dither::Sierra, Dither::SierraLite, Dither::Burkes];
     pub fn name(self) -> &'static str {
         match self {
             Dither::Threshold => "Threshold", Dither::Ordered => "Ordered", Dither::Atkinson => "Atkinson", Dither::Floyd => "Dither",
             Dither::Stucki => "Stucki", Dither::Jarvis => "Jarvis", Dither::Newsprint => "Newsprint", Dither::Halftone => "Halftone",
             Dither::Sketch => "Sketch", Dither::Grayscale => "Grayscale", Dither::Sliced => "3D slice",
+            Dither::Bayer4 => "Ordered 4x4", Dither::BlueNoise => "Blue noise", Dither::Sierra => "Sierra", Dither::SierraLite => "Sierra Lite", Dither::Burkes => "Burkes",
         }
     }
     /// Short name used in project files. Never change these.
@@ -24,6 +25,7 @@ impl Dither {
             Dither::Threshold => "threshold", Dither::Ordered => "ordered", Dither::Atkinson => "atkinson", Dither::Floyd => "floyd-steinberg",
             Dither::Stucki => "stucki", Dither::Jarvis => "jarvis", Dither::Newsprint => "newsprint", Dither::Halftone => "halftone",
             Dither::Sketch => "sketch", Dither::Grayscale => "grayscale", Dither::Sliced => "3d-slice",
+            Dither::Bayer4 => "bayer-4", Dither::BlueNoise => "blue-noise", Dither::Sierra => "sierra", Dither::SierraLite => "sierra-lite", Dither::Burkes => "burkes",
         }
     }
     pub fn from_key(k: &str) -> Option<Dither> { Dither::ALL.into_iter().find(|d| d.key() == k) }
@@ -40,6 +42,11 @@ impl Dither {
             Dither::Sketch => "Turns a photo into a pencil-style drawing: edges and outlines are kept, flat areas fade out.",
             Dither::Grayscale => "Changes the power for every pixel, between the layer's lowest and highest power.",
             Dither::Sliced => "For carving depth. Each pass burns only the parts darker than the last, so darker = deeper. Use several passes.",
+            Dither::Bayer4 => "A small regular grid of dots (4 by 4). Coarser steps of shade than Ordered, but each dot stands clear: good for slate and tile.",
+            Dither::BlueNoise => "Dots spread evenly with no pattern and no worms: a fine, grain-like look that hides the scan lines.",
+            Dither::Sierra => "Spreads error over a wide area, like Jarvis but a little quicker and crisper. Smooth photos.",
+            Dither::SierraLite => "Spreads error over just three neighbours: fast and crisp, a little grainier.",
+            Dither::Burkes => "Spreads error over two rows: between Dither and Stucki in smoothness, with clean highlights.",
         }
     }
 }
@@ -57,12 +64,17 @@ pub struct PicSettings {
     pub halftone_angle: f64,
     /// Burn one line per picture pixel instead of resampling to the line spacing.
     pub pass_through: bool,
+    /// 3D slice: cleaning passes after the slices, over everything the slices burned, to clear soot and char from
+    /// the bottom of the carving; and their power, as a share (0 to 100) of the way from the layer's lowest to its
+    /// highest power.
+    pub clean_passes: u32,
+    pub clean_power: f64,
 }
 impl Default for PicSettings {
-    fn default() -> Self { PicSettings { dither: Dither::Stucki, negative: false, threshold: 128, cells_per_inch: 50.0, halftone_angle: 22.5, pass_through: false } }
+    fn default() -> Self { PicSettings { dither: Dither::Stucki, negative: false, threshold: 128, cells_per_inch: 50.0, halftone_angle: 22.5, pass_through: false, clean_passes: 0, clean_power: 30.0 } }
 }
 impl PicSettings {
-    pub fn valid(&self) -> bool { self.threshold > 0 && self.cells_per_inch.is_finite() && (1.0..=1000.0).contains(&self.cells_per_inch) && self.halftone_angle.is_finite() }
+    pub fn valid(&self) -> bool { self.clean_passes <= 50 && self.clean_power.is_finite() && (0.0..=100.0).contains(&self.clean_power) && self.threshold > 0 && self.cells_per_inch.is_finite() && (1.0..=1000.0).contains(&self.cells_per_inch) && self.halftone_angle.is_finite() }
 }
 
 /// Per-picture adjustments, applied to lightness (0 black, 255 white).
@@ -153,6 +165,22 @@ pub fn render(dark: &[u8], w: usize, h: usize, px_w: f64, px_h: f64, s: &PicSett
         Dither::Jarvis => diffuse(dark, w, h, &[(1, 0, 7.0), (2, 0, 5.0), (-2, 1, 3.0), (-1, 1, 5.0), (0, 1, 7.0), (1, 1, 5.0), (2, 1, 3.0), (-2, 2, 1.0), (-1, 2, 3.0), (0, 2, 5.0), (1, 2, 3.0), (2, 2, 1.0)], 48.0),
         Dither::Stucki => diffuse(dark, w, h, &[(1, 0, 8.0), (2, 0, 4.0), (-2, 1, 2.0), (-1, 1, 4.0), (0, 1, 8.0), (1, 1, 4.0), (2, 1, 2.0), (-2, 2, 1.0), (-1, 2, 2.0), (0, 2, 4.0), (1, 2, 2.0), (2, 2, 1.0)], 42.0),
         Dither::Halftone => halftone(dark, w, h, px_w, px_h, s),
+        Dither::Bayer4 => {
+            let b = bayer4();
+            let mut o = vec![0; dark.len()];
+            for y in 0..h { for x in 0..w { let v = dark[y * w + x]; if v > 0 && v as f32 > (b[(h - 1 - y) % 4][x % 4] as f32 + 0.5) * 16.0 { o[y * w + x] = 255; } } }
+            o
+        }
+        Dither::BlueNoise => {
+            // R2 low-discrepancy thresholds: each pixel's cut-off differs from its neighbours' as much as possible.
+            let (a1, a2) = (0.754_877_666_2_f64, 0.569_840_291_f64);
+            let mut o = vec![0; dark.len()];
+            for y in 0..h { for x in 0..w { let v = dark[y * w + x]; let t = ((x as f64 * a1 + (h - 1 - y) as f64 * a2).fract() * 255.0) as f32; if v > 0 && v as f32 > t + 0.5 { o[y * w + x] = 255; } } }
+            o
+        }
+        Dither::Sierra => diffuse(dark, w, h, &[(1, 0, 5.0), (2, 0, 3.0), (-2, 1, 2.0), (-1, 1, 4.0), (0, 1, 5.0), (1, 1, 4.0), (2, 1, 2.0), (-1, 2, 2.0), (0, 2, 3.0), (1, 2, 2.0)], 32.0),
+        Dither::SierraLite => diffuse(dark, w, h, &[(1, 0, 2.0), (-1, 1, 1.0), (0, 1, 1.0)], 4.0),
+        Dither::Burkes => diffuse(dark, w, h, &[(1, 0, 8.0), (2, 0, 4.0), (-2, 1, 2.0), (-1, 1, 4.0), (0, 1, 8.0), (1, 1, 4.0), (2, 1, 2.0)], 32.0),
         Dither::Sketch => {
             let light: Vec<f32> = dark.iter().map(|&v| 255.0 - v as f32).collect();
             let inv: Vec<f32> = light.iter().map(|v| 255.0 - v).collect();
@@ -165,11 +193,20 @@ pub fn render(dark: &[u8], w: usize, h: usize, px_w: f64, px_h: f64, s: &PicSett
     out.into_iter().zip(dark).map(|(o, &d)| if d == 0 { 0 } else { o }).collect()
 }
 
+/// A 3D slice's cleaning pass: everything any slice burned, at `power` percent (0 to 100) of the layer's power range.
+pub fn clean(dark: &[u8], power: f64) -> Vec<u8> {
+    let v = (power.clamp(0.0, 100.0) * 2.55).round() as u8;
+    dark.iter().map(|&d| if d > 0 && v > 0 { v } else { 0 }).collect()
+}
+
 /// One pass of a 3D slice: pass `k` of `n` burns what is darker than k/n.
 pub fn slice(dark: &[u8], k: u32, n: u32) -> Vec<u8> {
     let cut = 255.0 * k as f64 / n.max(1) as f64;
     dark.iter().map(|&v| if v > 0 && v as f64 > cut { 255 } else { 0 }).collect()
 }
+
+/// The 4 by 4 ordered-dither thresholds, 0 to 15.
+fn bayer4() -> [[u8; 4]; 4] { [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]] }
 
 fn bayer8() -> [[u8; 8]; 8] {
     let mut m = [[0u8; 8]; 8];

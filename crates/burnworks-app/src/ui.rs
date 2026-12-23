@@ -113,6 +113,10 @@ pub mod reopen;
 pub mod autosave;
 #[path = "view.rs"]
 mod view;
+#[path = "moving.rs"]
+pub mod moving;
+#[path = "photolab_ui.rs"]
+mod photolab_ui;
 #[path = "dock.rs"]
 mod dock;
 #[path = "bars.rs"]
@@ -188,6 +192,8 @@ pub struct App {
     zoom: f32,
     fitted: bool,
     drag: Option<Drag>,
+    /// The Move drag under way: Shift, Ctrl+Shift, Enter, Esc and the steady release (moving.rs).
+    mv: moving::Move,
     kept: bool,
     pen: Vec<Pt>,
     mouse: Pt,
@@ -215,6 +221,8 @@ pub struct App {
     working: Option<Receiver<Result<CheckedJob, MakeError>>>,
     pub ready: Option<CheckedJob>,
     checked: [bool; 3],
+    /// Start window: the project notes were ticked as read (when they are set to show before Start).
+    notes_read: bool,
     pub message: Option<String>,
     num: [f64; 5],
     file: Option<PathBuf>,
@@ -231,6 +239,10 @@ pub struct App {
     textures: Vec<(std::sync::Arc<Vec<u8>>, egui::TextureHandle)>,
     previews: Vec<(Prev, egui::TextureHandle)>,
     adj_win: Option<usize>,
+    /// The Photo Lab window, while it is open (photolab_ui.rs).
+    photolab: Option<photolab_ui::Lab>,
+    /// The Photo Lab's steps when it last closed, to start from next time.
+    photolab_last: Option<crate::photolab::Workflow>,
     adj_kept: bool,
     trace_win: Option<usize>,
     trace_set: TraceSettings,
@@ -506,9 +518,9 @@ pub struct App {
 
 /// Settings remembered by the shape tool windows.
 #[derive(Clone)]
-struct ToolParams { focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, path_in: bool, path_gap: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
+struct ToolParams { shared_tol: f64, nest_shared: bool, corner_r: f64, corner_style: crate::corners::Style, focus_n: usize, focus_z: (f64, f64), focus_speed: f64, focus_power: f64, taper: (f64, f64), bc: crate::barcode::Barcode, slot_w: f64, slot_max: f64, bmp: f64, path_off: f64, path_in: bool, path_gap: f64, nest_gap: f64, nest_turn: bool, nest_true: bool, nest_edge: f64, nest_inner: bool, nest_pages: bool, nest_step: f64, nest_time: f64, off: f64, off_way: usize, corner: Corner, off_delete: bool, pub off_outer: bool, pub off_simplify: bool, pub slot_mode: u8, pub slot_old: f64, pub slot_tol: f64, pub smooth: u32, pub res_select: bool, pub res_group: bool, pub grid_c2c: bool, pub grid_o: GridOpts, pub circ_at: bool, pub circ_c: (f64, f64), pub along_space: Option<f64>, pub along_scale: f64, pub bmp_how: u8, cols: u32, rows: u32, gap: (f64, f64), count: u32, radius: f64, start: f64, end: f64, turn: bool, along: u32, along_turn: bool, tol: f64, mirror: f64 }
 impl Default for ToolParams {
-    fn default() -> Self { ToolParams { focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, path_in: false, path_gap: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
+    fn default() -> Self { ToolParams { shared_tol: 0.05, nest_shared: false, corner_r: 3.0, corner_style: crate::corners::Style::Round, focus_n: 11, focus_z: (-5.0, 5.0), focus_speed: 1000.0, focus_power: 20.0, taper: (70.0, 60.0), bc: Default::default(), slot_w: 3.0, slot_max: 10.0, bmp: 0.1, path_off: 0.0, path_in: false, path_gap: 0.0, nest_gap: 2.0, nest_turn: true, nest_true: true, nest_edge: 2.0, nest_inner: true, nest_pages: false, nest_step: 90.0, nest_time: 5.0, off: 5.0, off_way: 0, corner: Corner::Round, off_delete: false, off_outer: false, off_simplify: false, slot_mode: 1, slot_old: 2.0, slot_tol: 0.1, smooth: 0, res_select: true, res_group: false, grid_c2c: false, grid_o: GridOpts::default(), circ_at: false, circ_c: (200.0, 200.0), along_space: None, along_scale: 100.0, bmp_how: 1, cols: 3, rows: 2, gap: (5.0, 5.0), count: 8, radius: 30.0, start: 0.0, end: 360.0, turn: true, along: 4, along_turn: false, tol: 0.1, mirror: 90.0 } }
 }
 
 /// What a picture preview was made from; any change makes a new one.
@@ -525,8 +537,8 @@ pub struct Browser { what: Do, name: String, list: Vec<(String, bool)>, then: Op
 impl Default for App {
     fn default() -> Self {
         let mut a = App {
-            ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, mv: Default::default(), kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], notes_read: false, message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, photolab: None, photolab_last: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -589,8 +601,17 @@ impl App {
         let s = self.snap();
         let (f9, esc) = ctx.input(|i| (i.key_pressed(Key::F9), i.key_pressed(Key::Escape)));
         if f9 || (esc && (s.may_be_on || s.busy)) { self.stop(); }
+        else if esc && matches!(self.drag, Some(Drag::Move(_))) { self.cancel_move(); }
         else if esc && !ctx.memory(|m| m.focused().is_some()) && (self.picsel_esc() || self.cut_esc() || self.align_dots_esc()) {}
         else if esc && self.tool != Tool::Select && !ctx.memory(|m| m.focused().is_some()) { self.tool = Tool::Select; self.drag = None; }
+    }
+
+    /// Esc while shapes are being dragged: they go back to where the drag began.
+    fn cancel_move(&mut self) {
+        let t = self.mv.total;
+        if t.0 != 0.0 || t.1 != 0.0 { self.ed.transform(&[1.0, 0.0, 0.0, 1.0, -t.0, -t.1]); }
+        self.mv = moving::Move::default();
+        self.drag = None;
     }
 
     /// Everything on screen. STOP comes last, on top of all of it.
@@ -620,7 +641,7 @@ impl App {
         if let Some(r) = &self.working {
             if let Ok(x) = r.try_recv() {
                 self.working = None;
-                match x { Ok(j) => { self.ready = Some(j); self.checked = [false; 3]; self.extra_checked = vec![false; self.prefs.checklist.len()]; self.pump_on = false; } Err(e) => self.message = Some(explain(&e)) }
+                match x { Ok(j) => { self.ready = Some(j); self.checked = [false; 3]; self.notes_read = false; self.extra_checked = vec![false; self.prefs.checklist.len()]; self.pump_on = false; } Err(e) => self.message = Some(explain(&e)) }
             }
         }
         // Frame continuously (Device Settings): once a laser-off frame is done, go round again. Anything else stops it.
@@ -678,6 +699,7 @@ impl App {
         self.layer_window(&ctx);
         self.remember_layers(&before, &ctx);
         self.adjust_window(&ctx);
+        self.photo_lab_window(&ctx);
         self.trace_window(&ctx);
         self.browser_window(&ctx, &snap);
         #[cfg(windows)]
@@ -1021,9 +1043,9 @@ impl App {
                 ui.menu_button("Draw Shape", |ui| self.items(ui, &SHAPES, s));
                 ui.menu_button("Sketch", |ui| { self.items(ui, &[ToolSpline, ToolArc3, ToolSketchLine], s); ui.separator(); self.items(ui, &[EditSketch, SketchJoin, SketchUnsnap], s); ui.separator(); self.items(ui, &[SketchFillet, SketchChamfer, SketchTrim, SketchExtend, SketchMirror, SketchHelper], s); ui.separator(); self.items(ui, &[SketchParams, ToSketch], s); });
                 self.items(ui, &[ImportCheckup], s);
-                ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerPack], s));
-                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
-                self.items(ui, &[CutShapes, AdjustImage, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
+                ui.menu_button("Makers", |ui| self.items(ui, &[MakerBox, MakerHinge, MakerJigsaw, MakerComb, StencilBridges, MakerGear, MakerSign, MakerKeychain, MakerOrnament, MakerPack], s));
+                self.items(ui, &[EditNodes, TrimShapes, AddTabs, EditText, PositionLaser, Measure, ToolKnife, ToolEraser, ToolFreehand, Barcode, Offset, RoundCorners, SharedEdges, Weld, Union, Subtract, Intersect, BoolAssistant], s); ui.separator();
+                self.items(ui, &[CutShapes, AdjustImage, PhotoLab, TraceImage, MultiTrace, PathToText, BendText, MaskImage, CropImage, ResizeSlots, Warp, Deform, TangentCircle], s);
                 ui.menu_button("Picture Selection", |ui| { self.items(ui, &actions::PICSEL_TOOLS, s); ui.separator(); self.items(ui, &actions::PICSEL_ACTS, s); });
                 ui.separator(); self.items(ui, &[OutlinePhoto, FingerNotch, JoiningPin], s);
             });
@@ -1039,7 +1061,7 @@ impl App {
                 ui.menu_button("Move Laser to Selection", |ui| { self.items(ui, &[LaserToCenter, LaserToUL, LaserToUR, LaserToLL, LaserToLR, LaserToTop, LaserToBottom, LaserToLeft, LaserToRight], s); ui.separator(); self.items(ui, &[JogLeft, JogRight, JogDown, JogUp], s); });
                 ui.separator(); self.items(ui, &[GridArray, CircularArray, CopyAlongPath], s);
                 ui.separator(); self.items(ui, &[RubberBand, BreakApart], s);
-                ui.separator(); self.items(ui, &[PushForward, PushBackward, PushFront, PushBack, Lock, Unlock], s);
+                ui.separator(); self.items(ui, &[PushForward, PushBackward, PushFront, PushBack, Lock, Unlock, LockToggle], s);
                 ui.separator(); self.items(ui, &[SameWidth, SameHeight, MoveSelection], s);
             });
             feel::menu(ui, "Laser Tools", |ui| {
@@ -1691,7 +1713,11 @@ impl App {
                             ui.label("Dots per inch"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.cells_per_inch).range(5.0..=300.0).speed(0.5)); ui.end_row();
                             ui.label("Dot grid angle"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.halftone_angle).range(-90.0..=90.0).suffix("°")); ui.end_row();
                         }
-                        Dither::Sliced => { ui.label(""); ui.add(egui::Label::new(RichText::new("Each pass is one slice, so set Passes to how many depth steps you want (for example 10). On a Z laser, 'Z change each pass' can follow the depth.").small()).wrap()); ui.end_row(); }
+                        Dither::Sliced => {
+                            ui.label(""); ui.add(egui::Label::new(RichText::new("Each pass is one slice, so set Passes to how many depth steps you want (for example 10; up to 255 different depths). On a Z laser, 'Z change each pass' can follow the depth. A depth map (white high, black deep) carves a relief.").small()).wrap()); ui.end_row();
+                            ui.label("Cleaning passes"); crate::ui::feel::num(ui, egui::DragValue::new(&mut l.pic.clean_passes).range(0..=50)).on_hover_text("After the slices: passes over everything the slices burned, to clear soot and char from the bottom of the carving. 0 for none."); ui.end_row();
+                            if l.pic.clean_passes > 0 { ui.label("Cleaning power"); crate::ui::feel::slide(ui, egui::Slider::new(&mut l.pic.clean_power, 0.0..=100.0).suffix("%")).on_hover_text("Of the layer's power: low, so it cleans without carving deeper. 20 to 40% is a good start."); ui.end_row(); }
+                        }
                         _ => {}
                     }
                     if l.pic.dither == Dither::Grayscale { let mut q = l.min_power.percent(); ui.label("Lowest power"); if crate::ui::feel::slide(ui, egui::Slider::new(&mut q, 0.0..=l.power.percent()).suffix("%")).changed() { l.min_power = Power::saturating(q.min(l.power.percent())); } ui.end_row(); }
@@ -2002,7 +2028,17 @@ impl App {
             // note covers what it cannot stop (closing a laptop lid, pressing Sleep).
             let sleep_warn = if self.laser.as_ref().is_some_and(|l| !l.pretend) { power::warning(power::sleep_minutes()) } else { None };
             if let Some(w) = &sleep_warn { ui.colored_label(Color32::from_rgb(200, 120, 20), w); }
+            // Project notes set to show before Start: a reminder that must be ticked as read.
+            let notes_due = self.ready_info.is_none() && self.ed.doc.notes_before_start && !self.ed.doc.notes.trim().is_empty();
+            if notes_due {
+                ui.separator();
+                ui.label(RichText::new("Project notes").strong());
+                egui::Frame::new().fill(Color32::from_rgb(255, 244, 200)).inner_margin(6.0).corner_radius(4.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(140.0).show(ui, |ui| ui.label(RichText::new(self.ed.doc.notes.trim()).color(Color32::from_gray(30))));
+                });
+            }
             ui.separator();
+            if notes_due { ui.checkbox(&mut self.notes_read, "I have read the project notes"); }
             ui.checkbox(&mut self.checked[0], "Everyone here is wearing the right laser glasses");
             ui.checkbox(&mut self.checked[1], "The bed is clear and the material is safe to burn");
             ui.checkbox(&mut self.checked[2], "I will stay here, with the power switch in reach");
@@ -2012,7 +2048,7 @@ impl App {
             for (k, item) in self.prefs.checklist.iter().enumerate() { ui.checkbox(&mut self.extra_checked[k], item).on_hover_text("Your own checklist item (Device Settings > Basic Settings)"); }
             let tune_label = format!("Optional: play a tune when this job finishes ({})", self.tune_name()); ui.checkbox(&mut self.play_tune, tune_label).on_hover_text("Not needed to start. When the job finishes (not when stopped), the motors play a short tune of 15 seconds or less, laser off. Choose the tune in Device Settings. STOP ends it at once.");
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.checked.iter().all(|c| *c) && self.extra_checked.iter().all(|c| *c) && (self.pump_on || !pump) && script_bad.is_none() && self.idle(s), egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
+                if ui.add_enabled(self.checked.iter().all(|c| *c) && (self.notes_read || !notes_due) && self.extra_checked.iter().all(|c| *c) && (self.pump_on || !pump) && script_bad.is_none() && self.idle(s), egui::Button::new(RichText::new("START BURNING").strong())).clicked() { go = true; }
                 if ui.button("Cancel").clicked() { cancel = true; }
             });
             // A job sent while the head is still moving (for example back to the finish position after the last job)
@@ -2151,6 +2187,7 @@ impl App {
         // For Grid / Array's Fill the bed: the selection's box and the bed.
         let (fill_box, bed) = (self.ed.bounds(), self.bed_size());
         let (inner_first, reduce_travel, notes, notes_open, tpl_name) = (&mut self.inner_first, &mut self.reduce_travel, &mut self.ed.doc.notes, &mut self.ed.doc.notes_on_open, &mut self.tpl_name);
+        let notes_start = &mut self.ed.doc.notes_before_start;
         let mut notes_changed = false;
         let tools = &mut self.web_tools;
         let new_tool = &mut self.new_tool;
@@ -2168,6 +2205,23 @@ impl App {
                         ui.label(""); ui.checkbox(&mut p.off_simplify, "Optimize / simplify results").on_hover_text("Remove points that add nothing from the new shapes, so they are lighter to work with"); ui.end_row();
                     });
                     ui.weak("Open lines get an outline all the way round them.");
+                    go = ui.button("OK").clicked();
+                }
+                SharedEdges => {
+                    ui.label("Where the selected shapes' outlines lie on top of each other (parts nested with no gap, a grid of squares), the line is kept once, so the laser cuts it once.");
+                    egui::Grid::new("shared edges").num_columns(2).show(ui, |ui| {
+                        ui.label("Tolerance"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.shared_tol).range(0.001..=1.0).speed(0.005).len_unit()).on_hover_text("Edges this close count as the same line. Keep it small: edges further apart are two cuts, and cutting only one would leave a sliver."); ui.end_row();
+                    });
+                    ui.weak("Only shapes on Line (cut) layers change; they become open lines. Fill and Picture layers are left alone.");
+                    go = ui.button("OK").clicked();
+                }
+                RoundCorners => {
+                    use crate::corners::Style;
+                    egui::Grid::new("corner radius").num_columns(2).show(ui, |ui| {
+                        ui.label("Radius"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.corner_r).range(0.01..=500.0).speed(0.05).len_unit()).on_hover_text("How big each corner is. A corner with short sides gets a smaller one, so corners never overlap."); ui.end_row();
+                        ui.label("Style"); ui.horizontal(|ui| for (c, t, tip) in [(Style::Round, "Round", "A smooth arc"), (Style::Inverted, "Inverted round", "A hollow arc round the corner point, like a notch"), (Style::Chamfer, "Chamfer", "A straight cut across the corner")] { ui.radio_value(&mut p.corner_style, c, t).on_hover_text(tip); }); ui.end_row();
+                    });
+                    ui.weak("Works on lines, rectangles, polygons and stars. Curves are left smooth; ellipses, pictures, text and sketches are not changed.");
                     go = ui.button("OK").clicked();
                 }
                 BoolAssistant => {
@@ -2317,6 +2371,7 @@ impl App {
                 }
                 Nesting => {
                     ui.label("Draw a rectangle to nest into, then select it together with the shapes to nest.");
+                    ui.weak("Keep-out zones (True Nest): draw over a knot, clamp or used part of the sheet on tool layer T1 or T2 and select it too. It stays put, and nothing is placed on it.");
                     ui.horizontal(|ui| { ui.radio_value(&mut p.nest_true, true, "True Nest").on_hover_text("Fits shapes into each other's gaps"); ui.radio_value(&mut p.nest_true, false, "Quick Nest").on_hover_text("Packs shapes by their outside boxes (fast)"); });
                     egui::Grid::new("nestg").num_columns(2).show(ui, |ui| {
                         ui.label("Padding"); crate::ui::feel::num(ui, egui::DragValue::new(&mut p.nest_gap).range(0.0..=100.0).speed(0.1).len_unit()).on_hover_text("Smallest gap between shapes"); ui.end_row();
@@ -2324,6 +2379,7 @@ impl App {
                         ui.label(""); ui.add_enabled(p.nest_true, egui::Checkbox::new(&mut p.nest_inner, "Lock Inner Objects")).on_hover_text("Shapes inside another shape (like the holes of letters) move with it").on_disabled_hover_text("True Nest only: Quick Nest packs each shape's outside box on its own"); ui.end_row();
                         let mut lock_rot = !p.nest_turn;
                         ui.label(""); if ui.checkbox(&mut lock_rot, "Lock Objects for Rotation").on_hover_text("Keep every shape the way it is turned now (for wood grain)").changed() { p.nest_turn = !lock_rot; } ui.end_row();
+                        ui.label(""); ui.add_enabled(!p.nest_true, egui::Checkbox::new(&mut p.nest_shared, "Cut shared edges once")).on_hover_text("After nesting, edges that lie on top of each other are cut once (Remove Shared Edges). Use Padding 0 so the parts' edges meet. Line (cut) layers only.").on_disabled_hover_text("Quick Nest only: True Nest leaves small gaps between parts, so their edges never lie exactly on top of each other"); ui.end_row();
                         ui.label(""); ui.add_enabled(p.nest_true, egui::Checkbox::new(&mut p.nest_pages, "Multipage")).on_hover_text("Make more pages (copies of the rectangle) for shapes that do not fit").on_disabled_hover_text("True Nest only: choose True Nest to fill more pages"); ui.end_row();
                         if p.nest_true {
                             ui.label("Allowed Orientations"); crate::ui::feel::num_on(ui, p.nest_turn, egui::DragValue::new(&mut p.nest_step).range(1.0..=90.0).speed(0.5).prefix("every ").suffix("°")).on_hover_text("1° tries every angle, 90° only quarter turns"); ui.end_row();
@@ -2341,6 +2397,7 @@ impl App {
                     ui.label("Notes kept with this project (material, settings that worked, anything).");
                     if ui.add(egui::TextEdit::multiline(notes).desired_rows(8).desired_width(380.0)).changed() { notes_changed = true; }
                     if ui.checkbox(notes_open, "Show on File Open").on_hover_text("Open these notes by themselves whenever this project is opened").changed() { notes_changed = true; }
+                    if ui.checkbox(notes_start, "Show before Start").on_hover_text("Show these notes in the Start window. They must be ticked as read before the job can start: handy for \"use the 2 mm honeycomb\" or \"focus on the jig\".").changed() { notes_changed = true; }
                 }
                 SaveTemplate => {
                     ui.label("Saves this design as a template, to start new designs from (File > Recent Templates).");
@@ -2398,6 +2455,8 @@ impl App {
                         format!("Made {n} offset shape(s).{}", if overlap { "\n\nSome of the selected shapes overlap, so each was offset on its own. To get one outline round them all, join them first (Weld or Boolean Union), then offset." } else { "" })
                     })
                 }
+                SharedEdges => self.ed.remove_shared_edges(p.shared_tol).map(|(n, mm)| format!("Took {} of shared edges out of {n} shape(s): each is now cut once.", units::len_text(mm))),
+                RoundCorners => self.ed.corner_radius(p.corner_r, p.corner_style).map(|(n, k)| format!("Changed {k} corner(s) on {n} shape(s).")),
                 CloseWithTolerance => Ok(format!("Closed {} line(s).", self.ed.close_within(p.tol))),
                 AutoJoin => { let (b, a2) = self.ed.auto_join(p.tol); Ok(format!("{b} line(s) became {a2}.")) }
                 OptimizeShapes => { let sm = if p.smooth > 0 { self.ed.smooth(p.smooth) } else { 0 }; let n = self.ed.optimize(p.tol); Ok(if sm > 0 { format!("Smoothed {sm} line(s); removed {n} point(s) that added nothing.") } else { format!("Removed {n} point(s) that added nothing.") }) }
@@ -2436,12 +2495,13 @@ impl App {
                         let (placed, total, pages) = if p.nest_true {
                             let step = p.nest_step.clamp(1.0, 90.0);
                             let angles: Vec<f64> = if p.nest_turn { (0..((360.0 / step).round() as usize).clamp(1, 36)).map(|k| k as f64 * 360.0 / ((360.0 / step).round()).clamp(1.0, 36.0)).collect() } else { vec![0.0] };
-                            let set = burnworks_job::nest::Settings { padding: p.nest_gap, edge: p.nest_edge, angles, time: std::time::Duration::from_secs_f64(p.nest_time), pages: p.nest_pages };
+                            let set = burnworks_job::nest::Settings { padding: p.nest_gap, edge: p.nest_edge, angles, time: std::time::Duration::from_secs_f64(p.nest_time), pages: p.nest_pages, blocked: vec![] };
                             self.ed.true_nest(c, &set, p.nest_inner)
                         } else {
                             self.ed.sel.retain(|&i| i != c);
                             let total = self.ed.sel.len();
                             let placed = self.ed.nest([cb[0] + p.nest_edge, cb[1] + p.nest_edge, cb[2] - p.nest_edge, cb[3] - p.nest_edge], p.nest_gap, p.nest_turn);
+                            if p.nest_shared && placed > 1 { let _ = self.ed.remove_shared_edges(0.05); }
                             (placed, total, 0)
                         };
                         if placed < total { Ok(format!("Not everything fitted: {placed} of {total} shapes were placed. The rest are too big for the rectangle or there is no room left; they were left where they were.\n\nHow to fix it: use a bigger rectangle, less padding, allow turning, or tick Multipage.")) }
@@ -3137,6 +3197,14 @@ impl App {
         if self.laser.is_some() && s.connected { let p = to((s.work[0], s.work[1])); let st = Stroke::new(1.5, RED); pa.line_segment([p - Vec2::new(8.0, 0.0), p + Vec2::new(8.0, 0.0)], st); pa.line_segment([p - Vec2::new(0.0, 8.0), p + Vec2::new(0.0, 8.0)], st); }
         if self.start == 2 { pa.circle_stroke(to(self.origin), 6.0, Stroke::new(2.0, Color32::from_rgb(90, 220, 120))); }
         if let (true, Some(b)) = (self.show_last, self.last_frame) { pa.add(egui::Shape::dashed_line(&[to((b[0], b[1])), to((b[2], b[1])), to((b[2], b[3])), to((b[0], b[3])), to((b[0], b[1]))], Stroke::new(1.5, Color32::from_rgb(90, 220, 120)), 6.0, 4.0)); }
+        // While shapes are dragged: the keys that steady the move, along the bottom of the design.
+        if matches!(self.drag, Some(Drag::Move(_))) && self.prefs.move_hints {
+            let fine = ui.input(|i| i.modifiers.shift && (i.modifiers.ctrl || i.modifiers.command));
+            let g = pa.layout_no_wrap(crate::lang::tr(moving::hint(&self.mv, fine)), egui::FontId::proportional(13.0), Color32::WHITE);
+            let rr = Rect::from_center_size(Pos2::new(r.center().x, r.bottom() - 18.0), g.size()).expand(4.0);
+            pa.rect_filled(rr, 4.0, Color32::from_black_alpha(190));
+            pa.galley(rr.min + Vec2::splat(4.0), g, Color32::WHITE);
+        }
         self.draw_rulers(&pa, r, &to, &from, bed, resp.hover_pos());
     }
 
@@ -3243,6 +3311,7 @@ impl App {
                         None => match feel::press_grabs(&self.ed, p, (6.0 / self.zoom) as f64) { Some(i) => { if !self.ed.sel.contains(&i) { self.ed.select(i, shift || ctrl); } if self.allow[0] { Drag::Move(p) } else { Drag::Box(p) } } None => Drag::Box(p) },
                     }
                 });
+                if let Some(Drag::Move(p)) = self.drag { self.mv = moving::Move::new(p); }
             }
         }
         if resp.dragged_by(left) {
@@ -3250,9 +3319,17 @@ impl App {
             let keep = |k: &mut bool, e: &mut Editor| if !*k { e.keep(); *k = true; };
             match self.drag {
                 Some(Drag::Move(a)) => {
-                    // With Snap to Grid, the shapes move in whole grid steps.
-                    let d = self.centre_snap_move(self.snap_move((m.0 - a.0, m.1 - a.1)));
-                    if d.0 != 0.0 || d.1 != 0.0 { keep(&mut self.kept, &mut self.ed); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, d.0, d.1]); self.drag = Some(Drag::Move((a.0 + d.0, a.1 + d.1))); }
+                    // Shift: straight; Ctrl+Shift: a tenth as far as the pointer; Enter: stay here (moving.rs).
+                    let (sh, fine, enter, now) = ui.input(|i| (i.modifiers.shift, i.modifiers.shift && (i.modifiers.ctrl || i.modifiers.command), i.key_pressed(Key::Enter), i.time));
+                    if enter { self.mv.locked = true; }
+                    if !self.mv.locked {
+                        let aim = self.mv.aim(m, fine);
+                        let want = self.mv.want(aim, sh && !fine);
+                        // With Snap to Grid, the shapes move in whole grid steps.
+                        let d = self.centre_snap_move(self.snap_move((want.0 - self.mv.total.0, want.1 - self.mv.total.1)));
+                        if d.0 != 0.0 || d.1 != 0.0 { keep(&mut self.kept, &mut self.ed); self.ed.transform(&[1.0, 0.0, 0.0, 1.0, d.0, d.1]); self.mv.total = (self.mv.total.0 + d.0, self.mv.total.1 + d.1); self.drag = Some(Drag::Move((a.0 + d.0, a.1 + d.1))); }
+                    }
+                    self.mv.note(now, m);
                 }
                 Some(Drag::Shear(across, fix, last)) => {
                     keep(&mut self.kept, &mut self.ed);
@@ -3296,6 +3373,16 @@ impl App {
         }
         if resp.drag_stopped() {
             match self.drag.take() {
+                Some(Drag::Move(_)) => {
+                    // Steady release: a slip of the hand while letting go of the button is undone.
+                    if self.prefs.steady_release {
+                        if let Some(back) = self.mv.steady(ui.input(|i| i.time), self.mouse, self.zoom as f64) {
+                            let d = (back.0 - self.mv.total.0, back.1 - self.mv.total.1);
+                            self.ed.transform(&[1.0, 0.0, 0.0, 1.0, d.0, d.1]);
+                            self.mv.total = back;
+                        }
+                    }
+                }
                 Some(Drag::Draw(a)) => if let Some(o) = self.new_shape(a, self.snap_pt(self.mouse)) { self.ed.add(o); if self.prefs.select_after_draw { self.tool = Tool::Select; } },
                 Some(Drag::Box(a)) => {
                     let q = [a.0.min(self.mouse.0), a.1.min(self.mouse.1), a.0.max(self.mouse.0), a.1.max(self.mouse.1)];

@@ -20,6 +20,9 @@ pub struct Settings {
     pub time: Duration,
     /// Extra copies of the container (pages) for parts that do not fit.
     pub pages: bool,
+    /// Keep-out zones on the first sheet (a knot, a clamp, an old cut-out), where they are now: nothing is placed
+    /// over them, or within the padding of them.
+    pub blocked: Vec<Part>,
 }
 
 /// Where a part went: page number (0 = the container itself) and the move to apply [a, b, c, d, e, f].
@@ -86,6 +89,18 @@ impl Sheet {
         for r in 0..m.h { let (g, mr) = (&self.rows[y + r], &m.rows[r]); let k0 = x / 64; let k1 = (x + m.w) / 64; for k in k0..=k1.min(g.len() - 1) { if g[k] & Self::shifted(mr, x, k) != 0 { return false; } } }
         true
     }
+    /// Marks the mask's cells at grid cell (`x`, `y`), which may lie partly or wholly off the sheet.
+    fn put_clipped(&mut self, m: &Mask, x: isize, y: isize) {
+        for r in 0..m.h as isize {
+            let gy = y + r;
+            if gy < 0 || gy >= self.h as isize { continue; }
+            for c in 0..m.w as isize {
+                let gx = x + c;
+                if gx < 0 || gx >= self.w as isize { continue; }
+                if m.rows[r as usize][c as usize / 64] & (1 << (c as usize % 64)) != 0 { self.rows[gy as usize][gx as usize / 64] |= 1 << (gx as usize % 64); }
+            }
+        }
+    }
     fn put(&mut self, m: &Mask, x: usize, y: usize) { for r in 0..m.h { let k1 = ((x + m.w) / 64).min(self.rows[y + r].len() - 1); for k in x / 64..=k1 { let v = Self::shifted(&m.rows[r], x, k); self.rows[y + r][k] |= v; } } }
     /// Lowest, then leftmost, free spot.
     fn find(&self, m: &Mask) -> Option<(usize, usize)> {
@@ -117,6 +132,14 @@ pub fn nest(parts: &[Part], container: [f64; 4], s: &Settings) -> Vec<Placed> {
     order.sort_by_key(|&i| std::cmp::Reverse(area(i)));
     let start = Instant::now();
     let mut best: Option<(usize, usize, f64, Vec<Placed>)> = None;
+    // The first sheet with its keep-out zones already taken, where they are (not turned).
+    let mut first = Sheet::new(gw + 2 * grow, gh + 2 * grow);
+    for z in &s.blocked {
+        if let Some(m) = mask(z, (0.0, 0.0), 0.0, res, grow) {
+            let at = |v: f64, lo: f64| ((v - lo) / res).round() as isize + grow as isize;
+            first.put_clipped(&m, at(m.off.0, container[0] + s.edge), at(m.off.1, container[1] + s.edge));
+        }
+    }
     let mut seed: u64 = 0x9e3779b97f4a7c15;
     for attempt in 0.. {
         if attempt > 0 && start.elapsed() >= s.time { break; }
@@ -124,7 +147,7 @@ pub fn nest(parts: &[Part], container: [f64; 4], s: &Settings) -> Vec<Placed> {
             // Another order to try: neighbours swapped at random.
             for _ in 0..(parts.len() / 3).max(1) { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; let i = (seed as usize) % parts.len(); let j = (i + 1 + (seed >> 32) as usize % 3).min(parts.len() - 1); order.swap(i, j); }
         }
-        let mut sheets = vec![Sheet::new(gw + 2 * grow, gh + 2 * grow)];
+        let mut sheets = vec![Sheet { w: first.w, h: first.h, rows: first.rows.clone() }];
         let mut out: Vec<Placed> = vec![None; parts.len()];
         for &i in &order {
             let mut done = false;

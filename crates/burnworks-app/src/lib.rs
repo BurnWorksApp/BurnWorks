@@ -54,6 +54,10 @@ pub fn bring_over_old_settings() -> Result<usize, String> {
 }
 pub mod barcode;
 pub mod doc;
+pub mod corners;
+pub mod shared_edges;
+pub mod photolab;
+pub mod ai_vision;
 pub mod export_pdf;
 pub mod export_png;
 pub mod files;

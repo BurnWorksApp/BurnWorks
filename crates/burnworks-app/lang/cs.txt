@@ -4109,3 +4109,311 @@
 4882	Zvětší se, jak jen stránka dovolí, pro náhled nebo kontrolu
 4883	Skutečná velikost
 4884	velikost tisku skutečná velikost přizpůsobit stránce tisk měřítko návrh vytištěný ve skutečné velikosti, nebo zvětšený na celou stránku
+4885	Klidné puštění
+4886	Vrátit drobný posun při puštění tažného tvaru
+4887	Pokud ukazatel stál a těsně při puštění tlačítka myši se posunul jen o pár pixelů, tvary se vrátí tam, kde byly před tímto posunem.
+4888	Klávesy pro přesun
+4889	Zobrazit klávesy při tažení tvarů
+4890	Dole v návrhu během tažení tvarů: Shift je posouvá rovně, Ctrl+Shift o desetinu pohybu myši, Enter je zamkne na místě, Esc je vrátí zpět.
+4891	Shift: rovně  ·  Ctrl+Shift: jemně  ·  Enter: zamknout zde  ·  Esc: vrátit
+4892	Jemně: tvary se posouvají o desetinu pohybu myši.  ·  Enter: zamknout zde  ·  Esc: vrátit
+4893	Zamčeno zde: pusťte myš.  ·  Esc: vrátit
+4894	klidné puštění přesun tvarů tažení posun puštění tlačítka myši skok drobný posun přesné umístění
+4895	klávesy pro přesun nápověda shift rovně ctrl+shift jemně pomalu enter zamknout esc vrátit tažení tvarů
+4896	Zamknout / odemknout
+4897	Poloměr rohů...
+4898	Obrácené zaoblení
+4899	Zkosení
+4900	Hladký oblouk
+4901	Vydutý oblouk kolem rohu, jako zářez
+4902	Rovný řez přes roh
+4903	Jak velký je každý roh. Roh s krátkými stranami dostane menší, aby se rohy nikdy nepřekrývaly.
+4904	Funguje na čáry, obdélníky, mnohoúhelníky a hvězdy. Křivky zůstanou hladké; elipsy, obrázky, text a náčrty se nemění.
+4905	Změněno rohů: {1} na tvarech: {2}.
+4906	Zvolte poloměr větší než 0.
+4907	Ve vybraných tvarech nebyly nalezeny žádné ostré rohy (křivky, elipsy, obrázky, text a náčrty zůstávají beze změny; zamčené tvary se nemění).
+4908	Odstranit společné hrany...
+4909	Kde obrysy vybraných tvarů leží na sobě (díly rozmístěné bez mezery, mřížka čtverců), čára se ponechá jen jednou, takže ji laser řeže jednou.
+4910	Hrany takto blízko se počítají jako stejná čára. Držte hodnotu malou: vzdálenější hrany jsou dva řezy a řez jen jedné by zanechal proužek.
+4911	Mění se jen tvary ve vrstvách Čára (řez); stanou se z nich otevřené čáry. Vrstvy Výplň a Obrázek zůstávají beze změny.
+4912	Odstraněno {1} společných hran z tvarů: {2}. Každá se nyní řeže jednou.
+4913	Vyberte dva nebo více tvarů ve vrstvách Čára (řez), jejichž hrany se dotýkají.\n\nTvary ve vrstvách Výplň nebo Obrázek zůstávají beze změny, protože obrys s mezerou nelze vyplnit.
+4914	Nebyly nalezeny žádné společné hrany. Hrany jsou společné, když leží na sobě (v rámci tolerance).\n\nJak to opravit: rozmístěte s odstupem 0 nebo trochu zvětšete toleranci.
+4915	Společné hrany řezat jednou
+4916	Po rozmístění se hrany ležící na sobě řežou jednou (Odstranit společné hrany). Použijte odstup 0, aby se hrany dílů setkaly. Jen vrstvy Čára (řez).
+4917	Jen rychlé rozmístění: přesné rozmístění nechává mezi díly malé mezery, takže jejich hrany nikdy neleží přesně na sobě
+4918	Zakázané zóny (přesné rozmístění): nakreslete přes suk, svěrku nebo použitou část desky ve vrstvě nástrojů T1 nebo T2 a vyberte ji také. Zůstane na místě a nic se na ni neumístí.
+4919	Zobrazit před spuštěním
+4920	Zobrazit tyto poznámky v okně Spustit. Před spuštěním úlohy je nutné zaškrtnout, že byly přečteny: hodí se pro „použij 2mm voštinu“ nebo „zaostři na přípravek“.
+4921	Poznámky k projektu
+4922	Přečetl(a) jsem poznámky k projektu
+4923	Tvorba přívěsku na klíče...
+4924	Tvorba ozdoby...
+4925	Přívěsek na klíče
+4926	Ozdoba
+4927	Vytvořte přívěsek se jménem: jeden řezaný obrys kolem celého jména s očkem pro kroužek; jméno se gravíruje.
+4928	Vytvořte vánoční ozdobu: koule, hvězda, stromek nebo srdce, s otvorem na zavěšení, okrajovou čárou a jménem nebo rokem.
+4929	Tvorba: krabička s čepovými spoji, ohebný pant, puzzle, ozubené kolo, cedule, přívěsek na klíče, ozdoba, obal
+4930	Přívěsek se jménem: jeden obrys kolem celého jména s očkem pro kroužek se vyřízne; jméno jde do jiné vrstvy ke gravírování. Nejlépe fungují tučná písma.
+4931	Jeden řádek. Později jej změňte pomocí Upravit text (pak přívěsek vytvořte znovu pro nový obrys).
+4932	Jak daleko je řezaný obrys od písmen. Větší hodnota spojí písmena, která jsou daleko od sebe.
+4933	Očko
+4934	vlevo
+4935	nahoře
+4936	Průměr otvoru pro kroužek na klíče.
+4937	Stěna očka
+4938	Kolik materiálu zůstane kolem otvoru. 3 mm a více je v 3mm překližce pevné.
+4939	Jméno ve vrstvě
+4940	Jméno je ve stejné vrstvě jako obrys, takže by se prořízlo.\n\nJak to opravit: zvolte pro něj jinou vrstvu nastavenou na gravírování.
+4941	Vytvořit přívěsek
+4942	Vánoční ozdoba s otvorem na zavěšení. Obrys a otvor se řežou; okrajová čára a text jdou do jiné vrstvy ke gravírování.
+4943	koule
+4944	hvězda
+4945	stromek
+4946	srdce
+4947	Výška, zdola nahoru.
+4948	Průměr otvoru na zavěšení. 4 mm se hodí pro stužku i háčky.
+4949	Jméno nebo rok, uprostřed. Nechte prázdné, pokud nechcete žádný. Později jej změňte pomocí Upravit text.
+4950	Vytvořit ozdobu
+4951	Napište jméno pro přívěsek.
+4952	Okraj musí být 0,5 až 50 mm.\n\nJak to opravit: změňte Okraj (3 mm se hodí pro většinu jmen).
+4953	Otvor i stěna očka musí mít každý 1 až 30 mm.
+4954	Písmena jsou příliš daleko od sebe, aby tvořila jeden díl.\n\nJak to opravit: zvětšete Okraj nebo přibližte písmena k sobě.
+4955	Očko se nepodařilo umístit mimo písmena.
+4956	Očko se nespojilo s přívěskem.\n\nJak to opravit: zvětšete Stěnu očka.
+4957	Ozdoba musí být vysoká 20 až 1000 mm.\n\nJak to opravit: změňte Velikost.
+4958	Otvor na zavěšení musí mít průměr 1 až 30 mm.
+4959	Kouli se nepodařilo vytvořit.
+4960	Stromek se nepodařilo vytvořit.
+4961	Otvor na zavěšení se do ozdoby nevejde.\n\nJak to opravit: zmenšete Velikost otvoru nebo Okraj, nebo zvětšete ozdobu.
+4962	Čisticí průchody
+4963	Výkon čištění
+4964	Po vrstvách: průchody přes vše, co vrstvy vypálily, k odstranění sazí a spáleniny ze dna reliéfu. 0 pro žádné.
+4965	Z výkonu vrstvy: nízký, aby čistil bez hlubšího vypalování. Dobrý začátek je 20 až 40 %.
+4966	Každý průchod je jedna vrstva, takže nastavte Průchody na požadovaný počet hloubkových kroků (například 10; až 255 různých hloubek). U laseru s osou Z může hloubku sledovat „Změna Z na průchod“. Hloubková mapa (bílá vysoko, černá hluboko) vyřeže reliéf.
+4967	Fotolaboratoř
+4968	Fotolaboratoř...
+4969	Připravte fotografii k vypalování: vyberte materiál pro start jedním kliknutím, nebo si sestavte vlastní kroky (místní kontrast, křivky, doostření, masky...) a prohlédněte si ji před, po, nebo tak, jak ji vypálí laser. Kroky uložte jako postup a použijte znovu.
+4970	Nejprve vyberte obrázek (Soubor > Importovat fotografii).
+4971	Vyberte materiál...
+4972	Nastavit i vrstvu: {1}, {2}
+4973	Při použití nastavit režim obrázku a rozestup řádků vrstvy obrázků podle tohoto materiálu
+4974	+ Přidat krok
+4975	Zatím žádné kroky: vyberte materiál nahoře nebo přidejte kroky. Kroky se provádějí shora dolů. Tip: Místní kontrast (CLAHE) a pak trochu doostření se hodí pro většinu portrétů.
+4976	Zapnout nebo vypnout tento krok
+4977	Posunout nahoru
+4978	Posunout dolů
+4979	Odebrat tento krok
+4980	Klikněte na krok a změňte jeho nastavení.
+4981	Uložit postup...
+4982	Uložit tyto kroky do souboru pro další fotografie nebo ke sdílení
+4983	Načíst postup...
+4984	Použít dříve uložené kroky
+4985	Po
+4986	Před
+4987	Jak se vypálí
+4988	Body, které laser vypálí, v režimu obrázku vrstvy a s jejím rozestupem řádků (test DPI)
+4989	Vrstva {1}: {2}, rozestup řádků {3}
+4990	Použít na obrázek
+4991	Použít na obrázky: {1}
+4992	Zpracovávám celý obrázek...
+4993	Změnit obrázek: Zpět jej vrátí. Kroky jako Zvětšení mění celý obrázek, nejen náhled.
+4994	Obrázky si v návrhu zachovají velikost.
+4995	Uložit postup pro fotografie
+4996	Načíst postup pro fotografie
+4997	Postup pro fotografie BurnWorks
+4998	Postup uložen do {1}.
+4999	Postup se nepodařilo uložit: {1}
+5000	Postup se nepodařilo načíst: {1}
+5001	Toto není postup pro fotografie BurnWorks ({1}).
+5002	Toto není postup pro fotografie BurnWorks.
+5003	Fotolaboratoř změnila obrázky: {1}. Zpět je vrátí.
+5004	Fotolaboratoř se nepodařilo spustit ({1}).
+5005	Fotolaboratoř skončila před dokončením.
+5006	Můj postup
+5007	Světlo a tóny
+5008	Barva na šedou
+5009	Detail
+5010	Filtry
+5011	Stylizace
+5012	Tvar a velikost
+5013	Expozice
+5014	Gama
+5015	Úrovně
+5016	Automatické úrovně
+5017	Křivky
+5018	Světla a stíny
+5019	Místní kontrast (CLAHE)
+5020	Odstranění oparu
+5021	Odstíny šedi
+5022	Černobílý film
+5023	Míchání kanálů
+5024	Sytost
+5025	Živost
+5026	Teplota a odstín
+5027	Doostřit
+5028	Maska neostrosti
+5029	Zřetelnost
+5030	Textura
+5031	Rozmazání
+5032	Hrany
+5033	Eroze (silnější tmavé)
+5034	Dilatace (silnější světlé)
+5035	Filmové zrno
+5036	Posterizace
+5037	Adaptivní práh
+5038	Viněta
+5039	Kresba tužkou
+5040	Záře
+5041	Tvarová maska
+5042	Zvětšení
+5043	Míra
+5044	Celkově světlejší nebo tmavší
+5045	Větší nebo menší rozdíl mezi světlou a tmavou
+5046	Clony
+5047	Jako expozice fotoaparátu: +1 je dvakrát světlejší
+5048	Nad 1 zesvětlí střední tóny, pod 1 je ztmaví; černá a bílá zůstanou
+5049	Černý bod
+5050	Odstíny takto tmavé nebo tmavší zčernají
+5051	Bílý bod
+5052	Odstíny takto světlé nebo světlejší zbělají
+5053	Střední tóny
+5054	Nad 1 zesvětlí střední tóny
+5055	Oříznutí %
+5056	Roztáhne odstíny na plnou černou a bílou a přitom ignoruje tento podíl nejtmavších a nejsvětlejších pixelů
+5057	+ Bod
+5058	− Bod
+5059	Mírné S
+5060	O něco více kontrastu ve středních tónech
+5061	Zesvětlit stíny
+5062	Světla
+5063	Pod 0 vrátí detail ve světlých oblastech
+5064	Stíny
+5065	Nad 0 otevře tmavé oblasti
+5066	Kolik místního kontrastu: 2 je jemný, 4 silný
+5067	Oblastí napříč
+5068	Více oblastí: místnější; méně: hladší
+5069	Odstraní zamlžený, vybledlý vzhled
+5070	Převede barvy na světlost (Rec. 709). Bez nastavení.
+5071	Zesvětlení středních tónů
+5072	Světlejší střední tóny, jako u černobílého filmu
+5073	Filmový kontrast
+5074	Mírná křivka S
+5075	Červená
+5076	Kolik se počítá červená. Více červené zesvětlí pleť a ztmaví modrou oblohu
+5077	Zelená
+5078	Kolik se počítá zelená
+5079	Modrá
+5080	Kolik se počítá modrá
+5081	Silnější nebo slabší barvy (než zešednou)
+5082	Jako sytost, ale hlavně pro mdlé barvy
+5083	Teplota
+5084	Teplejší (více žluté) nebo chladnější (více modré)
+5085	Odstín
+5086	Více purpurové nebo více zelené
+5087	Ostřejší jemné detaily
+5088	Poloměr (px)
+5089	Jak široké jsou doostřené hrany
+5090	Jak silně
+5091	Hladké oblasti nechat být: doostří se jen rozdíly větší než tato hodnota
+5092	Kontrast středních tónů ve větších oblastech: více síly bez ostrých hran
+5093	Jemná textura jako pleť, srst nebo kresba dřeva: více nebo méně
+5094	Druh
+5095	Gaussovské
+5096	Pohybové
+5097	Radiální
+5098	Plošné (zachová hrany)
+5099	Kolik
+5100	Směr pohybu
+5101	Canny (tenké čáry)
+5102	Obrys
+5103	Tmavé oblasti a čáry zesílí
+5104	Světlé oblasti se zvětší; tmavé čáry zeslábnou
+5105	Světlé se stane tmavým a tmavé světlým: pro břidlici, eloxovaný hliník, sklo a tmavý kámen, kde vypalování dělá světlé stopy.
+5106	Rozbije pruhy v hladkých oblastech, jako je obloha
+5107	Odstíny
+5108	Kolik odstínů šedi zůstane
+5109	Mez
+5110	Tmavší než tato hodnota zčerná, zbytek zbělá
+5111	Oblast (px)
+5112	Každý pixel se porovná s průměrem takto velké oblasti
+5113	Nad 0: méně zčerná
+5114	Tmavší rohy (pod 0: světlejší rohy, které okraje vytratí)
+5115	Šířka čáry (px)
+5116	Promění fotografii v kresbu tužkou
+5117	Světlé oblasti září
+5118	Jak daleko se záře šíří
+5119	Ovál
+5120	Srdce
+5121	Zaoblený obdélník
+5122	Měkký okraj (px)
+5123	Vytrácí se směrem k okraji tvaru
+5124	Mimo tvar se vše zbělí, a to se nevypaluje. Kruh se přizpůsobí kratší straně, když je obrázek čtvercový; jinak nejprve použijte Oříznout obrázek.
+5125	Šířka (px)
+5126	Šířka rámečku kolem okraje
+5127	Odstín
+5128	0 je černá (vypálená), 255 bílá
+5129	Hladké, ostré bikubické zvětšení malých fotografií, aby i jemné rozestupy řádků měly detail. Použijte jej jako první v seznamu. Náhled jej ukazuje ve vlastní velikosti.
+5130	Světlé dřevo (bříza, javor, lípa)
+5131	Dřevo se vypaluje tmavší, než vypadá na obrazovce, proto jsou střední tóny zesvětlené.
+5132	Tmavé dřevo (ořech, třešeň)
+5133	Méně kontrastu k dispozici: silnější místní kontrast a světlejší střední tóny.
+5134	Břidlice a černý kámen
+5135	Laser dělá na tmavém kameni světlé stopy, proto je obrázek invertovaný.
+5136	Natřená bílá dlaždice (NWT)
+5137	Ostré, kontrastní body na nátěru; vypálenou barvu poté smyjte.
+5138	Černý eloxovaný hliník
+5139	Vypálená místa zbělají, proto je obrázek invertovaný. Jemné detaily drží dobře.
+5140	Černý lakovaný kov (prášková barva, nátěr)
+5141	Vrstva se odstraní až na holý kov: invertováno, s větším kontrastem.
+5142	Čirý nebo černý akrylát
+5143	Akrylát se značí matně bíle: invertováno, pro pohled na tmavém pozadí.
+5144	Sklo
+5145	Sklo zmatní do bíla a při příliš jemném vypalování se odštípne: invertováno, s hrubším rozestupem.
+5146	Kůže
+5147	Kůže rychle tmavne: zesvětlené střední tóny, jemnější doostření.
+5148	Tmavý mramor a žula
+5149	Stopy jsou na tmavém kameni světle šedé: invertováno.
+5150	Papír a lepenka
+5151	Velmi snadno se pálí: mnohem světlejší střední tóny, aby se silně vypálily jen nejtmavší části.
+5152	Korek
+5153	Korek je hrubý: jednodušší tvary a hrubší rozestup.
+5154	Malá pravidelná mřížka bodů (4 na 4). Hrubší stupně odstínů než Ordered, ale každý bod je zřetelný: vhodné pro břidlici a dlaždice.
+5155	Body rozložené rovnoměrně bez vzoru a bez „červů“: jemný, zrnitý vzhled, který skryje řádky skenování.
+5156	Rozkládá chybu do široké oblasti, jako Jarvis, ale o něco rychleji a ostřeji. Hladké fotografie.
+5157	Rozkládá chybu jen do tří sousedů: rychlé a ostré, trochu zrnitější.
+5158	Rozkládá chybu do dvou řádků: hladkostí mezi Dither a Stucki, s čistými světly.
+5159	Odstranit pozadí (AI)
+5160	Kroky od AI
+5161	AI: {1}
+5162	Ptám se AI...
+5163	Gravírování na
+5164	Sledovat vlastní hrany fotografie
+5165	Přichytit k hranám
+5166	Zatím neobkresleno: náhled do té doby neukazuje žádnou změnu.
+5167	Při použití AI obkreslí i každý z ostatních obrázků.
+5168	Pošle malou kopii fotografie službě AI chatu ({1}), aby obkreslila obrys hlavního motivu
+5169	Změkčí okraj výřezu, aby se ztrácel do bílé
+5170	Služba AI chatu obkreslí hlavní motiv; vše ostatní zbělá, a to se nevypaluje. Dejte tento krok před kroky světla a tónů.
+5171	AI zvolila tyto kroky. Kterýkoli změňte a pak použijte.
+5172	AI se nepodařilo zeptat ({1}).
+5173	AI obkresluje hlavní motiv...
+5174	AI si prohlédne fotografii a materiál a zvolí kroky. Používá službu AI chatu: {1}
+5175	Dotaz na AI skončil před dokončením.
+5176	Obrys od AI je blízko, ale nikdy přesně: v jeho blízkosti jde každý pixel na tu stranu, jejíž barvě odpovídá
+5177	AI: {1}
+5178	Materiál pro AI: například ořech, břidlice, bílá dlaždice
+5179	Obkreslit znovu
+5180	zatím nenastaveno (Nastavit v liště AI chatu)
+5181	✔ Obkresleno
+5182	✨ Zeptat se AI na kroky
+5183	✨ Obkreslit motiv pomocí AI
+5184	\n\nObrázky ponechané beze změny: {1}. {2}
+5185	AI se nepodařilo zeptat: {1}.
+5186	AI nenašla motiv k zachování. Jak to opravit: zkuste to znovu nebo použijte Kouzelnou hůlku.
+5187	AI neodpověděla. Jak to opravit: zkuste to znovu nebo zvolte model, který vidí obrázky.
+5188	AI nenavrhla žádné kroky, které BurnWorks zná. Jak to opravit: zkuste to znovu nebo zvolte předvolbu materiálu.
+5189	Odpověď AI se nepodařilo přečíst. Jak to opravit: zkuste to znovu.
+5190	Odpověď AI neobsahovala obrys. Jak to opravit: zkuste to znovu.
+5191	Claude Code neodpověděl ({1}). Jak to opravit: jednou otevřete Claude Code a přihlaste se, pak to zkuste znovu.
+5192	Claude Code se nepodařilo spustit ({1}).

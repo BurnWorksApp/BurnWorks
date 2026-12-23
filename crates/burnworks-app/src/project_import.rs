@@ -517,7 +517,7 @@ pub fn add_with(ed: &mut Editor, f: Loaded, center: Option<Pt>, both: Both) -> R
     if shared > 0 { notes.push("The file uses more layers than were free, so some of its layers share a BurnWorks layer (and its settings).\n\nHow to fix it: import it into a new design (File > New), or check the layer settings before burning.".into()); }
     let base = ed.next_group() - 1;
     let objs: Vec<Obj> = f.items.into_iter().map(|it| { let l = map[&(it.index, matches!(it.kind, Kind::Image { .. }))]; Obj { kind: it.kind, at: it.at, layer: l, group: it.group.map(|g| base + g), locked: false, opts: Default::default() } }).collect();
-    let mut d = Doc { objs, layers: ed.doc.layers.clone(), notes: String::new(), notes_on_open: false, hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] };
+    let mut d = Doc { objs, layers: ed.doc.layers.clone(), notes: String::new(), notes_on_open: false, notes_before_start: false, hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] };
     files::sane(&d)?;
     if let Some(c) = center {
         let b = d.objs.iter().map(|o| o.bounds()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);

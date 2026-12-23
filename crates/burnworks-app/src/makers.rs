@@ -328,6 +328,153 @@ fn dist_to_ring(ring: &[Pt], c: Pt) -> f64 {
 
 fn circle(c: Pt, d: f64) -> Vec<Pt> { geom::ellipse(c.0, c.1, d / 2.0, d / 2.0, 0.01).pts }
 
+// ---------------------------------------------------------------- keychain
+
+/// Where a keychain's ring goes: at the left end of the name, or above it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum RingAt { #[default] Left, Top }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeySpec {
+    pub text: String, pub text_h: f64,
+    /// Empty: the font Text uses now.
+    pub font: String,
+    /// How far the cut outline is from the letters (mm).
+    pub border: f64,
+    /// The key ring's hole (diameter) and the wood left round it (mm).
+    pub hole_d: f64, pub wall: f64,
+    pub ring: RingAt,
+}
+impl Default for KeySpec {
+    fn default() -> Self { KeySpec { text: "Ben".into(), text_h: 18.0, font: String::new(), border: 3.0, hole_d: 5.0, wall: 3.0, ring: RingAt::Left } }
+}
+
+/// The rings among `rings` that are not inside another one (the outside edges).
+fn outer_rings(rings: &[Vec<Pt>]) -> Vec<Vec<Pt>> {
+    let refs: Vec<&Vec<Pt>> = rings.iter().collect();
+    (0..rings.len()).filter(|&i| rings[i].len() > 2 && geom::depth(&refs, i) == 0).map(|i| rings[i].clone()).collect()
+}
+
+/// A keychain from the letter outlines `letters` (centred on 0, 0): one cut outline round the whole name with a ring
+/// for the key ring, and the ring's hole. The letters themselves are engraved.
+pub fn keychain(s: &KeySpec, letters: &[(Vec<Pt>, bool)]) -> Result<SignParts, String> {
+    use burnworks_job::shapeops::{self, Corner};
+    let text: Vec<Vec<Pt>> = letters.iter().filter(|(p, c)| *c && p.len() > 2).map(|(p, _)| p.clone()).collect();
+    if text.is_empty() { return Err("Type a name for the keychain.".into()); }
+    if !(0.5..=50.0).contains(&s.border) { return Err("The border must be 0.5 to 50 mm.\n\nHow to fix it: change Border (3 mm suits most names).".into()); }
+    if !(1.0..=30.0).contains(&s.hole_d) || !(1.0..=30.0).contains(&s.wall) { return Err("The ring's hole and wall must each be 1 to 30 mm.".into()); }
+    let welded = shapeops::weld_letters(&text);
+    let body = outer_rings(&shapeops::offset(&welded, s.border, Corner::Round));
+    if body.len() != 1 { return Err("The letters are too far apart to make one piece.\n\nHow to fix it: make Border bigger, or the letters closer together.".into()); }
+    let b = bounds_of(&body[0]);
+    let big = s.hole_d / 2.0 + s.wall;
+    // The ring's middle: half outside the body, then further out until the hole is clear of every letter.
+    let clear = |c: Pt| text.iter().all(|r| !geom::inside(r, c) && dist_to_ring(r, c) >= s.hole_d / 2.0 + 1.0);
+    let (mut c, step) = match s.ring { RingAt::Left => ((b[0], (b[1] + b[3]) / 2.0), (-0.5, 0.0)), RingAt::Top => (((b[0] + b[2]) / 2.0, b[3]), (0.0, 0.5)) };
+    let mut tries = 0;
+    while !clear(c) { c = (c.0 + step.0, c.1 + step.1); tries += 1; if tries > 400 { return Err("The ring could not be placed clear of the letters.".into()); } }
+    let ring = circle(c, big * 2.0);
+    let outline = outer_rings(&shapeops::union_all(&[body.clone(), vec![ring]]));
+    let [outline] = &outline[..] else { return Err("The ring did not join the keychain.\n\nHow to fix it: make Ring wall bigger.".into()) };
+    Ok(SignParts { outline: tidy(outline.clone()), holes: vec![circle(c, s.hole_d)], border: vec![], text_at: (0.0, 0.0) })
+}
+
+// ---------------------------------------------------------------- ornament
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum OrnShape { #[default] Bauble, Star, Tree, Heart }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OrnSpec {
+    pub shape: OrnShape,
+    /// Height from the bottom to the top of the shape (mm).
+    pub size: f64,
+    /// The hanging hole's diameter (mm).
+    pub hole_d: f64,
+    /// An engraved line this far in from the edge (mm); 0 for none.
+    pub border: f64,
+    pub text: String, pub text_h: f64,
+    /// Empty: the font Text uses now.
+    pub font: String,
+}
+impl Default for OrnSpec {
+    fn default() -> Self { OrnSpec { shape: OrnShape::Bauble, size: 80.0, hole_d: 4.0, border: 3.0, text: "2026".into(), text_h: 12.0, font: String::new() } }
+}
+
+/// A Christmas ornament: the cut outline and hanging hole, an engraved border line, and where the text's middle goes.
+pub fn ornament(s: &OrnSpec) -> Result<SignParts, String> {
+    use burnworks_job::shapeops;
+    use std::f64::consts::{PI, TAU};
+    if !(20.0..=1000.0).contains(&s.size) { return Err("The ornament must be 20 to 1000 mm tall.\n\nHow to fix it: change Size.".into()); }
+    if !(1.0..=30.0).contains(&s.hole_d) { return Err("The hanging hole must be 1 to 30 mm across.".into()); }
+    if s.border < 0.0 { return Err("The border cannot be less than 0.\n\nHow to fix it: type 0 for no border line.".into()); }
+    let h = s.size;
+    let poly = |v: Vec<Pt>| vec![v];
+    // Each shape: its outline (bottom at -h/2, top at h/2), where the hole goes, and the middle for the text.
+    let (outline, hole, text_at): (Vec<Pt>, Pt, Pt) = match s.shape {
+        OrnShape::Bauble => {
+            // A ball with a cap on top; the hole goes through the cap.
+            let r = h * 0.42;
+            let cy = -h / 2.0 + r;
+            let (cw, ch) = (h * 0.26, h - 2.0 * r);
+            let cap = vec![(-cw / 2.0, cy + r - ch * 0.5), (cw / 2.0, cy + r - ch * 0.5), (cw / 2.0, h / 2.0), (-cw / 2.0, h / 2.0)];
+            let joined = outer_rings(&shapeops::union_all(&[poly(circle((0.0, cy), 2.0 * r)), poly(cap)]));
+            let [o] = &joined[..] else { return Err("The bauble could not be made.".into()) };
+            (o.clone(), (0.0, h / 2.0 - ch * 0.45), (0.0, cy))
+        }
+        OrnShape::Star => {
+            // Five points, the top one straight up; the corners slightly rounded so they do not burn away.
+            let (ro, ri) = (h / (1.0 + (PI / 5.0).cos()), h / (1.0 + (PI / 5.0).cos()) * 0.45);
+            let cy = h / 2.0 - ro;
+            let v: Vec<Pt> = (0..10).map(|k| { let a = PI / 2.0 + k as f64 * TAU / 10.0; let r = if k % 2 == 0 { ro } else { ri }; (r * a.cos(), cy + r * a.sin()) }).collect();
+            let (v, _) = crate::corners::shape_corners(&v, true, h * 0.02, crate::corners::Style::Round);
+            (v, (0.0, h / 2.0 - s.hole_d * 2.4), (0.0, cy))
+        }
+        OrnShape::Tree => {
+            // Three tiers and a trunk.
+            let w = h * 0.8;
+            let trunk = vec![(-h * 0.07, -h / 2.0), (h * 0.07, -h / 2.0), (h * 0.07, -h * 0.38), (-h * 0.07, -h * 0.38)];
+            let tier = |base: f64, top: f64, half: f64| vec![(-half, base), (half, base), (0.0, top)];
+            let parts = [poly(trunk), poly(tier(-h * 0.4, h * 0.05, w / 2.0)), poly(tier(-h * 0.12, h * 0.3, w * 0.4)), poly(tier(h * 0.12, h / 2.0, w * 0.3))];
+            let joined = outer_rings(&shapeops::union_all(&parts));
+            let [o] = &joined[..] else { return Err("The tree could not be made.".into()) };
+            let (o, _) = crate::corners::shape_corners(o, true, h * 0.015, crate::corners::Style::Round);
+            (o, (0.0, h / 2.0 - s.hole_d * 2.6), (0.0, -h * 0.2))
+        }
+        OrnShape::Heart => {
+            // The classic heart curve, scaled to the size; the hole goes below the dip between the two halves.
+            let raw: Vec<Pt> = (0..240).map(|k| { let t = k as f64 * TAU / 240.0; (16.0 * t.sin().powi(3), 13.0 * t.cos() - 5.0 * (2.0 * t).cos() - 2.0 * (3.0 * t).cos() - (4.0 * t).cos()) }).collect();
+            let b = bounds_of(&raw);
+            let k = h / (b[3] - b[1]);
+            let mid = (b[1] + b[3]) / 2.0;
+            let v: Vec<Pt> = raw.iter().map(|q| (q.0 * k, (q.1 - mid) * k)).collect();
+            let dip = (5.0 - mid) * k;
+            (v, (0.0, dip - s.hole_d * 1.6), (0.0, -h * 0.05))
+        }
+    };
+    // Rounded points make a shape a little shorter: scale it to exactly the size asked for, middle at 0.
+    let b = bounds_of(&outline);
+    let (k, mid) = (h / (b[3] - b[1]).max(1e-9), (b[1] + b[3]) / 2.0);
+    let fit = |q: Pt| (q.0 * k, (q.1 - mid) * k);
+    let (outline, hole, text_at) = (tidy(outline.into_iter().map(fit).collect()), fit(hole), fit(text_at));
+    let mut border = vec![];
+    if s.border > 0.0 {
+        border = geom::offset(std::slice::from_ref(&outline), -s.border);
+        if border.is_empty() { return Err("The border line is so far in that nothing is left.\n\nHow to fix it: make Border smaller.".into()); }
+    }
+    // The hanging hole: the highest spot on the middle line, from the shape's suggestion down, where it is clear
+    // of the edge (1 mm) and of the border line (0.5 mm).
+    let r = s.hole_d / 2.0;
+    let fits = |c: Pt| geom::inside(&outline, c) && dist_to_ring(&outline, c) >= r + 1.0 && border.iter().all(|b| dist_to_ring(b, c) >= r + 0.5);
+    // From a little above the suggestion (rounded points leave room) down to well below it.
+    let (top, low) = ((hole.1 + h * 0.15).min(h / 2.0), hole.1 - h * 0.35);
+    let steps = ((top - low) / 0.25).ceil() as usize;
+    let Some(hole) = (0..=steps).map(|k| (0.0, top - k as f64 * 0.25)).find(|&c| fits(c)) else {
+        return Err("The hanging hole does not fit inside the ornament.\n\nHow to fix it: make Hole size or Border smaller, or the ornament bigger.".into());
+    };
+    Ok(SignParts { outline, holes: vec![circle(hole, s.hole_d)], border, text_at })
+}
+
 // ---------------------------------------------------------------- spur gear
 
 /// How a gear is made lighter: not at all, a ring of round holes, or spokes.
@@ -713,7 +860,7 @@ fn tray(lp: f64, wp: f64, dp: f64, t: f64) -> Result<Dieline, String> {
 // ---------------------------------------------------------------- the Makers window
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil, Gear, Sign, Pack }
+pub enum Tab { #[default] Box, Hinge, Comb, Jigsaw, Stencil, Gear, Sign, Pack, Keychain, Ornament }
 
 #[derive(Clone, Debug, Default)]
 pub struct Makers {
@@ -737,6 +884,8 @@ pub struct Makers {
     pub pack: PackSpec,
     /// The layer the carton's fold lines go on (scored, not cut).
     pub fold_layer: Option<usize>,
+    pub key: KeySpec,
+    pub orn: OrnSpec,
 }
 
 /// The name a fold-line layer gets when it still has its plain "Layer N" name.
@@ -807,9 +956,11 @@ impl App {
         let mut bridges = false;
         let mut name_fold: Option<usize> = None;
         if m.sign.font.is_empty() { m.sign.font = self.tstyle.font.clone(); }
+        if m.key.font.is_empty() { m.key.font = self.tstyle.font.clone(); }
+        if m.orn.font.is_empty() { m.orn.font = self.tstyle.font.clone(); }
         egui::Window::new("Makers").fits(ctx, super::feel::title_id("Makers")).open(&mut open).default_width(400.0).resizable(true).default_pos(ctx.content_rect().center_top() + Vec2::new(-200.0, 110.0)).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
+                for (t, n) in [(Tab::Box, "Box"), (Tab::Hinge, "Living hinge"), (Tab::Comb, "Kerf test comb"), (Tab::Jigsaw, "Jigsaw puzzle"), (Tab::Stencil, "Stencil bridges"), (Tab::Gear, "Gear"), (Tab::Sign, "Sign"), (Tab::Keychain, "Keychain"), (Tab::Ornament, "Ornament"), (Tab::Pack, "Packaging")] { ui.selectable_value(&mut m.tab, t, n); }
             });
             ui.separator();
             let mm = |ui: &mut egui::Ui, label: &str, v: &mut f64, lo: f64, hi: f64, tip: &str| { ui.label(label); crate::ui::feel::num(ui, egui::DragValue::new(v).range(lo..=hi).speed(0.1).max_decimals(3).suffix(" mm")).on_hover_text(tip); };
@@ -973,6 +1124,71 @@ impl App {
                             let mv = |v: Vec<Pt>| -> Vec<Pt> { v.into_iter().map(|q| (q.0 - p.text_at.0, q.1 - p.text_at.1)).collect() };
                             let mut v = vec![(Kind::Path { pts: mv(p.outline), closed: true }, self.layer)];
                             if !p.holes.is_empty() { v.push((Kind::Multi { paths: p.holes.into_iter().map(|x| (mv(x), true)).collect() }, self.layer)); }
+                            if !p.border.is_empty() { v.push((Kind::Multi { paths: p.border.into_iter().map(|x| (mv(x), true)).collect() }, lab)); }
+                            // The text's middle sits at (0, 0); everything else was moved to match.
+                            if !style.text.trim().is_empty() { v.push((Kind::Text { style }, lab)); }
+                            (v, true)
+                        }));
+                    }
+                }
+                Tab::Keychain => {
+                    ui.label("A name keychain: one outline round the whole name with a ring for the key ring, cut out; the name goes on another layer to engrave. Bold fonts work best.");
+                    let layers = self.ed.doc.layers.len();
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or((self.layer + 1) % layers.max(1));
+                    egui::Grid::new("keychain").num_columns(2).show(ui, |ui| {
+                        ui.label("Name"); ui.text_edit_singleline(&mut m.key.text).on_hover_text("One line. Change it later with Edit Text (then make the keychain again for a new outline)."); ui.end_row();
+                        mm(ui, "Text height", &mut m.key.text_h, 3.0, 300.0, "The font size."); ui.end_row();
+                        ui.label("Font");
+                        let fonts = crate::text::fonts();
+                        egui::ComboBox::from_id_salt("key font").selected_text(m.key.font.clone()).width(200.0).show_ui(ui, |ui| for f in fonts.iter() { ui.selectable_value(&mut m.key.font, f.clone(), f.as_str()); });
+                        ui.end_row();
+                        mm(ui, "Border", &mut m.key.border, 0.5, 50.0, "How far the cut outline is from the letters. Bigger joins letters that are far apart."); ui.end_row();
+                        ui.label("Ring"); ui.horizontal(|ui| { ui.radio_value(&mut m.key.ring, RingAt::Left, "at the left"); ui.radio_value(&mut m.key.ring, RingAt::Top, "on top"); }); ui.end_row();
+                        mm(ui, "Hole size", &mut m.key.hole_d, 1.0, 30.0, "Diameter of the hole for the key ring."); ui.end_row();
+                        mm(ui, "Ring wall", &mut m.key.wall, 1.0, 30.0, "How much material is left round the hole. 3 mm or more is strong in 3 mm plywood."); ui.end_row();
+                        ui.label("Name on layer"); m.sign_layer = Some(layer_pick(ui, "key layer", layers, lab)); ui.end_row();
+                    });
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or(0);
+                    let style = crate::text::TextStyle { text: m.key.text.clone(), font: m.key.font.clone(), height: m.key.text_h, align_x: 1, align_y: 1, ..self.tstyle.clone() };
+                    let letters = crate::text::outline(&style);
+                    let parts = keychain(&m.key, &letters);
+                    match &parts { Ok(p) => { let b = bounds_of(&p.outline); ui.weak(format!("{:.0} × {:.0} mm", b[2] - b[0], b[3] - b[1])); } Err(e) => { ui.colored_label(Color32::from_rgb(230, 120, 60), e); } }
+                    if lab == self.layer { ui.colored_label(Color32::from_rgb(230, 120, 60), "The name is on the same layer as the outline, so it would be cut right through.\n\nHow to fix it: choose another layer for it, set up to engrave."); }
+                    if ui.button("Make keychain").clicked() {
+                        made = Some(parts.map(|p| {
+                            let mut v = vec![(Kind::Path { pts: p.outline, closed: true }, self.layer)];
+                            v.push((Kind::Multi { paths: p.holes.into_iter().map(|x| (x, true)).collect() }, self.layer));
+                            v.push((Kind::Text { style }, lab));
+                            (v, true)
+                        }));
+                    }
+                }
+                Tab::Ornament => {
+                    ui.label("A Christmas ornament with a hanging hole. The outline and hole are cut; the border line and text go on another layer to engrave.");
+                    let layers = self.ed.doc.layers.len();
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or((self.layer + 1) % layers.max(1));
+                    egui::Grid::new("ornament").num_columns(2).show(ui, |ui| {
+                        ui.label("Shape"); ui.horizontal_wrapped(|ui| for (k, n) in [(OrnShape::Bauble, "bauble"), (OrnShape::Star, "star"), (OrnShape::Tree, "tree"), (OrnShape::Heart, "heart")] { ui.radio_value(&mut m.orn.shape, k, n); }); ui.end_row();
+                        mm(ui, "Size", &mut m.orn.size, 20.0, 1000.0, "Height, bottom to top."); ui.end_row();
+                        mm(ui, "Hole size", &mut m.orn.hole_d, 1.0, 30.0, "Diameter of the hanging hole. 4 mm suits ribbon and hooks."); ui.end_row();
+                        mm(ui, "Border", &mut m.orn.border, 0.0, 200.0, "An engraved line this far in from the edge. 0 for none."); ui.end_row();
+                        ui.label("Text"); ui.text_edit_singleline(&mut m.orn.text).on_hover_text("A name or the year, centred. Leave empty for none. Change it later with Edit Text."); ui.end_row();
+                        mm(ui, "Text height", &mut m.orn.text_h, 1.0, 500.0, "The font size."); ui.end_row();
+                        ui.label("Font");
+                        let fonts = crate::text::fonts();
+                        egui::ComboBox::from_id_salt("orn font").selected_text(m.orn.font.clone()).width(200.0).show_ui(ui, |ui| for f in fonts.iter() { ui.selectable_value(&mut m.orn.font, f.clone(), f.as_str()); });
+                        ui.end_row();
+                        ui.label("Border and text on layer"); m.sign_layer = Some(layer_pick(ui, "orn layer", layers, lab)); ui.end_row();
+                    });
+                    let lab = m.sign_layer.filter(|&l| l < layers).unwrap_or(0);
+                    let style = crate::text::TextStyle { text: m.orn.text.clone(), font: m.orn.font.clone(), height: m.orn.text_h, align_x: 1, align_y: 1, ..self.tstyle.clone() };
+                    if let Err(e) = ornament(&m.orn) { ui.colored_label(Color32::from_rgb(230, 120, 60), e); }
+                    if lab == self.layer { ui.colored_label(Color32::from_rgb(230, 120, 60), "The border and text are on the same layer as the outline, so they would be cut right through.\n\nHow to fix it: choose another layer for them, set up to engrave."); }
+                    if ui.button("Make ornament").clicked() {
+                        made = Some(ornament(&m.orn).map(|p| {
+                            let mv = |v: Vec<Pt>| -> Vec<Pt> { v.into_iter().map(|q| (q.0 - p.text_at.0, q.1 - p.text_at.1)).collect() };
+                            let mut v = vec![(Kind::Path { pts: mv(p.outline), closed: true }, self.layer)];
+                            v.push((Kind::Multi { paths: p.holes.into_iter().map(|x| (mv(x), true)).collect() }, self.layer));
                             if !p.border.is_empty() { v.push((Kind::Multi { paths: p.border.into_iter().map(|x| (mv(x), true)).collect() }, lab)); }
                             // The text's middle sits at (0, 0); everything else was moved to match.
                             if !style.text.trim().is_empty() { v.push((Kind::Text { style }, lab)); }

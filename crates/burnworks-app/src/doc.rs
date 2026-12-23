@@ -299,6 +299,8 @@ pub struct Doc {
     pub notes: String,
     /// Show the notes when the project is opened.
     pub notes_on_open: bool,
+    /// Show the notes in the Start window, to be ticked as read before the job can start.
+    pub notes_before_start: bool,
     /// Layers hidden on screen (they still burn).
     pub hidden: Vec<bool>,
     /// Pages: each holds its own shapes; the shapes of page `page` are the ones in `objs`. Empty means one page.
@@ -330,7 +332,7 @@ pub enum Typing { #[default] No, /// Nothing changed yet.
     Started, /// The design before the typing is already kept.
     Kept }
 
-impl Default for Editor { fn default() -> Self { Editor { doc: Doc { notes: String::new(), notes_on_open: false, objs: vec![], layers: default_layers(), hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] }, sel: vec![], undo: vec![], redo: vec![], clip: vec![], changed: false, typing: Typing::No } } }
+impl Default for Editor { fn default() -> Self { Editor { doc: Doc { notes: String::new(), notes_on_open: false, notes_before_start: false, objs: vec![], layers: default_layers(), hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] }, sel: vec![], undo: vec![], redo: vec![], clip: vec![], changed: false, typing: Typing::No } } }
 
 /// Undo keeps at most this many steps, and at most about this much memory of earlier designs (a design with millions
 /// of points, such as a big trace, takes tens of MB a copy). The step before the last change is always kept.
@@ -1007,6 +1009,47 @@ impl Editor {
         if delete { let gone: Vec<usize> = used.into_iter().filter(|&i| !self.is_locked(i)).collect(); self.swap_in(&gone, new); } else { self.swap_in(&[], new); }
         Ok(n)
     }
+    /// Corner Radius: rounds (or hollows, or cuts) the sharp corners of the selected shapes, `r` mm in size.
+    /// Rectangles, polygons and stars become ordinary lines; ellipses, pictures, text and sketches are left alone.
+    /// Returns how many shapes and corners changed.
+    pub fn corner_radius(&mut self, r: f64, style: crate::corners::Style) -> Result<(usize, usize), String> {
+        if !(r > 0.0 && r.is_finite()) { return Err("Choose a radius bigger than 0.".into()); }
+        let mut new: Vec<(usize, Kind)> = vec![];
+        let mut corners = 0;
+        for &i in &self.sel {
+            let o = &self.doc.objs[i];
+            if o.locked || !matches!(o.kind, Kind::Rect { .. } | Kind::Polygon { .. } | Kind::Star { .. } | Kind::Path { .. } | Kind::Multi { .. }) { continue; }
+            let mut n = 0;
+            let paths: Vec<(Vec<Pt>, bool)> = o.outlines().into_iter().map(|p| { let (q, k) = crate::corners::shape_corners(&p.pts, p.closed, r, style); n += k; (q, p.closed) }).collect();
+            if n == 0 { continue; }
+            corners += n;
+            new.push((i, if paths.len() == 1 { let (pts, closed) = paths.into_iter().next().unwrap_or_default(); Kind::Path { pts, closed } } else { Kind::Multi { paths } }));
+        }
+        if new.is_empty() { return Err("No sharp corners were found in the selected shapes (curves, ellipses, pictures, text and sketches are left alone; locked shapes are not changed).".into()); }
+        self.keep();
+        let shapes = new.len();
+        for (i, k) in new { let o = &mut self.doc.objs[i]; o.kind = k; o.at = ID; }
+        Ok((shapes, corners))
+    }
+    /// Remove Shared Edges: where selected shapes' outlines run along each other (within `tol` mm), the line is
+    /// kept once. Only shapes on Line layers (cuts) are changed: on Fill layers an open outline would not fill.
+    /// Returns how many shapes changed and the length of line taken out (mm).
+    pub fn remove_shared_edges(&mut self, tol: f64) -> Result<(usize, f64), String> {
+        let idx: Vec<usize> = self.sel.iter().copied().filter(|&i| { let o = &self.doc.objs[i]; !o.locked && !matches!(o.kind, Kind::Image { .. }) && self.doc.layers.get(o.layer).is_some_and(|l| l.mode == burnworks_job::model::Mode::Line) }).collect();
+        if idx.len() < 2 { return Err("Select two or more shapes on Line (cut) layers whose edges touch.\n\nShapes on Fill or Picture layers are left alone, because an outline with a gap cannot be filled.".into()); }
+        let shapes: Vec<Vec<(Vec<Pt>, bool)>> = idx.iter().map(|&i| self.doc.objs[i].outlines().into_iter().map(|p| (p.pts, p.closed)).collect()).collect();
+        let (out, changed, removed) = crate::shared_edges::remove_shared(&shapes, tol.max(0.001));
+        let n = changed.iter().filter(|c| **c).count();
+        if n == 0 { return Err("No shared edges were found. Edges count as shared when they lie on top of each other (within the tolerance).\n\nHow to fix it: nest with Padding 0, or make the tolerance a little bigger.".into()); }
+        self.keep();
+        for ((&i, lines), ch) in idx.iter().zip(out).zip(changed) {
+            if !ch { continue; }
+            let o = &mut self.doc.objs[i];
+            o.kind = Kind::Multi { paths: lines };
+            o.at = ID;
+        }
+        Ok((n, removed))
+    }
     /// Turns rectangles, ellipses, polygons and stars into ordinary editable lines.
     pub fn convert_to_path(&mut self) -> usize {
         let s: Vec<usize> = self.sel.iter().copied().filter(|&i| !self.is_locked(i) && matches!(self.doc.objs[i].kind, Kind::Rect { .. } | Kind::Ellipse { .. } | Kind::Polygon { .. } | Kind::Star { .. } | Kind::Text { .. })).collect();
@@ -1642,8 +1685,17 @@ impl Editor {
     pub fn true_nest(&mut self, container: usize, s: &burnworks_job::nest::Settings, lock_inner: bool) -> (usize, usize, usize) {
         let cb = self.doc.objs[container].bounds();
         let mut items: Vec<Vec<usize>> = vec![];
+        // Selected shapes on the tool layers (T1, T2) are keep-out zones: they stay put and nothing goes on them.
+        let mut s = s.clone();
         for &i in &self.sel {
-            if i == container || self.doc.objs[i].locked { continue; }
+            if i == container || self.doc.objs[i].layer < T1 { continue; }
+            let mut p = burnworks_job::nest::Part::default();
+            for l in self.doc.objs[i].outlines() { if l.closed { p.rings.push(l.pts) } else { p.lines.push(l.pts) } }
+            s.blocked.push(p);
+        }
+        let s = &s;
+        for &i in &self.sel {
+            if i == container || self.doc.objs[i].locked || self.doc.objs[i].layer >= T1 { continue; }
             match self.doc.objs[i].group { Some(g) => match items.iter_mut().find(|v| self.doc.objs[v[0]].group == Some(g)) { Some(v) => v.push(i), None => items.push(vec![i]) }, None => items.push(vec![i]) }
         }
         if lock_inner {

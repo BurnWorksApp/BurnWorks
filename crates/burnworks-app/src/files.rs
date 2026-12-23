@@ -33,14 +33,15 @@ pub fn write(p: &FsPath, data: &[u8]) -> Result<(), String> {
 // ---------- project ----------
 
 #[derive(Serialize, Deserialize)]
-struct FileDoc { format: String, version: u32, layers: Vec<FileLayer>, objects: Vec<FileObj>, #[serde(default)] notes: String, #[serde(default)] notes_on_open: bool, #[serde(default)] hidden: Vec<bool>, #[serde(default)] pages: Vec<FilePage>, #[serde(default)] page: usize, #[serde(default)] picture_files: Vec<(u64, String)>, #[serde(default)] library_links: Vec<(usize, String)>, #[serde(default)] sub_layers: Vec<(usize, FileLayer)>, #[serde(default)] saved_by: String }
+struct FileDoc { format: String, version: u32, layers: Vec<FileLayer>, objects: Vec<FileObj>, #[serde(default)] notes: String, #[serde(default)] notes_on_open: bool, #[serde(default)] notes_before_start: bool, #[serde(default)] hidden: Vec<bool>, #[serde(default)] pages: Vec<FilePage>, #[serde(default)] page: usize, #[serde(default)] picture_files: Vec<(u64, String)>, #[serde(default)] library_links: Vec<(usize, String)>, #[serde(default)] sub_layers: Vec<(usize, FileLayer)>, #[serde(default)] saved_by: String }
 /// Read first, so a project from a newer BurnWorks is named as such even if the rest has changed shape.
 #[derive(Deserialize)]
 struct FileHead { #[serde(default)] format: String, #[serde(default)] version: u32, #[serde(default)] saved_by: String }
 #[derive(Serialize, Deserialize)]
 struct FileLayer { name: String, mode: String, output: bool, speed: f64, power: f64, min_power: f64, constant_power: bool, air: bool, passes: u32, z_offset: f64, z_step: f64, interval: f64, angle: f64, angle_step: f64, bidirectional: bool, cross_hatch: bool, overscan: f64, #[serde(default)] auto_overscan: bool, kerf: f64, gaps: FileGaps, #[serde(default)] scan_offset: f64, #[serde(default)] dot_width: f64, #[serde(default)] scan_angle: f64, #[serde(default)] flood_fill: bool, #[serde(default)] ramp: f64, #[serde(default)] ramp_min: f64, #[serde(default)] overcut: f64, #[serde(default)] lead_in: f64, #[serde(default)] lead_out: f64, #[serde(default)] lead_angle: f64, #[serde(default)] lead_arc: bool, #[serde(default)] tabs_skip_inner: bool, #[serde(default)] tab_power: f64, grouping: String, priority: i32, #[serde(default)] picture: Option<FilePic> }
 #[derive(Serialize, Deserialize)]
-struct FilePic { mode: String, negative: bool, threshold: u8, cells_per_inch: f64, halftone_angle: f64, pass_through: bool }
+struct FilePic { mode: String, negative: bool, threshold: u8, cells_per_inch: f64, halftone_angle: f64, pass_through: bool, #[serde(default)] clean_passes: u32, #[serde(default = "thirty")] clean_power: f64 }
+fn thirty() -> f64 { 30.0 }
 #[derive(Serialize, Deserialize)]
 struct FileAdjust { brightness: f64, contrast: f64, gamma: f64, sharpen_radius: f64, sharpen_amount: f64 }
 #[derive(Serialize, Deserialize)]
@@ -62,7 +63,7 @@ pub fn save_project(d: &Doc) -> Result<Vec<u8>, String> {
     let layers = d.layers.iter().map(file_layer).collect();
     let objects = d.objs.iter().map(file_obj).collect::<Result<Vec<_>, String>>()?;
     let pages = d.pages.iter().enumerate().map(|(i, p)| Ok(FilePage { name: p.name.clone(), objects: if i == d.page { vec![] } else { p.objs.iter().map(file_obj).collect::<Result<Vec<_>, String>>()? } })).collect::<Result<Vec<_>, String>>()?;
-    serde_json::to_vec(&FileDoc { format: "BurnWorks project".into(), version: 1, layers, objects, notes: d.notes.clone(), notes_on_open: d.notes_on_open, hidden: d.hidden.clone(), pages, page: d.page, picture_files: d.pic_files.clone(), library_links: d.lib_links.clone(), sub_layers: d.subs.iter().map(|(p, l)| (*p, file_layer(l))).collect(), saved_by: format!("BurnWorks {}", env!("CARGO_PKG_VERSION")) }).map_err(|e| e.to_string())
+    serde_json::to_vec(&FileDoc { format: "BurnWorks project".into(), version: 1, layers, objects, notes: d.notes.clone(), notes_on_open: d.notes_on_open, notes_before_start: d.notes_before_start, hidden: d.hidden.clone(), pages, page: d.page, picture_files: d.pic_files.clone(), library_links: d.lib_links.clone(), sub_layers: d.subs.iter().map(|(p, l)| (*p, file_layer(l))).collect(), saved_by: format!("BurnWorks {}", env!("CARGO_PKG_VERSION")) }).map_err(|e| e.to_string())
 }
 
 fn file_layer(l: &Layer) -> FileLayer { FileLayer {
@@ -70,7 +71,7 @@ fn file_layer(l: &Layer) -> FileLayer { FileLayer {
         gaps: match l.gaps { Gaps::None => FileGaps::None, Gaps::Perforate { cut, skip } => FileGaps::Dashes { burn: cut, skip }, Gaps::Tabs { count, size } => FileGaps::Tabs { count, size }, Gaps::TabsEvery { spacing, size } => FileGaps::TabsEvery { spacing, size } },
         overcut: l.overcut, lead_in: l.lead_in, lead_out: l.lead_out, lead_angle: l.lead_angle, lead_arc: l.lead_arc, tabs_skip_inner: l.tabs_skip_inner, tab_power: l.tab_power, scan_offset: l.scan_offset, dot_width: l.dot_width, scan_angle: l.scan_angle, flood_fill: l.flood_fill, ramp: l.ramp, ramp_min: l.ramp_min,
         grouping: GROUPS.iter().find(|g| g.1 == l.grouping).unwrap().0.into(), priority: l.priority,
-        picture: Some(FilePic { mode: l.pic.dither.key().into(), negative: l.pic.negative, threshold: l.pic.threshold, cells_per_inch: l.pic.cells_per_inch, halftone_angle: l.pic.halftone_angle, pass_through: l.pic.pass_through }),
+        picture: Some(FilePic { mode: l.pic.dither.key().into(), negative: l.pic.negative, threshold: l.pic.threshold, cells_per_inch: l.pic.cells_per_inch, halftone_angle: l.pic.halftone_angle, pass_through: l.pic.pass_through, clean_passes: l.pic.clean_passes, clean_power: l.pic.clean_power }),
 } }
 
 /// A layer read from a file, refused if any setting is unsafe or damaged.
@@ -97,7 +98,7 @@ fn read_layer(i: usize, l: FileLayer) -> Result<Layer, String> {
         let pic = match l.picture {
             None => PicSettings::default(),
             Some(p) => {
-                let s = PicSettings { dither: Dither::from_key(&p.mode).ok_or_else(|| bad("picture mode"))?, negative: p.negative, threshold: p.threshold, cells_per_inch: p.cells_per_inch, halftone_angle: p.halftone_angle, pass_through: p.pass_through };
+                let s = PicSettings { dither: Dither::from_key(&p.mode).ok_or_else(|| bad("picture mode"))?, negative: p.negative, threshold: p.threshold, cells_per_inch: p.cells_per_inch, halftone_angle: p.halftone_angle, pass_through: p.pass_through, clean_passes: p.clean_passes, clean_power: p.clean_power };
                 if !s.valid() || !ok(s.halftone_angle, -360.0, 360.0) { return Err(bad("picture settings")); }
                 s
             }
@@ -186,7 +187,7 @@ pub fn load_project(data: &[u8]) -> Result<Doc, String> {
     let mut hidden = f.hidden; hidden.resize(32, false);
     let page = if pages.is_empty() { 0 } else { f.page.min(pages.len() - 1) };
     let pic_files = f.picture_files.into_iter().filter(|p| p.1.len() < 1000).take(10_000).collect();
-    let d = Doc { objs, layers, notes: f.notes.chars().take(100_000).collect(), notes_on_open: f.notes_on_open, hidden, pages, page, pic_files, lib_links: f.library_links.into_iter().filter(|(l, k)| *l < 30 && k.len() < 300).take(30).collect(), subs: f.sub_layers.into_iter().take(100).filter(|(p, _)| *p < 30).map(|(p, l)| read_layer(p, l).map(|l| (p, l))).collect::<Result<Vec<_>, String>>()? };
+    let d = Doc { objs, layers, notes: f.notes.chars().take(100_000).collect(), notes_on_open: f.notes_on_open, notes_before_start: f.notes_before_start, hidden, pages, page, pic_files, lib_links: f.library_links.into_iter().filter(|(l, k)| *l < 30 && k.len() < 300).take(30).collect(), subs: f.sub_layers.into_iter().take(100).filter(|(p, _)| *p < 30).map(|(p, l)| read_layer(p, l).map(|l| (p, l))).collect::<Result<Vec<_>, String>>()? };
     for p in &d.pages { sane(&Doc { objs: p.objs.clone(), ..d.clone() })?; }
     sane(&d)?;
     Ok(d)
@@ -700,7 +701,7 @@ pub fn add(ed: &mut Editor, found: Vec<Found>, center: Option<Pt>) -> Result<(),
         };
         objs.push(Obj { kind: f.kind, at: f.at, layer: l, group: None, locked: false, opts: Default::default() });
     }
-    let mut d = Doc { objs, layers: ed.doc.layers.clone(), notes: String::new(), notes_on_open: false, hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] };
+    let mut d = Doc { objs, layers: ed.doc.layers.clone(), notes: String::new(), notes_on_open: false, notes_before_start: false, hidden: vec![false; 32], pages: vec![], page: 0, pic_files: vec![], lib_links: vec![], subs: vec![] };
     sane(&d)?;
     if let Some(c) = center {
         let b = d.objs.iter().map(|o| o.bounds()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);

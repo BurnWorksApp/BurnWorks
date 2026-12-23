@@ -4816,3 +4816,311 @@
 4882	Made as big as the page allows, for a preview or proof
 4883	Actual size
 4884	print size actual size fit to page printing scale the design printed at its real size, or made to fill the page
+4885	Steady release
+4886	Undo a slip when letting go of a dragged shape
+4887	If the pointer stood still and then moved only a few pixels just as the mouse button came up, the shapes go back to where they were before that slip.
+4888	Move keys
+4889	Show the keys while dragging shapes
+4890	Along the bottom of the design while shapes are dragged: Shift moves them straight, Ctrl+Shift moves them a tenth as far as the mouse, Enter locks them where they are, Esc puts them back.
+4891	Shift: straight  ·  Ctrl+Shift: fine  ·  Enter: lock here  ·  Esc: put back
+4892	Fine: the shapes move a tenth as far as the mouse.  ·  Enter: lock here  ·  Esc: put back
+4893	Locked here: let go of the mouse.  ·  Esc: put back
+4894	steady release moving shapes drag slip let go mouse button jumps moves a little nudge precise placement
+4895	move keys hint shift straight ctrl+shift fine slow enter lock esc put back dragging shapes
+4896	Lock / Unlock
+4897	Corner Radius...
+4898	Inverted round
+4899	Chamfer
+4900	A smooth arc
+4901	A hollow arc round the corner point, like a notch
+4902	A straight cut across the corner
+4903	How big each corner is. A corner with short sides gets a smaller one, so corners never overlap.
+4904	Works on lines, rectangles, polygons and stars. Curves are left smooth; ellipses, pictures, text and sketches are not changed.
+4905	Changed {k} corner(s) on {n} shape(s).
+4906	Choose a radius bigger than 0.
+4907	No sharp corners were found in the selected shapes (curves, ellipses, pictures, text and sketches are left alone; locked shapes are not changed).
+4908	Remove Shared Edges...
+4909	Where the selected shapes' outlines lie on top of each other (parts nested with no gap, a grid of squares), the line is kept once, so the laser cuts it once.
+4910	Edges this close count as the same line. Keep it small: edges further apart are two cuts, and cutting only one would leave a sliver.
+4911	Only shapes on Line (cut) layers change; they become open lines. Fill and Picture layers are left alone.
+4912	Took {} of shared edges out of {n} shape(s): each is now cut once.
+4913	Select two or more shapes on Line (cut) layers whose edges touch.\n\nShapes on Fill or Picture layers are left alone, because an outline with a gap cannot be filled.
+4914	No shared edges were found. Edges count as shared when they lie on top of each other (within the tolerance).\n\nHow to fix it: nest with Padding 0, or make the tolerance a little bigger.
+4915	Cut shared edges once
+4916	After nesting, edges that lie on top of each other are cut once (Remove Shared Edges). Use Padding 0 so the parts' edges meet. Line (cut) layers only.
+4917	Quick Nest only: True Nest leaves small gaps between parts, so their edges never lie exactly on top of each other
+4918	Keep-out zones (True Nest): draw over a knot, clamp or used part of the sheet on tool layer T1 or T2 and select it too. It stays put, and nothing is placed on it.
+4919	Show before Start
+4920	Show these notes in the Start window. They must be ticked as read before the job can start: handy for "use the 2 mm honeycomb" or "focus on the jig".
+4921	Project notes
+4922	I have read the project notes
+4923	Keychain Maker...
+4924	Ornament Maker...
+4925	Keychain
+4926	Ornament
+4927	Make a name keychain: one cut outline round the whole name, with a ring for the key ring; the name is engraved.
+4928	Make a Christmas ornament: bauble, star, tree or heart, with a hanging hole, a border line and a name or year.
+4929	Makers: box with finger joints, living hinge, jigsaw puzzle, gear, sign, keychain, ornament, packaging
+4930	A name keychain: one outline round the whole name with a ring for the key ring, cut out; the name goes on another layer to engrave. Bold fonts work best.
+4931	One line. Change it later with Edit Text (then make the keychain again for a new outline).
+4932	How far the cut outline is from the letters. Bigger joins letters that are far apart.
+4933	Ring
+4934	at the left
+4935	on top
+4936	Diameter of the hole for the key ring.
+4937	Ring wall
+4938	How much material is left round the hole. 3 mm or more is strong in 3 mm plywood.
+4939	Name on layer
+4940	The name is on the same layer as the outline, so it would be cut right through.\n\nHow to fix it: choose another layer for it, set up to engrave.
+4941	Make keychain
+4942	A Christmas ornament with a hanging hole. The outline and hole are cut; the border line and text go on another layer to engrave.
+4943	bauble
+4944	star
+4945	tree
+4946	heart
+4947	Height, bottom to top.
+4948	Diameter of the hanging hole. 4 mm suits ribbon and hooks.
+4949	A name or the year, centred. Leave empty for none. Change it later with Edit Text.
+4950	Make ornament
+4951	Type a name for the keychain.
+4952	The border must be 0.5 to 50 mm.\n\nHow to fix it: change Border (3 mm suits most names).
+4953	The ring's hole and wall must each be 1 to 30 mm.
+4954	The letters are too far apart to make one piece.\n\nHow to fix it: make Border bigger, or the letters closer together.
+4955	The ring could not be placed clear of the letters.
+4956	The ring did not join the keychain.\n\nHow to fix it: make Ring wall bigger.
+4957	The ornament must be 20 to 1000 mm tall.\n\nHow to fix it: change Size.
+4958	The hanging hole must be 1 to 30 mm across.
+4959	The bauble could not be made.
+4960	The tree could not be made.
+4961	The hanging hole does not fit inside the ornament.\n\nHow to fix it: make Hole size or Border smaller, or the ornament bigger.
+4962	Cleaning passes
+4963	Cleaning power
+4964	After the slices: passes over everything the slices burned, to clear soot and char from the bottom of the carving. 0 for none.
+4965	Of the layer's power: low, so it cleans without carving deeper. 20 to 40% is a good start.
+4966	Each pass is one slice, so set Passes to how many depth steps you want (for example 10; up to 255 different depths). On a Z laser, 'Z change each pass' can follow the depth. A depth map (white high, black deep) carves a relief.
+4967	Photo Lab
+4968	Photo Lab...
+4969	Get a photo ready to burn: pick a material for a one-click start, or build your own steps (local contrast, curves, sharpen, masks...) and see it before, after, or as the laser will burn it. Save the steps as a workflow to use again.
+4970	Select a picture first (File > Import a photo).
+4971	Choose a material...
+4972	Also set the layer: {}, {}
+4973	On Apply, set the picture mode and line interval of the pictures' layer to suit this material
+4974	+ Add step
+4975	No steps yet: choose a material above, or add steps. Steps run from the top down. Tip: Local contrast (CLAHE), then a little sharpening, suits most portraits.
+4976	Turn this step on or off
+4977	Move up
+4978	Move down
+4979	Remove this step
+4980	Click a step to change its settings.
+4981	Save workflow...
+4982	Save these steps to a file, to use on other photos or share
+4983	Load workflow...
+4984	Use steps saved before
+4985	After
+4986	Before
+4987	As burned
+4988	The dots the laser will burn, with the layer's picture mode at its line interval (a DPI test)
+4989	Layer {:02}: {}, {} line interval
+4990	Apply to the picture
+4991	Apply to {n} pictures
+4992	Working on the full picture...
+4993	Change the picture: Undo puts it back. Steps such as Upscale change the full picture, not only the preview.
+4994	Pictures keep their size on the design.
+4995	Save photo workflow
+4996	Load photo workflow
+4997	BurnWorks photo workflow
+4998	Saved the workflow to {}.
+4999	Could not save the workflow: {e}
+5000	Could not load the workflow: {e}
+5001	This is not a BurnWorks photo workflow ({e}).
+5002	This is not a BurnWorks photo workflow.
+5003	Photo Lab changed {changed} picture(s). Undo puts them back.
+5004	Photo Lab could not start ({e}).
+5005	Photo Lab stopped before it finished.
+5006	My workflow
+5007	Light and tone
+5008	Colour to grey
+5009	Detail
+5010	Filters
+5011	Stylize
+5012	Shape and size
+5013	Exposure
+5014	Gamma
+5015	Levels
+5016	Auto levels
+5017	Curves
+5018	Highlights and shadows
+5019	Local contrast (CLAHE)
+5020	Dehaze
+5021	Grayscale
+5022	Film black and white
+5023	Channel mixer
+5024	Saturation
+5025	Vibrance
+5026	Temperature and tint
+5027	Sharpen
+5028	Unsharp mask
+5029	Clarity
+5030	Texture
+5031	Blur
+5032	Edges
+5033	Erode (thicker dark)
+5034	Dilate (thicker light)
+5035	Film grain
+5036	Posterize
+5037	Adaptive threshold
+5038	Vignette
+5039	Pencil sketch
+5040	Bloom
+5041	Shape mask
+5042	Upscale
+5043	Amount
+5044	Lighter or darker overall
+5045	More or less difference between light and dark
+5046	Stops
+5047	Like a camera's exposure: +1 is twice as light
+5048	Above 1 lightens the midtones, below 1 darkens them; black and white stay
+5049	Black point
+5050	Shades this dark or darker become black
+5051	White point
+5052	Shades this light or lighter become white
+5053	Midtones
+5054	Above 1 lightens the midtones
+5055	Clip %
+5056	Stretches the shades to full black and white, ignoring this share of the darkest and lightest pixels
+5057	+ Point
+5058	− Point
+5059	Gentle S
+5060	A little more contrast in the midtones
+5061	Lift shadows
+5062	Highlights
+5063	Below 0 brings back detail in light areas
+5064	Shadows
+5065	Above 0 opens up dark areas
+5066	How much local contrast: 2 is gentle, 4 is strong
+5067	Areas across
+5068	More areas: more local; fewer: smoother
+5069	Clears a hazy, washed-out look
+5070	Turns the colours into lightness (Rec. 709). No settings.
+5071	Midtone lift
+5072	Lighter midtones, like black and white film
+5073	Film contrast
+5074	A gentle S curve
+5075	Red
+5076	How much red counts. More red lightens skin and darkens blue sky
+5077	Green
+5078	How much green counts
+5079	Blue
+5080	How much blue counts
+5081	Stronger or weaker colours (before they become grey)
+5082	Like Saturation, but mostly for dull colours
+5083	Warmth
+5084	Warmer (more yellow) or cooler (more blue)
+5085	Tint
+5086	More magenta or more green
+5087	Crisper fine detail
+5088	Radius (px)
+5089	How wide the edges sharpened are
+5090	How strongly
+5091	Leave smooth areas alone: only differences bigger than this are sharpened
+5092	Midtone contrast over wider areas: more punch without harsh edges
+5093	Fine texture such as skin, fur or wood grain: more or less
+5094	Kind
+5095	Gaussian
+5096	Motion
+5097	Radial
+5098	Surface (keeps edges)
+5099	How much
+5100	Direction of the movement
+5101	Canny (thin lines)
+5102	Outline
+5103	Dark areas and lines grow thicker
+5104	Light areas grow; dark lines get thinner
+5105	Light becomes dark and dark becomes light: for slate, anodised aluminium, glass and dark stone, where burning makes light marks.
+5106	Breaks up banding in smooth areas such as skies
+5107	Shades
+5108	How many shades of grey are left
+5109	Cut-off
+5110	Darker than this becomes black, the rest white
+5111	Area (px)
+5112	Each pixel is compared with the average of an area this big
+5113	Above 0: less becomes black
+5114	Darker corners (below 0: lighter corners, which fade the edges out)
+5115	Line width (px)
+5116	Turns the photo into a pencil drawing
+5117	Light areas glow
+5118	How far the glow spreads
+5119	Oval
+5120	Heart
+5121	Rounded box
+5122	Soft edge (px)
+5123	Fades out toward the edge of the shape
+5124	Outside the shape becomes white, which is not burned. Circle fits the picture's shorter side when the picture is square; otherwise use Crop Image first.
+5125	Width (px)
+5126	Width of the frame round the edge
+5127	Shade
+5128	0 is black (burned), 255 white
+5129	Smooth, sharp bicubic upscale for small photos, so fine line intervals still get detail. Use it first in the list. The preview shows it at its own size.
+5130	Light wood (birch, maple, basswood)
+5131	Wood burns darker than it looks on screen, so the midtones are lifted.
+5132	Dark wood (walnut, cherry)
+5133	Less contrast to work with: stronger local contrast and lighter midtones.
+5134	Slate and black stone
+5135	The laser makes light marks on dark stone, so the picture is inverted.
+5136	Painted white tile (NWT)
+5137	Sharp, high-contrast dots on the painted coat; clean off the burned paint after.
+5138	Black anodised aluminium
+5139	Burned areas turn white, so the picture is inverted. Fine detail holds well.
+5140	Black coated metal (powder coat, painted)
+5141	The coat is removed to bare metal: inverted, with extra contrast.
+5142	Clear or black acrylic
+5143	Acrylic marks frosty white: inverted, for viewing on a dark background.
+5144	Glass
+5145	Glass frosts white and chips if burned too finely: inverted, with a coarser interval.
+5146	Leather
+5147	Leather darkens quickly: midtones lifted, softer sharpening.
+5148	Dark marble and granite
+5149	Marks are light grey on dark stone: inverted.
+5150	Paper and cardboard
+5151	Burns very easily: much lighter midtones, so only the darkest parts burn hard.
+5152	Cork
+5153	Cork is coarse: simpler shapes and a coarser interval.
+5154	A small regular grid of dots (4 by 4). Coarser steps of shade than Ordered, but each dot stands clear: good for slate and tile.
+5155	Dots spread evenly with no pattern and no worms: a fine, grain-like look that hides the scan lines.
+5156	Spreads error over a wide area, like Jarvis but a little quicker and crisper. Smooth photos.
+5157	Spreads error over just three neighbours: fast and crisp, a little grainier.
+5158	Spreads error over two rows: between Dither and Stucki in smoothness, with clean highlights.
+5159	Remove background (AI)
+5160	AI steps
+5161	AI: {service}
+5162	Asking the AI...
+5163	Engraving on
+5164	Follow the photo's own edges
+5165	Snap to edges
+5166	Not traced yet: the preview shows no change until it is.
+5167	On Apply, each of the other pictures is traced by the AI too.
+5168	Sends a small copy of the photo to the AI chat's service ({}) to trace the subject's outline
+5169	Softens the cut-out's edge so it fades into the white
+5170	The AI chat's service traces the subject; everything else becomes white, which is not burned. Put this step before the light and tone steps.
+5171	The AI chose these steps. Change any of them, then Apply.
+5172	The AI could not be asked ({e}).
+5173	The AI is tracing the subject...
+5174	The AI looks at the photo and the material and chooses the steps. It uses the AI chat's service: {service}
+5175	The AI question stopped before it finished.
+5176	The AI's outline is close but never exact: near it, each pixel goes to whichever side its colour matches
+5177	The AI: {why}
+5178	The material, for the AI: for example walnut, slate, white tile
+5179	Trace again
+5180	not set up yet (Set up in the AI chat bar)
+5181	✔ Traced
+5182	✨ Ask the AI for steps
+5183	✨ Trace the subject with the AI
+5184	\n\n{} picture(s) were left alone: {e}
+5185	The AI could not be asked: {e}.
+5186	The AI did not find a subject to keep. How to fix it: try again, or use the Magic Wand.
+5187	The AI gave no answer. How to fix it: try again, or choose a model that can see pictures.
+5188	The AI suggested no steps BurnWorks knows. How to fix it: try again, or choose a material preset.
+5189	The AI's answer could not be read. How to fix it: try again.
+5190	The AI's answer had no outline in it. How to fix it: try again.
+5191	Claude Code did not answer ({err}). How to fix it: open Claude Code once and sign in, then try again.
+5192	Claude Code could not be started ({e}).

@@ -38,13 +38,17 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Edit points, trim, offset, weld and boolean shapes (union, subtract, intersect), close and join paths
 - Knife (cut shapes in two along a line) and Eraser (rub part of a shape away)
 - Arrays: grid (with Fill the bed), circular, and copies along a path
-- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes. Align lines shapes up with the whole selection or with the shape clicked last, which stays put (marked in orange); a group moves as one piece. Example: an ornament's hanger centred on its top in two clicks **Align with Dots** (key L, also in the tool column), the way Tinkercad does it: three dots along the top of the selection and three down each side; point at a dot to see where the shapes would go, click it to line them up, and click one of the selected shapes first to line the others up with it.
+- Align, distribute, flip, mirror, rotate, group, lock, dock and nest shapes. True Nest keeps clear of keep-out zones drawn on tool layer T1 or T2, and Quick Nest with Padding 0 can cut shared edges once. Align lines shapes up with the whole selection or with the shape clicked last, which stays put (marked in orange); a group moves as one piece. Example: an ornament's hanger centred on its top in two clicks **Align with Dots** (key L, also in the tool column), the way Tinkercad does it: three dots along the top of the selection and three down each side; point at a dot to see where the shapes would go, click it to line them up, and click one of the selected shapes first to line the others up with it.
 - **Merge** (Ctrl+M, also in the tool column), like Tinkercad's Group: the selected shapes become one shape, and shapes marked as holes (H, drawn grey) are cut out of it. **Unmerge** (Ctrl+Shift+U, or Ungroup) gives the shapes back, moved and sized as the merged shape has been since.
 - Bar codes and QR codes (Code 128, Code 39, EAN, UPC-A, UPC-E, Data Matrix), variable text (serial numbers, dates, CSV)
-- Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, and packaging (tuck-end boxes, trays, and trays with lids)
+- Makers: boxes, living hinges, jigsaw puzzles, stencil bridges, spur gears, signs, name keychains, Christmas ornaments (bauble, star, tree, heart), and packaging (tuck-end boxes, trays, and trays with lids)
 - Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches
 - **Bend Text**: drag the blue dot in a selected text up (rainbow) or down (smile) to curve it around a circle, or type the angle in Bend; double-click the dot to straighten. Distort decides whether the letters curve too; the text stays editable
 - Undo history, snapping to the grid and to other shapes
+- **Steady moves**: a slip of the hand as you let go of a dragged shape is undone (Steady release). While dragging, Shift keeps the move straight, Ctrl+Shift moves the shapes a tenth as far as the mouse, Enter locks them where they are, and Esc puts them back; the keys show along the bottom of the design
+- **Corner Radius** (Tools): round, inverted round or chamfer the sharp corners of any line, rectangle, polygon or star
+- **Remove Shared Edges** (Tools): where outlines lie on top of each other, the line is cut once
+- **Lock / Unlock** with Ctrl+Alt+L
 - Box select by direction: drag right (red box) to pick shapes wholly inside it, drag left (green box) to pick every shape it touches; Shift-click adds, Ctrl-click adds or takes away
 - A box can start inside an outline: drag from the empty middle of a panel round some letters to pick the letters, not the panel
 - Right-click quick menu for the selection: cut, copy, paste, duplicate, delete, group, lock, convert, preview, trace image, show properties and more
@@ -52,7 +56,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Files
 
-- Open and save BurnWorks projects (`.bcraft`), with notes and pages
+- Open and save BurnWorks projects (`.bcraft`), with notes and pages; notes can open with the project and show in the Start window, to be ticked as read before the job starts
 - Import SVG, DXF, PDF, Adobe Illustrator (`.ai`), HPGL plot files (`.plt`), STL footprints and pictures (PNG, JPG, BMP, GIF, TIF, WebP, HEIC)
 - Open or import project files saved as `.lbrn` or `.lbrn2`: shapes, curves, groups, pictures and outlined text, with each layer's mode, speed, power, passes, interval and dithering (power is never set above 100%). A layer that fills and then outlines comes in as one layer with an outline sub-layer, or as two layers with each shape grouped with its copy: asked the first time, or set in Edit > Settings > Import
 - Bring a G-code file in as shapes you can edit (one layer per power level)
@@ -77,7 +81,10 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 
 ## Pictures
 
-- 11 picture modes (dithering), with brightness, contrast and gamma
+- 16 picture modes (dithering), with brightness, contrast and gamma: Threshold, Ordered 8x8 and 4x4, Blue noise, Atkinson, Dither (Floyd-Steinberg), Stucki, Jarvis, Sierra, Sierra Lite, Burkes, Newsprint, Halftone, Sketch, Grayscale and 3D slice
+- **Photo Lab** (Tools): one-click presets for 12 materials, or your own list of 35 steps (local contrast, curves, levels, dehaze, film black and white, channel mixer, unsharp mask, clarity, blurs, edges, threshold, pencil sketch, shape masks, upscale and more), seen before, after, or as it will burn at the layer's line interval; save and load workflows, and apply to many pictures at once
+- **Photo Lab AI**, through the AI chat's service (Claude, OpenAI-style, Ollama vision models or Claude Code): **Remove background** (the AI traces the subject and BurnWorks snaps the edge to the photo) and **Ask the AI for steps** for the photo and material
+- **3D slice relief**: one pass per depth step (up to 255 depths), then cleaning passes at a lower power to clear soot and char from the bottom of the carving
 - Minimum and maximum power, threshold, negative, scan angle and dot width
 - Trace a picture into shapes with a live yellow preview: by shade (threshold, high pass, low pass and scale sliders) or by colour (click a colour, set the tolerance); a box to trace only part of the picture; and Trace, Trace outer edge, or Trace and detach (cuts the picture to the traced part)
 - Select part of a picture with the Magic Wand (it picks by the shades you see, after Adjust Image), Lasso, Polygon Lasso or Magnet Lasso (snaps to edges), then erase it, keep only it, or turn it into a smooth cut line

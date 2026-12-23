@@ -4109,3 +4109,311 @@
 4882	Tan grande como permita la página, para una vista previa o prueba
 4883	Tamaño real
 4884	tamaño de impresión tamaño real ajustar a la página impresión escala el diseño impreso a su tamaño real, o ampliado para llenar la página
+4885	Soltado estable
+4886	Deshacer un desliz al soltar una forma arrastrada
+4887	Si el puntero estaba quieto y se movió solo unos píxeles justo al soltar el botón del ratón, las formas vuelven a donde estaban antes de ese desliz.
+4888	Teclas al mover
+4889	Mostrar las teclas al arrastrar formas
+4890	En la parte inferior del diseño mientras se arrastran formas: Mayús las mueve en línea recta, Ctrl+Mayús las mueve una décima parte de lo que se mueve el ratón, Intro las fija donde están y Esc las devuelve.
+4891	Mayús: recto  ·  Ctrl+Mayús: fino  ·  Intro: fijar aquí  ·  Esc: devolver
+4892	Fino: las formas se mueven una décima parte de lo que se mueve el ratón.  ·  Intro: fijar aquí  ·  Esc: devolver
+4893	Fijado aquí: suelte el ratón.  ·  Esc: devolver
+4894	soltado estable mover formas arrastrar desliz soltar botón del ratón salta se mueve un poco ajuste colocación precisa
+4895	teclas al mover pista mayús recto ctrl+mayús fino lento intro fijar esc devolver arrastrar formas
+4896	Bloquear / desbloquear
+4897	Radio de esquina...
+4898	Redondo invertido
+4899	Chaflán
+4900	Un arco suave
+4901	Un arco hueco alrededor del punto de la esquina, como una muesca
+4902	Un corte recto en la esquina
+4903	Tamaño de cada esquina. Una esquina con lados cortos recibe uno menor, para que las esquinas nunca se solapen.
+4904	Funciona con líneas, rectángulos, polígonos y estrellas. Las curvas quedan suaves; las elipses, imágenes, textos y bocetos no cambian.
+4905	Se cambiaron {1} esquina(s) en {2} forma(s).
+4906	Elija un radio mayor que 0.
+4907	No se encontraron esquinas agudas en las formas seleccionadas (las curvas, elipses, imágenes, textos y bocetos no se tocan; las formas bloqueadas no cambian).
+4908	Quitar bordes compartidos...
+4909	Donde los contornos de las formas seleccionadas se superponen (piezas anidadas sin hueco, una cuadrícula de cuadrados), la línea se conserva una sola vez, así el láser la corta una vez.
+4910	Los bordes así de cerca cuentan como la misma línea. Manténgala pequeña: bordes más separados son dos cortes y cortar solo uno dejaría una tira.
+4911	Solo cambian las formas en capas de Línea (corte); se convierten en líneas abiertas. Las capas de Relleno e Imagen no se tocan.
+4912	Se quitaron {1} de bordes compartidos de {2} forma(s): cada uno se corta ahora una vez.
+4913	Seleccione dos o más formas en capas de Línea (corte) cuyos bordes se toquen.\n\nLas formas en capas de Relleno o Imagen no se tocan, porque un contorno con un hueco no se puede rellenar.
+4914	No se encontraron bordes compartidos. Los bordes cuentan como compartidos cuando se superponen (dentro de la tolerancia).\n\nCómo solucionarlo: anide con Separación 0 o aumente un poco la tolerancia.
+4915	Cortar bordes compartidos una vez
+4916	Tras anidar, los bordes que se superponen se cortan una vez (Quitar bordes compartidos). Use Separación 0 para que los bordes de las piezas se toquen. Solo capas de Línea (corte).
+4917	Solo Anidado rápido: el Anidado real deja pequeños huecos entre piezas, así que sus bordes nunca se superponen exactamente
+4918	Zonas prohibidas (Anidado real): dibuje sobre un nudo, una pinza o una parte usada de la plancha en la capa de herramientas T1 o T2 y selecciónela también. Se queda en su sitio y no se coloca nada encima.
+4919	Mostrar antes de iniciar
+4920	Mostrar estas notas en la ventana de inicio. Deben marcarse como leídas antes de que el trabajo pueda empezar: útil para "usar el panal de 2 mm" o "enfocar en la plantilla".
+4921	Notas del proyecto
+4922	He leído las notas del proyecto
+4923	Creador de llaveros...
+4924	Creador de adornos...
+4925	Llavero
+4926	Adorno
+4927	Cree un llavero con un nombre: un contorno de corte alrededor de todo el nombre, con una anilla para el aro; el nombre se graba.
+4928	Cree un adorno navideño: bola, estrella, árbol o corazón, con un agujero para colgar, una línea de borde y un nombre o año.
+4929	Creadores: caja con juntas de dedos, bisagra flexible, rompecabezas, engranaje, letrero, llavero, adorno, embalaje
+4930	Un llavero con un nombre: un contorno alrededor de todo el nombre con una anilla para el aro, recortado; el nombre va en otra capa para grabar. Las fuentes en negrita funcionan mejor.
+4931	Una línea. Cámbielo luego con Editar texto (después vuelva a crear el llavero para un contorno nuevo).
+4932	A qué distancia está el contorno de corte de las letras. Un valor mayor une letras que están separadas.
+4933	Anilla
+4934	a la izquierda
+4935	arriba
+4936	Diámetro del agujero para el aro.
+4937	Pared de la anilla
+4938	Cuánto material queda alrededor del agujero. 3 mm o más es resistente en contrachapado de 3 mm.
+4939	Nombre en la capa
+4940	El nombre está en la misma capa que el contorno, así que se cortaría por completo.\n\nCómo solucionarlo: elija otra capa para él, configurada para grabar.
+4941	Crear llavero
+4942	Un adorno navideño con un agujero para colgar. El contorno y el agujero se cortan; la línea de borde y el texto van en otra capa para grabar.
+4943	bola
+4944	estrella
+4945	árbol
+4946	corazón
+4947	Altura, de abajo arriba.
+4948	Diámetro del agujero para colgar. 4 mm sirve para cintas y ganchos.
+4949	Un nombre o el año, centrado. Déjelo vacío si no quiere ninguno. Cámbielo luego con Editar texto.
+4950	Crear adorno
+4951	Escriba un nombre para el llavero.
+4952	El borde debe ser de 0,5 a 50 mm.\n\nCómo solucionarlo: cambie Borde (3 mm sirve para la mayoría de nombres).
+4953	El agujero y la pared de la anilla deben medir de 1 a 30 mm cada uno.
+4954	Las letras están demasiado separadas para formar una sola pieza.\n\nCómo solucionarlo: aumente Borde o acerque las letras.
+4955	No se pudo colocar la anilla sin tocar las letras.
+4956	La anilla no se unió al llavero.\n\nCómo solucionarlo: aumente Pared de la anilla.
+4957	El adorno debe medir de 20 a 1000 mm de alto.\n\nCómo solucionarlo: cambie Tamaño.
+4958	El agujero para colgar debe medir de 1 a 30 mm.
+4959	No se pudo crear la bola.
+4960	No se pudo crear el árbol.
+4961	El agujero para colgar no cabe dentro del adorno.\n\nCómo solucionarlo: reduzca Tamaño del agujero o Borde, o agrande el adorno.
+4962	Pasadas de limpieza
+4963	Potencia de limpieza
+4964	Tras las capas: pasadas sobre todo lo que quemaron las capas, para limpiar el hollín y la carbonización del fondo del tallado. 0 para ninguna.
+4965	De la potencia de la capa: baja, para que limpie sin tallar más hondo. Del 20 al 40 % es un buen comienzo.
+4966	Cada pasada es una capa, así que ponga en Pasadas cuántos niveles de profundidad quiere (por ejemplo 10; hasta 255 profundidades distintas). En un láser con Z, 'Cambio de Z por pasada' puede seguir la profundidad. Un mapa de profundidad (blanco alto, negro hondo) talla un relieve.
+4967	Laboratorio de fotos
+4968	Laboratorio de fotos...
+4969	Prepare una foto para grabar: elija un material para empezar con un clic, o cree sus propios pasos (contraste local, curvas, enfoque, máscaras...) y véala antes, después o tal como la grabará el láser. Guarde los pasos como flujo de trabajo para reutilizarlos.
+4970	Primero seleccione una imagen (Archivo > Importar una foto).
+4971	Elija un material...
+4972	Configurar también la capa: {1}, {2}
+4973	Al aplicar, ajustar el modo de imagen y el intervalo de líneas de la capa de las imágenes a este material
+4974	+ Añadir paso
+4975	Aún no hay pasos: elija un material arriba o añada pasos. Los pasos se ejecutan de arriba abajo. Consejo: Contraste local (CLAHE) y luego un poco de enfoque sirve para la mayoría de retratos.
+4976	Activar o desactivar este paso
+4977	Subir
+4978	Bajar
+4979	Quitar este paso
+4980	Haga clic en un paso para cambiar sus ajustes.
+4981	Guardar flujo de trabajo...
+4982	Guardar estos pasos en un archivo, para usarlos en otras fotos o compartirlos
+4983	Cargar flujo de trabajo...
+4984	Usar pasos guardados antes
+4985	Después
+4986	Antes
+4987	Como se grabará
+4988	Los puntos que grabará el láser, con el modo de imagen de la capa a su intervalo de líneas (una prueba de DPI)
+4989	Capa {1}: {2}, intervalo de líneas {3}
+4990	Aplicar a la imagen
+4991	Aplicar a {1} imágenes
+4992	Procesando la imagen completa...
+4993	Cambiar la imagen: Deshacer la devuelve. Pasos como Ampliar cambian la imagen completa, no solo la vista previa.
+4994	Las imágenes mantienen su tamaño en el diseño.
+4995	Guardar flujo de trabajo de fotos
+4996	Cargar flujo de trabajo de fotos
+4997	Flujo de trabajo de fotos de BurnWorks
+4998	Flujo de trabajo guardado en {1}.
+4999	No se pudo guardar el flujo de trabajo: {1}
+5000	No se pudo cargar el flujo de trabajo: {1}
+5001	Esto no es un flujo de trabajo de fotos de BurnWorks ({1}).
+5002	Esto no es un flujo de trabajo de fotos de BurnWorks.
+5003	El laboratorio de fotos cambió {1} imagen(es). Deshacer las devuelve.
+5004	No se pudo iniciar el laboratorio de fotos ({1}).
+5005	El laboratorio de fotos se detuvo antes de terminar.
+5006	Mi flujo de trabajo
+5007	Luz y tono
+5008	Color a gris
+5009	Detalle
+5010	Filtros
+5011	Estilizar
+5012	Forma y tamaño
+5013	Exposición
+5014	Gamma
+5015	Niveles
+5016	Niveles automáticos
+5017	Curvas
+5018	Luces y sombras
+5019	Contraste local (CLAHE)
+5020	Quitar neblina
+5021	Escala de grises
+5022	Blanco y negro de película
+5023	Mezclador de canales
+5024	Saturación
+5025	Intensidad
+5026	Temperatura y tinte
+5027	Enfocar
+5028	Máscara de enfoque
+5029	Claridad
+5030	Textura
+5031	Desenfoque
+5032	Bordes
+5033	Erosionar (oscuro más grueso)
+5034	Dilatar (claro más grueso)
+5035	Grano de película
+5036	Posterizar
+5037	Umbral adaptativo
+5038	Viñeta
+5039	Boceto a lápiz
+5040	Resplandor
+5041	Máscara de forma
+5042	Ampliar
+5043	Cantidad
+5044	Más claro o más oscuro en general
+5045	Más o menos diferencia entre claro y oscuro
+5046	Pasos
+5047	Como la exposición de una cámara: +1 es el doble de claro
+5048	Por encima de 1 aclara los medios tonos, por debajo de 1 los oscurece; el negro y el blanco se mantienen
+5049	Punto negro
+5050	Los tonos así de oscuros o más pasan a negro
+5051	Punto blanco
+5052	Los tonos así de claros o más pasan a blanco
+5053	Medios tonos
+5054	Por encima de 1 aclara los medios tonos
+5055	Recorte %
+5056	Estira los tonos hasta el negro y blanco completos, ignorando esta parte de los píxeles más oscuros y más claros
+5057	+ Punto
+5058	− Punto
+5059	S suave
+5060	Un poco más de contraste en los medios tonos
+5061	Levantar sombras
+5062	Luces
+5063	Por debajo de 0 recupera detalle en las zonas claras
+5064	Sombras
+5065	Por encima de 0 abre las zonas oscuras
+5066	Cuánto contraste local: 2 es suave, 4 es fuerte
+5067	Zonas a lo ancho
+5068	Más zonas: más local; menos: más suave
+5069	Elimina un aspecto brumoso y desvaído
+5070	Convierte los colores en luminosidad (Rec. 709). Sin ajustes.
+5071	Elevar medios tonos
+5072	Medios tonos más claros, como en la película en blanco y negro
+5073	Contraste de película
+5074	Una curva en S suave
+5075	Rojo
+5076	Cuánto cuenta el rojo. Más rojo aclara la piel y oscurece el cielo azul
+5077	Verde
+5078	Cuánto cuenta el verde
+5079	Azul
+5080	Cuánto cuenta el azul
+5081	Colores más fuertes o más débiles (antes de pasar a gris)
+5082	Como Saturación, pero sobre todo para colores apagados
+5083	Calidez
+5084	Más cálido (más amarillo) o más frío (más azul)
+5085	Tinte
+5086	Más magenta o más verde
+5087	Detalle fino más nítido
+5088	Radio (px)
+5089	Qué tan anchos son los bordes enfocados
+5090	Con qué fuerza
+5091	Dejar las zonas lisas: solo se enfocan diferencias mayores que esto
+5092	Contraste de medios tonos en zonas más amplias: más fuerza sin bordes duros
+5093	Textura fina como piel, pelaje o veta de la madera: más o menos
+5094	Tipo
+5095	Gaussiano
+5096	Movimiento
+5097	Radial
+5098	Superficie (conserva bordes)
+5099	Cuánto
+5100	Dirección del movimiento
+5101	Canny (líneas finas)
+5102	Contorno
+5103	Las zonas y líneas oscuras se engrosan
+5104	Las zonas claras crecen; las líneas oscuras se adelgazan
+5105	Lo claro pasa a oscuro y lo oscuro a claro: para pizarra, aluminio anodizado, vidrio y piedra oscura, donde el grabado deja marcas claras.
+5106	Rompe el bandeado en zonas lisas como cielos
+5107	Tonos
+5108	Cuántos tonos de gris quedan
+5109	Corte
+5110	Lo más oscuro que esto pasa a negro, el resto a blanco
+5111	Zona (px)
+5112	Cada píxel se compara con el promedio de una zona así de grande
+5113	Por encima de 0: menos pasa a negro
+5114	Esquinas más oscuras (por debajo de 0: esquinas más claras, que difuminan los bordes)
+5115	Ancho de línea (px)
+5116	Convierte la foto en un dibujo a lápiz
+5117	Las zonas claras brillan
+5118	Hasta dónde se extiende el brillo
+5119	Óvalo
+5120	Corazón
+5121	Rectángulo redondeado
+5122	Borde suave (px)
+5123	Se desvanece hacia el borde de la forma
+5124	Fuera de la forma pasa a blanco, que no se graba. El círculo se ajusta al lado más corto cuando la imagen es cuadrada; si no, use primero Recortar imagen.
+5125	Ancho (px)
+5126	Ancho del marco alrededor del borde
+5127	Tono
+5128	0 es negro (grabado), 255 blanco
+5129	Ampliación bicúbica suave y nítida para fotos pequeñas, para que los intervalos de línea finos tengan detalle. Úsela la primera de la lista. La vista previa la muestra a su propio tamaño.
+5130	Madera clara (abedul, arce, tilo)
+5131	La madera se graba más oscura de lo que parece en pantalla, por eso se aclaran los medios tonos.
+5132	Madera oscura (nogal, cerezo)
+5133	Menos contraste con el que trabajar: contraste local más fuerte y medios tonos más claros.
+5134	Pizarra y piedra negra
+5135	El láser deja marcas claras en la piedra oscura, por eso la imagen se invierte.
+5136	Azulejo blanco pintado (NWT)
+5137	Puntos nítidos y de alto contraste en la capa de pintura; limpie después la pintura quemada.
+5138	Aluminio anodizado negro
+5139	Las zonas grabadas se vuelven blancas, por eso la imagen se invierte. El detalle fino se mantiene bien.
+5140	Metal negro recubierto (pintura en polvo, pintado)
+5141	El recubrimiento se elimina hasta el metal desnudo: invertida, con más contraste.
+5142	Acrílico transparente o negro
+5143	El acrílico se marca blanco escarchado: invertida, para verla sobre un fondo oscuro.
+5144	Vidrio
+5145	El vidrio se escarcha en blanco y se astilla si se graba demasiado fino: invertida, con un intervalo más grueso.
+5146	Cuero
+5147	El cuero se oscurece rápido: medios tonos elevados, enfoque más suave.
+5148	Mármol oscuro y granito
+5149	Las marcas son gris claro sobre piedra oscura: invertida.
+5150	Papel y cartón
+5151	Se quema muy fácilmente: medios tonos mucho más claros, para que solo las partes más oscuras se graben fuerte.
+5152	Corcho
+5153	El corcho es grueso: formas más simples y un intervalo más grueso.
+5154	Una pequeña cuadrícula regular de puntos (4 por 4). Pasos de tono más gruesos que Ordered, pero cada punto se ve nítido: bueno para pizarra y azulejo.
+5155	Puntos repartidos de forma uniforme sin patrón ni gusanos: un aspecto fino, como de grano, que oculta las líneas de barrido.
+5156	Reparte el error en una zona amplia, como Jarvis pero un poco más rápido y nítido. Fotos suaves.
+5157	Reparte el error solo entre tres vecinos: rápido y nítido, algo más granulado.
+5158	Reparte el error en dos filas: entre Dither y Stucki en suavidad, con luces limpias.
+5159	Quitar fondo (IA)
+5160	Pasos de la IA
+5161	IA: {1}
+5162	Preguntando a la IA...
+5163	Grabado en
+5164	Seguir los bordes propios de la foto
+5165	Ajustar a bordes
+5166	Aún sin trazar: la vista previa no muestra cambios hasta entonces.
+5167	Al aplicar, la IA traza también cada una de las otras imágenes.
+5168	Envía una copia pequeña de la foto al servicio del chat de IA ({1}) para trazar el contorno del sujeto
+5169	Suaviza el borde del recorte para que se funda con el blanco
+5170	El servicio del chat de IA traza el sujeto; todo lo demás pasa a blanco, que no se graba. Ponga este paso antes de los pasos de luz y tono.
+5171	La IA eligió estos pasos. Cambie los que quiera y luego aplique.
+5172	No se pudo preguntar a la IA ({1}).
+5173	La IA está trazando el sujeto...
+5174	La IA mira la foto y el material y elige los pasos. Usa el servicio del chat de IA: {1}
+5175	La pregunta a la IA se detuvo antes de terminar.
+5176	El contorno de la IA es cercano pero nunca exacto: cerca de él, cada píxel va al lado con cuyo color coincide
+5177	La IA: {1}
+5178	El material, para la IA: por ejemplo nogal, pizarra, azulejo blanco
+5179	Trazar de nuevo
+5180	aún no configurado (Configurar en la barra del chat de IA)
+5181	✔ Trazado
+5182	✨ Pedir pasos a la IA
+5183	✨ Trazar el sujeto con la IA
+5184	\n\n{1} imagen(es) se dejaron sin cambios: {2}
+5185	No se pudo preguntar a la IA: {1}.
+5186	La IA no encontró un sujeto que conservar. Cómo solucionarlo: inténtelo de nuevo o use la Varita mágica.
+5187	La IA no respondió. Cómo solucionarlo: inténtelo de nuevo o elija un modelo que pueda ver imágenes.
+5188	La IA no sugirió pasos que BurnWorks conozca. Cómo solucionarlo: inténtelo de nuevo o elija un material predefinido.
+5189	No se pudo leer la respuesta de la IA. Cómo solucionarlo: inténtelo de nuevo.
+5190	La respuesta de la IA no contenía un contorno. Cómo solucionarlo: inténtelo de nuevo.
+5191	Claude Code no respondió ({1}). Cómo solucionarlo: abra Claude Code una vez e inicie sesión, y vuelva a intentarlo.
+5192	No se pudo iniciar Claude Code ({1}).

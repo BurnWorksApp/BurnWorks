@@ -14,6 +14,42 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.80.0 (2026-12-22) - beta
+
+Photo Lab's AI tools, through the AI chat's own service
+
+- Remove background (AI), a new Photo Lab step: the service set up for the AI chat (Claude with your key, an OpenAI-style service, a vision model in Ollama, or your Claude Code session) traces the subject; BurnWorks then snaps the traced edge to the photo's own colours, softens it, and whitens everything else, so it is not burned. Apply on several pictures traces each one.
+- Ask the AI for steps: the AI looks at the photo and the material (a preset, or the material you type) and builds the step list, with a sentence on why. Every step stays yours to change before Apply.
+- Only a small copy of the photo is sent, only when you press one of these buttons, and only to the service you chose for the AI chat. Photo Lab shows which service it will use.
+- Czech, Spanish and Russian translate all of it.
+
+## 0.79.0 (2026-12-22) - beta
+
+Photo Lab: get any photo ready to burn, with material presets, 35 steps and workflows; five new picture modes
+
+- Tools > Photo Lab (also on the right-click menu of a picture): pick a material for a one-click start, or build your own list of steps, and see the photo before, after, or as it will burn (the layer's picture mode at its line interval, a DPI test). Apply changes the selected pictures, one or many at once, on a background thread; Undo puts them back, and pictures keep their size on the design.
+- 12 material presets: light wood, dark wood, slate and black stone, painted white tile (NWT), black anodised aluminium, black coated metal, acrylic, glass, leather, dark marble and granite, paper and cardboard, and cork. Each can also set the layer's picture mode and line interval to suit.
+- 35 steps. Light and tone: brightness, contrast, exposure, gamma, levels, auto levels, curves, highlights and shadows, local contrast (CLAHE) and dehaze. Colour to grey: grayscale, film black and white, channel mixer, saturation, vibrance, temperature and tint. Detail: sharpen, unsharp mask, clarity and texture. Filters: Gaussian, box, motion, radial and edge-keeping blur, Sobel, Canny and outline edges, erode, dilate, invert, film grain and posterize. Threshold and adaptive threshold. Stylize: vignette, pencil sketch and bloom. Shape and size: circle, oval, heart, star and rounded-box masks with a soft edge, a border, and a sharp 2x or 4x upscale.
+- Workflows: steps can be turned on and off, moved up and down and changed at any time; Save workflow writes them to a .bwflow file, and Load workflow uses them on the next photo.
+- New picture modes: Ordered 4x4, Blue noise, Sierra, Sierra Lite and Burkes.
+- Czech, Spanish and Russian translate all of it.
+
+## 0.78.0 (2026-12-22) - beta
+
+Steadier moving, Corner Radius, keychains and ornaments, shared edges, nesting keep-out zones and relief cleaning
+
+- Moving shapes is steadier. Steady release: if your hand slips a pixel or two as you let go of the mouse button, the shapes go back to where they were before the slip (Settings > Steady release turns it off).
+- While dragging shapes: Shift keeps the move straight (across, up and down, or 45 degrees), Ctrl+Shift moves them a tenth as far as the mouse for fine placing, Enter locks them where they are so you can let go anywhere, and Esc puts them back. The keys show along the bottom of the design while you drag (Settings > Move keys hides them). Drawing lines (Shift 5 degree steps), turning and sizing keep their own keys.
+- Tools > Corner Radius: rounds, hollows (inverted round) or cuts (chamfer) the sharp corners of lines, rectangles, polygons and stars. Curves stay smooth, and a corner too small for the radius gets a smaller one.
+- Tools > Remove Shared Edges: where shapes' outlines lie on top of each other (parts with no gap, a grid of squares), the line is cut once. Nesting's new "Cut shared edges once" (Quick Nest, Padding 0) does it after nesting. Line (cut) layers only.
+- True Nest keep-out zones: draw over a knot, clamp or used part of the sheet on tool layer T1 or T2 and select it with the parts. It stays put, and nothing is placed on it.
+- Makers > Keychain: one cut outline round a whole name, with a ring for the key ring at the left or on top; the name is engraved.
+- Makers > Ornament: a bauble, star, tree or heart with a hanging hole placed clear of the border, a border line and a name or year.
+- 3D slice pictures: cleaning passes after the slices go over everything the slices burned, at a lower power you choose, to clear soot and char from the bottom of a relief.
+- Project notes: Show before Start puts the notes in the Start window, to be ticked as read before the job can start.
+- Arrange > Lock / Unlock (Ctrl+Alt+L) locks the selected shapes, or unlocks them when they are all locked.
+- Czech, Spanish and Russian translate all of it.
+
 ## 0.77.0 (2026-12-22) - beta
 
 Print line width and print size
