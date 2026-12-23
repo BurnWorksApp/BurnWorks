@@ -4535,3 +4535,6 @@
 5333	Všechny nástroje, nabídky a panely, pro ty, kdo znají laserové programy.
 5334	Přepnout můžete kdykoli: tlačítkem Přepnout na úplný režim nahoře, nebo Okno > Režim pro začátečníky. Vaše návrhy a nastavení zůstanou stejné.
 5335	Zobrazí se jen běžné nástroje: kreslení, text, obrázky, výroba, zarovnání a pálení. Dalším kliknutím přejdete do úplného režimu se všemi nástroji, nabídkami a panely. Vyhledávání stále najde vše.
+5336	Shift: rovně  ·  Ctrl+Shift: jemně  ·  Alt: bez vodítek  ·  Enter: zamknout zde  ·  Esc: vrátit zpět
+5337	Automatická vodítka
+5339	Při tažení tvarů jejich okraje a střed skočí do zákrytu s jinými tvary a s plochou (do 8 pixelů) a růžová čára ukáže, s čím jsou zarovnané. Podržením Alt posunete volně.

@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.83.0 (2026-12-23) - beta
+
+Automatic guidelines
+
+- Automatic guidelines: while you drag shapes, their left edge, middle and right edge (and top, middle and bottom) jump into line with those of other shapes and of the bed when they come within 8 pixels.
+- A pink guide line shows what they line up with, from one shape to the other.
+- Hold Alt while dragging to move freely; Ctrl+Shift fine moves and Snap to Grid are not changed by the guidelines.
+- Edit > Settings > Automatic guidelines turns them off (on by default).
+- Translated into Czech, Spanish and Russian.
+
 ## 0.82.0 (2026-12-23) - beta
 
 Beginner Mode

@@ -47,6 +47,7 @@ Everything BurnWorks can do, grouped by job. Hover over any button in BurnWorks 
 - Warp and deform, text on a line or round a shape (outside over the top, or inside along the bottom, with a gap you choose), tabs, finger notches
 - **Bend Text**: drag the blue dot in a selected text up (rainbow) or down (smile) to curve it around a circle, or type the angle in Bend; double-click the dot to straighten. Distort decides whether the letters curve too; the text stays editable
 - Undo history, snapping to the grid and to other shapes
+- **Automatic guidelines**: while you drag shapes, their edges and middle jump into line with other shapes and the bed, and a pink line shows what they line up with. Hold Alt to move freely; Edit > Settings turns them off
 - **Steady moves**: a slip of the hand as you let go of a dragged shape is undone (Steady release). While dragging, Shift keeps the move straight, Ctrl+Shift moves the shapes a tenth as far as the mouse, Enter locks them where they are, and Esc puts them back; the keys show along the bottom of the design
 - **Corner Radius** (Tools): round, inverted round or chamfer the sharp corners of any line, rectangle, polygon or star
 - **Remove Shared Edges** (Tools): where outlines lie on top of each other, the line is cut once

@@ -99,5 +99,5 @@ pub fn straighten(d: Pt) -> Pt {
 pub fn hint(m: &Move, fine: bool) -> &'static str {
     if m.locked { "Locked here: let go of the mouse.  ·  Esc: put back" }
     else if fine { "Fine: the shapes move a tenth as far as the mouse.  ·  Enter: lock here  ·  Esc: put back" }
-    else { "Shift: straight  ·  Ctrl+Shift: fine  ·  Enter: lock here  ·  Esc: put back" }
+    else { "Shift: straight  ·  Ctrl+Shift: fine  ·  Alt: no guidelines  ·  Enter: lock here  ·  Esc: put back" }
 }

@@ -4535,3 +4535,6 @@
 5333	Todas las herramientas, menús y paneles, para quien ya conoce los programas láser.
 5334	Puedes cambiar cuando quieras: con el botón Cambiar al modo completo de arriba, o en Ventana > Modo principiante. Tus diseños y ajustes no cambian.
 5335	Solo se muestran las herramientas de uso diario: dibujo, texto, imágenes, creadores, alineación y grabado. Haz clic otra vez para el modo completo, con todas las herramientas, menús y paneles. La búsqueda sigue encontrándolo todo.
+5336	Mayús: recto  ·  Ctrl+Mayús: fino  ·  Alt: sin guías  ·  Intro: fijar aquí  ·  Esc: devolver
+5337	Guías automáticas
+5339	Al arrastrar formas, sus bordes y su centro se alinean con otras formas y con la cama (a menos de 8 píxeles), y una línea rosa muestra con qué se alinean. Mantén Alt para moverlas libremente.

@@ -5267,3 +5267,7 @@
 5333	Every tool, menu and panel, for people who know laser software.
 5334	You can switch any time: the Switch to Full Mode button at the top, or Window > Beginner Mode. Your designs and settings stay the same either way.
 5335	Only the everyday tools show: drawing, text, pictures, makers, lining up and burning. Click again for Full Mode, with every tool, menu and panel. The search box still finds everything.
+5336	Shift: straight  ·  Ctrl+Shift: fine  ·  Alt: no guidelines  ·  Enter: lock here  ·  Esc: put back
+5337	Automatic guidelines
+5338	automatic guidelines smart guides alignment line up edges middles while dragging moving shapes pink lines
+5339	While shapes are dragged, their edges and middle jump into line with other shapes and the bed (within 8 pixels), and a pink line shows what they line up with. Hold Alt to move freely.
