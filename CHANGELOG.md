@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.87.0 (2026-12-23) - beta
+
+Command reference
+
+- Every menu command now has a short description: hover over it to read it, press F1 for more. 131 commands that had none before got one.
+- Command reference pages (docs/commands on GitHub): one page per menu listing every command, where it is, its shortcut and what it does. The pages are made from the program itself, so they always match it.
+- Translated into Czech, Spanish and Russian.
+
 ## 0.86.0 (2026-12-23) - beta
 
 Camera lens calibration

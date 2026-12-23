@@ -1,6 +1,6 @@
 # Reference
 
-Every part of BurnWorks, in the order of Help > Documentation in the program.
+Every part of BurnWorks, in the order of Help > Documentation in the program. For every single menu command, see the [command reference](commands/README.md).
 
 - [Safety first](#safety-first)
 - [Getting started](#getting-started)

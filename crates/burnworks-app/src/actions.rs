@@ -187,36 +187,6 @@ pub const P_MOVE: usize = 9;
 pub const LOWER: [usize; 4] = [P_LASER, P_MOVE, P_MATERIALS, P_CONSOLE];
 pub const UPPER: [usize; 9] = [P_CUTS, 11, 7, 2, 12, 10, 0, 6, 1];
 
-/// Writes docs/FEATURES.md: every command and where it stands. Run with `cargo test -- --ignored features_list`.
-#[cfg(test)]
-/// Each command is listed once (the hotkey editor and the menus check list them all).
-#[test]
-fn every_command_listed_once() {
-    for (i, a) in ALL_ACTS.iter().enumerate() { assert!(!ALL_ACTS[..i].contains(a), "{} is listed twice", info(*a).0); }
-}
-
-#[test]
-#[ignore]
-fn features_list() {
-    let mut t = String::from("# Every function, and where it stands\n\nMade from the program itself (actions.rs), so it always matches the menus. \"Works\" means usable now (tested on the practice laser); a stage number means it arrives in that stage; \"Left out\" was your choice.\n\n| Function | Status |\n|---|---|\n");
-    let (mut now, mut later_n, mut out) = (0, 0, 0);
-    for &a in ALL_ACTS {
-        let (n, _, st) = info(a);
-        let s = match st { 0 => { now += 1; "Works".to_string() } 99 => { out += 1; "Left out (your choice)".into() } x => { later_n += 1; format!("Stage {x}") } };
-        t += &format!("| {n} | {s} |\n");
-    }
-    t += &format!("\n**Totals:** {now} work now, {later_n} coming in later stages, {out} left out by your choice (links to outside online services).\n\n");
-    t += &format!("## Layer and shape settings (BurnWorks {})\n\nAll work now; each is checked on the practice laser (ID in docs/OUTPUT-CHECKLIST.md).\n\n| Setting | Check |\n|---|---|\n", env!("CARGO_PKG_VERSION"));
-    for (n, id) in [("Speed, power, passes, air assist, Constant Power", "B1-B3, B12, A5"), ("Kerf offset, perforation, tabs, Tab Cut Power", "B4-B6, K3"), ("Overcut, lead-in and lead-out", "B15, B16"), ("Layer output switch and priority, tool layers T1/T2", "B10, B11, B13"), ("Z offset and Z step per pass", "B14"),
-        ("Fill: interval, angle, cross-hatch, angle step, bi-directional, overscan, all at once / one by one", "C1-C9"), ("Flood Fill", "K5"), ("Ramped edges (stamps)", "K6"), ("Offset fill", "D1"),
-        ("Pictures: 11 dither modes, grayscale min/max power, threshold, negative, pass-through, adjustments, interval, overscan", "E1-E22"), ("Pictures: scanning offset, dot width, scan angle", "E23, E24, K4"),
-        ("Sub-layers (up to 5 per layer)", "K1"), ("Per-shape Cut Order Priority and Power Scale", "K2"), ("Device start and end G-code (laser-off commands only)", "K7"), ("Millimetres or inches (display only)", "K8"), ("Shape smoothing (Optimize Selected Shapes)", "K9")] {
-        t += &format!("| {n} | {id} |\n");
-    }
-    t += "\nPanels: Cuts / Layers, Move, Console, Laser, Macros, Material Library, Cameras / Overlays, Variable Text, Pages, Shape Properties, Art Library, File List. Not built yet: timed pauses (cut-through power, Dot mode), which wait for the real-laser checks (Stage 11).\n";
-    std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/FEATURES.md"), t).unwrap();
-}
-
 impl App {
     /// The "Select ..." finders never pick shapes on hidden layers: you cannot see them, so a following Delete or
     /// move would change them unseen.

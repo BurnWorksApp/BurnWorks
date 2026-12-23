@@ -5338,3 +5338,134 @@
 5404	all 63 dots found
 5405	lens {k}: found {found}
 5406	straighter after: {before} -> {after}
+5407	Open a second BurnWorks window, to work on another design side by side.
+5408	Start a new design from a template you saved before (File > Save As Template).
+5409	Read or write notes kept with this design, such as the material and settings that worked. You can have them shown each time the file opens.
+5410	Save the design under a new name or in another folder.
+5411	Save the design as a template, to start new designs from it later (File > Recent Templates).
+5412	Save the design as an SVG drawing, for other drawing and cutting programs.
+5413	Save the design as a DXF drawing, for CAD programs.
+5414	Load settings saved from BurnWorks on this or another PC.
+5415	Save all your settings to a file, as a backup or to copy them to another PC.
+5416	Open the folder where BurnWorks keeps your settings, in File Explorer.
+5417	Put your settings back as they were before the last change (BurnWorks keeps a backup automatically).
+5418	Choose your own keyboard shortcut for any command.
+5419	Open a bundle: a design together with its materials, material tests and macros, as someone shared it.
+5420	Save the design with your materials, material tests and macros in one file, to share or keep.
+5421	Print the design on paper, every line in black, at true size.
+5422	Print the design on paper in its layer colours, at true size.
+5423	Close BurnWorks. It asks first if there are unsaved changes.
+5424	See every change you made and jump back to any of them.
+5425	Select every shape in the design.
+5426	Select everything that is not selected now, and unselect what is.
+5427	Make a copy of the selection, 5 mm to the side.
+5428	Paste what you copied in exactly the place it was copied from.
+5429	Turn shapes, text and sketches into plain lines and curves you can edit point by point.
+5430	Turn the selected shapes into a picture, at the resolution you choose.
+5431	Make the lines the laser really burns for the selection (from the checked job) into new shapes, to see or edit them.
+5432	Close open lines whose two ends are almost touching (within the distance you choose).
+5433	Join lines whose ends meet into longer lines, so they burn in one go.
+5434	Remove points that add nothing to the shape, and optionally smooth jagged lines.
+5435	Remove shapes lying exactly on top of another copy, so nothing is burned twice.
+5436	Make the selected lines burn in the opposite direction.
+5437	Select every line whose ends do not meet (it can only be traced, not filled).
+5438	Select open lines on Fill layers: they have no inside, so they will not fill.
+5439	Select every shape on the current layer (the colour picked at the bottom).
+5440	Make the shapes on the current layer flash for a moment, to see which they are.
+5441	Select the shapes that lie inside the selected shape.
+5442	Select every shape smaller than the selected one, such as specks left by tracing.
+5443	Select every true circle in the design.
+5444	Make a bar code or QR code (Code 128, Code 39, EAN, UPC, Data Matrix, QR).
+5445	Round, notch or cut off the sharp corners of lines, rectangles, polygons and stars.
+5446	Where shapes share an edge, keep it once, so the laser cuts it only once.
+5447	Cut overlapping shapes into separate pieces along each other's edges.
+5448	Trace every picture in a folder at once; each result is saved next to its picture.
+5449	Make the selected text follow the selected line.
+5450	Use a shape as a mask: the picture is kept only inside it.
+5451	Cut a picture to the shape of the selected outline.
+5452	Set the width of slot-shaped rectangles (for finger joints and tabs) to fit your material.
+5453	Bend the selection by dragging its four corners.
+5454	Reshape the selection freely with a grid of 16 points.
+5455	Take a photo of objects on paper and get their outlines, for trays and drawer inserts.
+5456	Add a finger notch (a half-round cut-out to lift things out) to an edge.
+5457	Short guided lessons for the main tools.
+5458	Split a design too big for the bed into pieces (plates) that each fit, to burn one after another.
+5459	Group shapes that touch or overlap (the selection, or everything).
+5460	Turn and size the selection by picking two points and where they should go.
+5461	Fit the selected shapes together tightly on the material, to waste less.
+5462	Opens the built-in Nesting to fit shapes tightly on the material.
+5463	Move the selection so its middle is where the laser head is now.
+5464	Move the selection to the middle of the bed.
+5465	Move the selection to the upper left corner of the bed.
+5466	Move the selection to the upper right corner of the bed.
+5467	Move the selection to the lower left corner of the bed.
+5468	Move the selection to the lower right corner of the bed.
+5469	Move the selection to the left edge of the bed.
+5470	Move the selection to the right edge of the bed.
+5471	Move the selection to the top edge of the bed.
+5472	Move the selection to the bottom edge of the bed.
+5473	Move the laser head (beam off) to the middle of the selection.
+5474	Move the laser head (beam off) to the upper left corner of the selection.
+5475	Move the laser head (beam off) to the upper right corner of the selection.
+5476	Move the laser head (beam off) to the lower left corner of the selection.
+5477	Move the laser head (beam off) to the lower right corner of the selection.
+5478	Move the laser head (beam off) to the middle of the selection's top edge.
+5479	Move the laser head (beam off) to the middle of the selection's bottom edge.
+5480	Move the laser head (beam off) to the middle of the selection's left edge.
+5481	Move the laser head (beam off) to the middle of the selection's right edge.
+5482	Make one outline stretched tight round the whole selection, like a rubber band.
+5483	Bring the selection one step forward in the drawing order.
+5484	Send the selection one step back in the drawing order.
+5485	Lock the selection so it cannot be moved or changed by accident, or unlock it.
+5486	Print and Cut, step by step: line the laser up with a printed sheet using two target marks.
+5487	Burn the job moved, turned and sized to match where the two printed targets really are.
+5488	Burn the job moved and turned to match the printed targets, keeping its size.
+5489	Forget the Print and Cut targets and burn the job where it is drawn.
+5490	Choose a USB or network camera over the bed, line its picture up with the bed and show it under the design.
+5491	Make a test that burns lines at different focus heights, to find the sharpest one.
+5492	Make a test of fill line spacings, to find the best one for a material.
+5493	Make a grid of squares at different speeds and powers, to find the right settings for a material.
+5494	Find the middle of a round piece on the bed: touch three points on its edge with the laser's red dot.
+5495	Change a design so it wraps evenly round a tapered (cone-shaped) object on a rotary.
+5496	Add, choose and set up your lasers and how they connect.
+5497	Read and change the laser controller's own settings. The safety settings are protected.
+5498	Open Cuttle, an online design tool, in your web browser.
+5499	Your own web tools, added in Manage User Tools, one click away.
+5500	Add the web tools and pages you use often, so they open from the Web Tools menu.
+5501	Put the toolbars and panels back where they were when BurnWorks was new.
+5502	Show filled layers filled, as they will burn, or as outlines only.
+5503	Hide the side panels for more room to draw, or show them again.
+5504	The BurnWorks version and who made it.
+5505	The BurnWorks licence and the notices of the open-source parts it uses.
+5506	Ask a question or share ideas with other users on the BurnWorks discussion page (opens in your web browser).
+5507	Suggest something new for BurnWorks on GitHub (opens in your web browser).
+5508	Tell the makers about something that does not work, on GitHub (opens in your web browser).
+5509	A step-by-step walk through your first job.
+5510	Open the help for the button or setting the mouse is over.
+5511	Short tips about BurnWorks, one at a time.
+5512	The full guide to every part of BurnWorks, inside the program.
+5513	The whole guide as one page, ready to print or save.
+5514	How to bring designs in from other drawing and laser programs.
+5515	Save a text file with your versions, settings, the design's size and the laser's messages, to attach when asking for help. It is saved only where you choose.
+5516	Which cameras work with BurnWorks and how to set one up over the bed.
+5517	Check whether a newer BurnWorks is out, and get it.
+5518	Keep a detailed log of what BurnWorks does, to help find a problem.
+5519	Show the points every shape is made of, to find problems in a drawing.
+5520	Show how fast BurnWorks is drawing the screen and how big the design is.
+5521	Turn the hints that suggest what to do next on or off.
+5522	Move the laser head left by the jog distance set in the Move panel (beam off).
+5523	Move the laser head right by the jog distance set in the Move panel (beam off).
+5524	Move the laser head down by the jog distance set in the Move panel (beam off).
+5525	Move the laser head up by the jog distance set in the Move panel (beam off).
+5526	Split a shape made of several pieces (such as imported text) into separate shapes.
+5527	Join the two ends of an open line so it becomes a closed shape that can be filled.
+5528	Read the picture again from its file, after you changed it in another program.
+5529	Swap the selected picture for another one, keeping its place and settings.
+5530	Swap the selected picture for another one, sized to fit the same box.
+5531	Save the picture as the laser will burn it (after the picture mode and adjustments), as a PNG.
+5532	Save the straightened camera picture of the bed as a picture file.
+5533	Print and Cut: record where the laser's red dot is as the first printed target.
+5534	Print and Cut: record where the laser's red dot is as the second printed target.
+5535	Brightness, contrast, gamma and more for the selected picture, with a preview.
+5536	Turn a picture into outlines you can cut or engrave as lines.
+5537	With three circles selected, make the circle that touches all three.

@@ -4601,3 +4601,134 @@
 5401	Korekce objektivu nastavena na {k:.3}. Nalezeno teček: {n}. Řady byly {before:.1} pixelů mimo přímku, teď {after:.1}.
 5402	Mřížka pro objektiv (9 x 7 teček) přidána přes plochu. Vypalte ji vyplněnou na světlý odpad, vyfoťte ji bez posunutí a pak stiskněte Najít korekci objektivu z této fotky.
 5403	Na fotce bylo v řadách nalezeno jen {} teček.\n\nJak to opravit: vypalte mřížku pro objektiv (Přidat do návrhu mřížku pro objektiv) na světlý odpad, rovnoměrně ji osvětlete a vyfoťte tak, aby celá mřížka zabírala většinu snímku.
+5407	Otevře druhé okno BurnWorks, abyste mohli pracovat na jiném návrhu vedle sebe.
+5408	Začne nový návrh ze šablony, kterou jste dříve uložili (Soubor > Uložit jako šablonu).
+5409	Čtěte nebo pište poznámky uložené s tímto návrhem, například materiál a nastavení, která fungovala. Můžete je nechat zobrazit při každém otevření souboru.
+5410	Uloží návrh pod novým názvem nebo do jiné složky.
+5411	Uloží návrh jako šablonu, abyste z ní později mohli začínat nové návrhy (Soubor > Poslední šablony).
+5412	Uloží návrh jako kresbu SVG pro jiné kreslicí a řezací programy.
+5413	Uloží návrh jako kresbu DXF pro programy CAD.
+5414	Načte nastavení uložená z BurnWorks na tomto nebo jiném počítači.
+5415	Uloží všechna vaše nastavení do souboru jako zálohu nebo pro přenos na jiný počítač.
+5416	Otevře v Průzkumníku souborů složku, kde BurnWorks uchovává vaše nastavení.
+5417	Vrátí nastavení do stavu před poslední změnou (BurnWorks si zálohu ukládá automaticky).
+5418	Zvolte si vlastní klávesovou zkratku pro libovolný příkaz.
+5419	Otevře balíček: návrh spolu s jeho materiály, materiálovými testy a makry, jak ho někdo sdílel.
+5420	Uloží návrh s vašimi materiály, materiálovými testy a makry do jednoho souboru ke sdílení nebo uschování.
+5421	Vytiskne návrh na papír, všechny čáry černě, ve skutečné velikosti.
+5422	Vytiskne návrh na papír v barvách vrstev, ve skutečné velikosti.
+5423	Zavře BurnWorks. Pokud máte neuložené změny, nejdřív se zeptá.
+5424	Zobrazí každou změnu, kterou jste udělali, a vrátí se k libovolné z nich.
+5425	Vybere všechny tvary v návrhu.
+5426	Vybere vše, co teď vybrané není, a zruší výběr toho, co vybrané je.
+5427	Vytvoří kopii výběru posunutou o 5 mm stranou.
+5428	Vloží zkopírované přesně na místo, odkud bylo zkopírováno.
+5429	Převede tvary, text a skici na obyčejné čáry a křivky, které lze upravovat bod po bodu.
+5430	Převede vybrané tvary na obrázek ve zvoleném rozlišení.
+5431	Vytvoří z čar, které laser pro výběr skutečně vypálí (podle zkontrolované úlohy), nové tvary, abyste je viděli nebo upravili.
+5432	Uzavře otevřené čáry, jejichž dva konce se téměř dotýkají (do zvolené vzdálenosti).
+5433	Spojí čáry, jejichž konce se setkávají, do delších čar, aby se vypálily najednou.
+5434	Odstraní body, které tvaru nic nepřidávají, a volitelně vyhladí zubaté čáry.
+5435	Odstraní tvary ležící přesně na jiné kopii, aby se nic nevypálilo dvakrát.
+5436	Vybrané čáry se budou pálit v opačném směru.
+5437	Vybere každou čáru, jejíž konce se nespojují (lze ji jen obkreslit, ne vyplnit).
+5438	Vybere otevřené čáry na vrstvách Výplň: nemají vnitřek, takže se nevyplní.
+5439	Vybere všechny tvary na aktuální vrstvě (barva zvolená dole).
+5440	Tvary na aktuální vrstvě na chvíli zablikají, abyste viděli, které to jsou.
+5441	Vybere tvary, které leží uvnitř vybraného tvaru.
+5442	Vybere všechny tvary menší než vybraný, například smítka po obkreslení.
+5443	Vybere všechny skutečné kruhy v návrhu.
+5444	Vytvoří čárový nebo QR kód (Code 128, Code 39, EAN, UPC, Data Matrix, QR).
+5445	Zaoblí, vykrojí nebo seřízne ostré rohy čar, obdélníků, mnohoúhelníků a hvězd.
+5446	Kde tvary sdílejí hranu, ponechá ji jen jednou, aby ji laser řezal jen jednou.
+5447	Rozřízne překrývající se tvary na samostatné kusy podél jejich hran.
+5448	Obkreslí najednou všechny obrázky ve složce; každý výsledek se uloží vedle svého obrázku.
+5449	Vybraný text bude sledovat vybranou čáru.
+5450	Použije tvar jako masku: obrázek zůstane jen uvnitř něj.
+5451	Ořízne obrázek do tvaru vybraného obrysu.
+5452	Nastaví šířku obdélníků tvaru drážky (pro čepy a výstupky) podle vašeho materiálu.
+5453	Ohne výběr tažením jeho čtyř rohů.
+5454	Volně přetvaruje výběr pomocí mřížky 16 bodů.
+5455	Vyfoťte předměty na papíře a získejte jejich obrysy pro podnosy a vložky do zásuvek.
+5456	Přidá k hraně výřez pro prst (půlkruhový výřez pro vytahování věcí).
+5457	Krátké průvodce lekce k hlavním nástrojům.
+5458	Rozdělí návrh příliš velký pro plochu na kusy (desky), z nichž každý se vejde, k vypálení jeden po druhém.
+5459	Seskupí tvary, které se dotýkají nebo překrývají (výběr, nebo všechno).
+5460	Otočí a změní velikost výběru volbou dvou bodů a místa, kam mají jít.
+5461	Těsně poskládá vybrané tvary na materiálu, aby bylo méně odpadu.
+5462	Otevře vestavěné skládání tvarů pro těsné rozmístění na materiálu.
+5463	Posune výběr tak, aby jeho střed byl tam, kde je teď laserová hlava.
+5464	Posune výběr doprostřed plochy.
+5465	Posune výběr do levého horního rohu plochy.
+5466	Posune výběr do pravého horního rohu plochy.
+5467	Posune výběr do levého dolního rohu plochy.
+5468	Posune výběr do pravého dolního rohu plochy.
+5469	Posune výběr k levému okraji plochy.
+5470	Posune výběr k pravému okraji plochy.
+5471	Posune výběr k hornímu okraji plochy.
+5472	Posune výběr k dolnímu okraji plochy.
+5473	Přesune laserovou hlavu (paprsek vypnutý) doprostřed výběru.
+5474	Přesune laserovou hlavu (paprsek vypnutý) do levého horního rohu výběru.
+5475	Přesune laserovou hlavu (paprsek vypnutý) do pravého horního rohu výběru.
+5476	Přesune laserovou hlavu (paprsek vypnutý) do levého dolního rohu výběru.
+5477	Přesune laserovou hlavu (paprsek vypnutý) do pravého dolního rohu výběru.
+5478	Přesune laserovou hlavu (paprsek vypnutý) doprostřed horního okraje výběru.
+5479	Přesune laserovou hlavu (paprsek vypnutý) doprostřed dolního okraje výběru.
+5480	Přesune laserovou hlavu (paprsek vypnutý) doprostřed levého okraje výběru.
+5481	Přesune laserovou hlavu (paprsek vypnutý) doprostřed pravého okraje výběru.
+5482	Vytvoří jeden obrys napnutý kolem celého výběru jako gumička.
+5483	Posune výběr o krok dopředu v pořadí kreslení.
+5484	Posune výběr o krok dozadu v pořadí kreslení.
+5485	Zamkne výběr, aby se omylem nepohnul ani nezměnil, nebo ho odemkne.
+5486	Tisk a řez krok za krokem: srovná laser s vytištěným listem pomocí dvou cílových značek.
+5487	Vypálí úlohu posunutou, otočenou a zvětšenou podle skutečné polohy dvou vytištěných cílů.
+5488	Vypálí úlohu posunutou a otočenou podle vytištěných cílů, se zachováním velikosti.
+5489	Zapomene cíle Tisku a řezu a vypálí úlohu tam, kde je nakreslená.
+5490	Zvolte USB nebo síťovou kameru nad plochou, srovnejte její obraz s plochou a zobrazte ho pod návrhem.
+5491	Vytvoří test, který pálí čáry v různých výškách ostření, abyste našli nejostřejší.
+5492	Vytvoří test roztečí řádků výplně, abyste našli nejlepší pro daný materiál.
+5493	Vytvoří mřížku čtverců s různými rychlostmi a výkony, abyste našli správné nastavení pro materiál.
+5494	Najde střed kulatého kusu na ploše: dotkněte se červenou tečkou laseru tří bodů na jeho okraji.
+5495	Upraví návrh tak, aby se rovnoměrně ovinul kolem zúženého (kuželového) předmětu na rotačním zařízení.
+5496	Přidejte, vyberte a nastavte své lasery a způsob jejich připojení.
+5497	Čte a mění vlastní nastavení řídicí jednotky laseru. Bezpečnostní nastavení jsou chráněná.
+5498	Otevře ve webovém prohlížeči Cuttle, online nástroj pro navrhování.
+5499	Vaše vlastní webové nástroje přidané ve Správě uživatelských nástrojů, na jedno kliknutí.
+5500	Přidejte webové nástroje a stránky, které často používáte, aby se otevíraly z nabídky Webové nástroje.
+5501	Vrátí panely nástrojů a panely tam, kde byly, když byl BurnWorks nový.
+5502	Zobrazí vrstvy s výplní vyplněné, jak se vypálí, nebo jen jako obrysy.
+5503	Skryje boční panely pro víc místa na kreslení, nebo je znovu zobrazí.
+5504	Verze BurnWorks a kdo ho vytvořil.
+5505	Licence BurnWorks a upozornění k open-source částem, které používá.
+5506	Zeptejte se nebo sdílejte nápady s ostatními uživateli na diskusní stránce BurnWorks (otevře se ve webovém prohlížeči).
+5507	Navrhněte něco nového pro BurnWorks na GitHubu (otevře se ve webovém prohlížeči).
+5508	Dejte tvůrcům vědět o něčem, co nefunguje, na GitHubu (otevře se ve webovém prohlížeči).
+5509	Průvodce vaší první úlohou krok za krokem.
+5510	Otevře nápovědu k tlačítku nebo nastavení pod myší.
+5511	Krátké tipy k BurnWorks, jeden po druhém.
+5512	Úplný průvodce všemi částmi BurnWorks přímo v programu.
+5513	Celý průvodce na jedné stránce, připravený k tisku nebo uložení.
+5514	Jak přenést návrhy z jiných kreslicích a laserových programů.
+5515	Uloží textový soubor s vašimi verzemi, nastavením, velikostí návrhu a zprávami laseru, který přiložíte, když žádáte o pomoc. Uloží se jen tam, kam zvolíte.
+5516	Které kamery fungují s BurnWorks a jak jednu nastavit nad plochou.
+5517	Zkontroluje, zda je venku novější BurnWorks, a stáhne ho.
+5518	Vede podrobný záznam toho, co BurnWorks dělá, pro nalezení problému.
+5519	Zobrazí body, ze kterých se skládá každý tvar, pro nalezení problémů v kresbě.
+5520	Ukáže, jak rychle BurnWorks kreslí obrazovku a jak velký je návrh.
+5521	Zapne nebo vypne nápovědy, které navrhují, co dělat dál.
+5522	Posune laserovou hlavu doleva o krok posuvu nastavený v panelu Pohyb (paprsek vypnutý).
+5523	Posune laserovou hlavu doprava o krok posuvu nastavený v panelu Pohyb (paprsek vypnutý).
+5524	Posune laserovou hlavu dolů o krok posuvu nastavený v panelu Pohyb (paprsek vypnutý).
+5525	Posune laserovou hlavu nahoru o krok posuvu nastavený v panelu Pohyb (paprsek vypnutý).
+5526	Rozdělí tvar složený z více kusů (například importovaný text) na samostatné tvary.
+5527	Spojí dva konce otevřené čáry, aby vznikl uzavřený tvar, který lze vyplnit.
+5528	Znovu načte obrázek ze souboru poté, co jste ho změnili v jiném programu.
+5529	Vymění vybraný obrázek za jiný, se zachováním místa a nastavení.
+5530	Vymění vybraný obrázek za jiný, zvětšený tak, aby se vešel do stejného rámečku.
+5531	Uloží obrázek tak, jak ho laser vypálí (po režimu obrázku a úpravách), jako PNG.
+5532	Uloží narovnaný obraz plochy z kamery jako soubor obrázku.
+5533	Tisk a řez: zaznamená polohu červené tečky laseru jako první vytištěný cíl.
+5534	Tisk a řez: zaznamená polohu červené tečky laseru jako druhý vytištěný cíl.
+5535	Jas, kontrast, gama a další pro vybraný obrázek, s náhledem.
+5536	Převede obrázek na obrysy, které můžete řezat nebo gravírovat jako čáry.
+5537	Když jsou vybrané tři kruhy, vytvoří kruh, který se dotýká všech tří.

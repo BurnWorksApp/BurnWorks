@@ -10,6 +10,7 @@ Then, when you need them:
 
 - [Features](features.md): everything BurnWorks can do.
 - [Reference](reference.md): every part of the program, in short.
+- [Command reference](commands/README.md): every menu command, one page per menu, with where it is, its shortcut and what it does.
 - [What changed in each version](../CHANGELOG.md)
 - [Tool trays and foam inserts](tool-trays.md): outline your tools from a photo and cut pockets for them.
 - [Troubleshooting](troubleshooting.md): what to do when something does not work.

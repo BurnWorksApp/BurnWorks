@@ -91,10 +91,18 @@ $list
 "@
     $sedPath = Join-Path $root "target\burnworks.sed"   # IExpress fails on paths containing ".."
     Set-Content -Path $sedPath -Value $sed -Encoding ASCII
-    Remove-Item $target -ErrorAction SilentlyContinue
-    $p = Start-Process -FilePath "$env:SystemRoot\System32\iexpress.exe" -ArgumentList "/N", "/Q", $sedPath -Wait -PassThru   # IExpress does not accept a quoted path
-    # IExpress hands the work on and returns early: wait for the file to appear and stop growing.
-    $last = -1; for ($k = 0; $k -lt 240; $k++) { Start-Sleep -Milliseconds 500; if (Test-Path $target) { $n = (Get-Item $target).Length; if ($n -gt 0 -and $n -eq $last) { break }; $last = $n } }
+    # IExpress now and then makes the cabinet and then quits (exit code 1) without the installer, even with the same
+    # files that work on the next try (2026-12-23): try up to 5 times, clearing its leftovers in between.
+    $tmp = Join-Path (Split-Path $target) ("~" + [IO.Path]::GetFileNameWithoutExtension($target))
+    for ($try = 1; $try -le 5; $try++) {
+        Remove-Item $target, "$tmp.CAB", "$tmp.DDF" -ErrorAction SilentlyContinue
+        $p = Start-Process -FilePath "$env:SystemRoot\System32\iexpress.exe" -ArgumentList "/N", "/Q", $sedPath -Wait -PassThru   # IExpress does not accept a quoted path
+        # IExpress can hand the work on and return early: wait for the file to appear and stop growing.
+        $last = -1; for ($k = 0; $k -lt 240; $k++) { Start-Sleep -Milliseconds 500; if (Test-Path $target) { $n = (Get-Item $target).Length; if ($n -gt 0 -and $n -eq $last) { break }; $last = $n } elseif ($p.HasExited -and $p.ExitCode -ne 0 -and $k -gt 10) { break } }
+        if (Test-Path $target) { break }
+        "IExpress try $try did not make the installer (exit code $($p.ExitCode))"
+    }
+    Remove-Item "$tmp.CAB", "$tmp.DDF" -ErrorAction SilentlyContinue
     if (-not (Test-Path $target)) { throw "IExpress did not make the installer." }
     "Made $target ($([math]::Round((Get-Item $target).Length / 1MB, 1)) MB)"
 } finally { Pop-Location }

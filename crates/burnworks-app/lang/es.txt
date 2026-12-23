@@ -4601,3 +4601,134 @@
 5401	Corrección de lente ajustada a {k:.3}. Se encontraron {n} puntos: las filas estaban {before:.1} píxeles fuera de la recta, ahora {after:.1}.
 5402	Se añadió la cuadrícula de lente (9 x 7 puntos) por la cama. Grábela rellena en un retal claro, tome una foto sin moverla y pulse Buscar corrección de lente con esta foto.
 5403	Solo se encontraron {} punto(s) en filas en la foto.\n\nCómo solucionarlo: grabe la cuadrícula de lente (Añadir la cuadrícula de lente al diseño) en un retal claro, ilumínela de forma pareja y tome la foto de modo que la cuadrícula ocupe casi toda la imagen.
+5407	Abre una segunda ventana de BurnWorks para trabajar en otro diseño al lado.
+5408	Empieza un diseño nuevo a partir de una plantilla que guardó antes (Archivo > Guardar como plantilla).
+5409	Lea o escriba notas guardadas con este diseño, como el material y los ajustes que funcionaron. Puede hacer que se muestren cada vez que se abre el archivo.
+5410	Guarda el diseño con otro nombre o en otra carpeta.
+5411	Guarda el diseño como plantilla, para empezar nuevos diseños a partir de ella más tarde (Archivo > Plantillas recientes).
+5412	Guarda el diseño como dibujo SVG, para otros programas de dibujo y corte.
+5413	Guarda el diseño como dibujo DXF, para programas CAD.
+5414	Carga ajustes guardados desde BurnWorks en este u otro PC.
+5415	Guarda todos sus ajustes en un archivo, como copia de seguridad o para pasarlos a otro PC.
+5416	Abre en el Explorador de archivos la carpeta donde BurnWorks guarda sus ajustes.
+5417	Devuelve sus ajustes a como estaban antes del último cambio (BurnWorks guarda una copia automáticamente).
+5418	Elija su propio atajo de teclado para cualquier comando.
+5419	Abre un paquete: un diseño junto con sus materiales, pruebas de material y macros, tal como alguien lo compartió.
+5420	Guarda el diseño con sus materiales, pruebas de material y macros en un solo archivo, para compartirlo o guardarlo.
+5421	Imprime el diseño en papel, todas las líneas en negro, a tamaño real.
+5422	Imprime el diseño en papel con los colores de sus capas, a tamaño real.
+5423	Cierra BurnWorks. Si hay cambios sin guardar, pregunta primero.
+5424	Vea cada cambio que hizo y vuelva a cualquiera de ellos.
+5425	Selecciona todas las formas del diseño.
+5426	Selecciona todo lo que ahora no está seleccionado y deselecciona lo que sí lo está.
+5427	Hace una copia de la selección, 5 mm a un lado.
+5428	Pega lo copiado exactamente en el lugar de donde se copió.
+5429	Convierte formas, texto y bocetos en líneas y curvas simples que puede editar punto a punto.
+5430	Convierte las formas seleccionadas en una imagen, a la resolución que elija.
+5431	Convierte las líneas que el láser realmente quema para la selección (del trabajo comprobado) en formas nuevas, para verlas o editarlas.
+5432	Cierra las líneas abiertas cuyos dos extremos casi se tocan (dentro de la distancia que elija).
+5433	Une las líneas cuyos extremos se encuentran en líneas más largas, para que se quemen de una vez.
+5434	Quita los puntos que no aportan nada a la forma y, si quiere, suaviza las líneas dentadas.
+5435	Quita las formas que están exactamente encima de otra copia, para que nada se queme dos veces.
+5436	Hace que las líneas seleccionadas se quemen en sentido contrario.
+5437	Selecciona cada línea cuyos extremos no se unen (solo se puede trazar, no rellenar).
+5438	Selecciona las líneas abiertas en capas de Relleno: no tienen interior, así que no se rellenarán.
+5439	Selecciona todas las formas de la capa actual (el color elegido abajo).
+5440	Hace parpadear un momento las formas de la capa actual, para ver cuáles son.
+5441	Selecciona las formas que están dentro de la forma seleccionada.
+5442	Selecciona todas las formas más pequeñas que la seleccionada, como motas que deja el trazado.
+5443	Selecciona todos los círculos verdaderos del diseño.
+5444	Crea un código de barras o QR (Code 128, Code 39, EAN, UPC, Data Matrix, QR).
+5445	Redondea, muesca o corta las esquinas afiladas de líneas, rectángulos, polígonos y estrellas.
+5446	Donde las formas comparten un borde, lo deja una sola vez, para que el láser lo corte una sola vez.
+5447	Corta las formas superpuestas en piezas separadas a lo largo de los bordes de las otras.
+5448	Traza a la vez todas las imágenes de una carpeta; cada resultado se guarda junto a su imagen.
+5449	Hace que el texto seleccionado siga la línea seleccionada.
+5450	Usa una forma como máscara: la imagen se conserva solo dentro de ella.
+5451	Recorta una imagen con la forma del contorno seleccionado.
+5452	Ajusta el ancho de los rectángulos en forma de ranura (para uniones de dedos y pestañas) a su material.
+5453	Deforma la selección arrastrando sus cuatro esquinas.
+5454	Cambia la forma de la selección libremente con una rejilla de 16 puntos.
+5455	Haga una foto de objetos sobre papel y obtenga sus contornos, para bandejas e insertos de cajón.
+5456	Añade a un borde una muesca para el dedo (un recorte semicircular para sacar cosas).
+5457	Lecciones guiadas breves de las herramientas principales.
+5458	Divide un diseño demasiado grande para la cama en piezas (placas) que caben, para quemarlas una tras otra.
+5459	Agrupa las formas que se tocan o se superponen (la selección, o todo).
+5460	Gira y escala la selección eligiendo dos puntos y adónde deben ir.
+5461	Encaja las formas seleccionadas muy juntas en el material, para desperdiciar menos.
+5462	Abre el anidado integrado para encajar las formas muy juntas en el material.
+5463	Mueve la selección para que su centro quede donde está ahora el cabezal láser.
+5464	Mueve la selección al centro de la cama.
+5465	Mueve la selección a la esquina superior izquierda de la cama.
+5466	Mueve la selección a la esquina superior derecha de la cama.
+5467	Mueve la selección a la esquina inferior izquierda de la cama.
+5468	Mueve la selección a la esquina inferior derecha de la cama.
+5469	Mueve la selección al borde izquierdo de la cama.
+5470	Mueve la selección al borde derecho de la cama.
+5471	Mueve la selección al borde superior de la cama.
+5472	Mueve la selección al borde inferior de la cama.
+5473	Mueve el cabezal láser (haz apagado) al centro de la selección.
+5474	Mueve el cabezal láser (haz apagado) a la esquina superior izquierda de la selección.
+5475	Mueve el cabezal láser (haz apagado) a la esquina superior derecha de la selección.
+5476	Mueve el cabezal láser (haz apagado) a la esquina inferior izquierda de la selección.
+5477	Mueve el cabezal láser (haz apagado) a la esquina inferior derecha de la selección.
+5478	Mueve el cabezal láser (haz apagado) al centro del borde superior de la selección.
+5479	Mueve el cabezal láser (haz apagado) al centro del borde inferior de la selección.
+5480	Mueve el cabezal láser (haz apagado) al centro del borde izquierdo de la selección.
+5481	Mueve el cabezal láser (haz apagado) al centro del borde derecho de la selección.
+5482	Crea un contorno tenso alrededor de toda la selección, como una goma elástica.
+5483	Adelanta la selección un paso en el orden de dibujo.
+5484	Retrasa la selección un paso en el orden de dibujo.
+5485	Bloquea la selección para que no se mueva ni cambie por accidente, o la desbloquea.
+5486	Imprimir y cortar, paso a paso: alinea el láser con una hoja impresa usando dos marcas de referencia.
+5487	Quema el trabajo movido, girado y escalado para coincidir con donde están realmente las dos marcas impresas.
+5488	Quema el trabajo movido y girado para coincidir con las marcas impresas, manteniendo su tamaño.
+5489	Olvida las marcas de Imprimir y cortar y quema el trabajo donde está dibujado.
+5490	Elija una cámara USB o de red sobre la cama, alinee su imagen con la cama y muéstrela bajo el diseño.
+5491	Crea una prueba que quema líneas a distintas alturas de enfoque, para encontrar la más nítida.
+5492	Crea una prueba de separaciones de líneas de relleno, para encontrar la mejor para un material.
+5493	Crea una rejilla de cuadrados a distintas velocidades y potencias, para encontrar los ajustes correctos de un material.
+5494	Encuentra el centro de una pieza redonda en la cama: toque tres puntos de su borde con el punto rojo del láser.
+5495	Cambia un diseño para que se envuelva de forma uniforme alrededor de un objeto cónico en un rotativo.
+5496	Añada, elija y configure sus láseres y cómo se conectan.
+5497	Lee y cambia los ajustes propios del controlador del láser. Los ajustes de seguridad están protegidos.
+5498	Abre Cuttle, una herramienta de diseño en línea, en su navegador web.
+5499	Sus propias herramientas web, añadidas en Administrar herramientas de usuario, a un clic.
+5500	Añada las herramientas y páginas web que usa a menudo, para que se abran desde el menú Herramientas web.
+5501	Devuelve las barras de herramientas y los paneles adonde estaban cuando BurnWorks era nuevo.
+5502	Muestra las capas con relleno rellenas, como se quemarán, o solo como contornos.
+5503	Oculta los paneles laterales para tener más espacio de dibujo, o los vuelve a mostrar.
+5504	La versión de BurnWorks y quién lo hizo.
+5505	La licencia de BurnWorks y los avisos de las partes de código abierto que usa.
+5506	Haga una pregunta o comparta ideas con otros usuarios en la página de debates de BurnWorks (se abre en su navegador web).
+5507	Proponga algo nuevo para BurnWorks en GitHub (se abre en su navegador web).
+5508	Cuente a los creadores algo que no funciona, en GitHub (se abre en su navegador web).
+5509	Un recorrido paso a paso por su primer trabajo.
+5510	Abre la ayuda del botón o ajuste que está bajo el ratón.
+5511	Consejos breves sobre BurnWorks, uno a uno.
+5512	La guía completa de cada parte de BurnWorks, dentro del programa.
+5513	Toda la guía en una sola página, lista para imprimir o guardar.
+5514	Cómo traer diseños de otros programas de dibujo y láser.
+5515	Guarda un archivo de texto con sus versiones, ajustes, el tamaño del diseño y los mensajes del láser, para adjuntarlo al pedir ayuda. Se guarda solo donde usted elija.
+5516	Qué cámaras funcionan con BurnWorks y cómo montar una sobre la cama.
+5517	Comprueba si hay un BurnWorks más nuevo y lo obtiene.
+5518	Lleva un registro detallado de lo que hace BurnWorks, para ayudar a encontrar un problema.
+5519	Muestra los puntos de los que está hecha cada forma, para encontrar problemas en un dibujo.
+5520	Muestra lo rápido que BurnWorks dibuja la pantalla y lo grande que es el diseño.
+5521	Activa o desactiva las pistas que sugieren qué hacer a continuación.
+5522	Mueve el cabezal láser a la izquierda la distancia de desplazamiento del panel Mover (haz apagado).
+5523	Mueve el cabezal láser a la derecha la distancia de desplazamiento del panel Mover (haz apagado).
+5524	Mueve el cabezal láser hacia abajo la distancia de desplazamiento del panel Mover (haz apagado).
+5525	Mueve el cabezal láser hacia arriba la distancia de desplazamiento del panel Mover (haz apagado).
+5526	Separa una forma hecha de varias piezas (como texto importado) en formas independientes.
+5527	Une los dos extremos de una línea abierta para que sea una forma cerrada que se pueda rellenar.
+5528	Vuelve a leer la imagen de su archivo, después de cambiarla en otro programa.
+5529	Cambia la imagen seleccionada por otra, manteniendo su lugar y ajustes.
+5530	Cambia la imagen seleccionada por otra, escalada para caber en el mismo recuadro.
+5531	Guarda la imagen tal como la quemará el láser (tras el modo de imagen y los ajustes), como PNG.
+5532	Guarda la imagen enderezada de la cama tomada por la cámara como archivo de imagen.
+5533	Imprimir y cortar: registra dónde está el punto rojo del láser como la primera marca impresa.
+5534	Imprimir y cortar: registra dónde está el punto rojo del láser como la segunda marca impresa.
+5535	Brillo, contraste, gamma y más para la imagen seleccionada, con vista previa.
+5536	Convierte una imagen en contornos que puede cortar o grabar como líneas.
+5537	Con tres círculos seleccionados, crea el círculo que toca a los tres.
