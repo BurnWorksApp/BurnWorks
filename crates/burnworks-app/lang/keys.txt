@@ -5542,3 +5542,52 @@
 5608	Rework after the job
 5609	Rework now (one more pass)
 5610	Burns this piece once more, in the same place as the job. Only if the material has not moved.
+5611	Lens set-up wizard...
+5612	Step by step: the lens size, a test square marked on scrap, then the mirror, swap, scale, keystone, turn and offset worked out from where the ticks came out and what you measure.
+5613	Top (far side)
+5614	Bottom (near side)
+5615	each edge should measure near {side:.0} mm. How to fix it: measure all four edges of the marked square, in mm
+5616	the sizes differ from the test square by more than 20%. How to fix it: check the lens field size in step 1 first
+5617	the opposite edges differ too much to correct. How to fix it: measure again, along the lines' middles
+5618	the square is turned too far. How to fix it: check the answers in step 3
+5619	the middle is off by too much. How to fix it: measure from where the middle should be, in mm
+5620	Galvo lens set-up
+5621	4. Measure
+5622	3. Which way round
+5623	2. Test square
+5624	1. Lens
+5625	The square your lens covers is printed on it or given by the seller (for example 110 x 110 mm). If you only know the focal length, start from a typical size: step 4 corrects small differences.
+5626	Typical:
+5627	{n}: {f:.0} mm
+5628	Mark a {side:.0} mm test square on scrap material, in the middle of the field. One tick marks its top edge and two ticks its right edge, so the next steps can tell which way round it came out.
+5629	Use a low power that leaves a thin, clear line. You start it yourself, as with any job (the laser never starts on its own).
+5630	Add the test square to the design
+5631	Adds it on the current layer, in the middle of the lens field
+5632	The test square is in the design. Mark it, then go to step 3.
+5633	Look at the marked square from the front of the laser. Where did the ticks come out?
+5634	The edge with ONE tick
+5635	The edge with TWO ticks
+5636	These two edges are opposite each other: one of the answers is wrong. On screen the one-tick edge is the top and the two-tick edge is the right.
+5637	It came out the right way round.
+5638	Next: measure
+5639	To put it right: Mirror X {}, Mirror Y {}, Swap X/Y {}.
+5640	Apply
+5641	Changes Mirror and Swap X/Y. The other lens corrections go back to none: measure again after marking the square again.
+5642	Applied. Mark the test square again (step 2) and check it comes out as on screen.
+5643	Measure the marked square (it should be {side:.0} mm), along the middle of each line:
+5644	Edge with one tick
+5645	Its length, corner to corner
+5646	Edge opposite it
+5647	Edge with two ticks
+5648	How much further from you the right end of the one-tick edge is than its left end, measured from a line square to the laser. Negative: nearer.
+5649	Turned (optional)
+5650	How far towards the far side of where you want it (negative: nearer)
+5651	Middle off (optional)
+5652	How far right of where you want it the middle cross is (negative: left)
+5653	Waiting for the measurements: {e}.
+5654	New corrections: scale {:.4} x {:.4}, keystone {:.4} / {:.4}, turned {:.2} degrees, offset {:.2} / {:.2} mm.
+5655	Applied. Mark the test square again to check: each round makes it closer. Reconnect the galvo for the new settings to be used.
+5656	Or, without burning: trace it with the red aiming light and watch where the ticks are (and, roughly, its size).
+5657	The red light goes round the test square a few times; the laser stays off
+5658	Trace it with the red light
+5659	Tracing with the red light. Note where the one tick and the two ticks are, then go to step 3.

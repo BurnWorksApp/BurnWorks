@@ -4804,3 +4804,52 @@
 5608	Repasar tras el trabajo
 5609	Repasar ahora (una pasada más)
 5610	Graba esta pieza una vez más, en el mismo sitio que el trabajo. Solo si el material no se ha movido.
+5611	Asistente de ajuste de la lente...
+5612	Paso a paso: el tamaño de la lente, un cuadrado de prueba marcado en un retal, y luego el espejo, el intercambio, la escala, el trapecio, el giro y el desplazamiento calculados según dónde salieron las marcas y lo que usted mida.
+5613	Arriba (fondo)
+5614	Abajo (delante)
+5615	cada lado debería medir cerca de {side:.0} mm. Cómo arreglarlo: mida los cuatro lados del cuadrado marcado, en mm
+5616	los tamaños difieren del cuadrado de prueba en más de un 20 %. Cómo arreglarlo: compruebe primero el tamaño del campo de la lente en el paso 1
+5617	los lados opuestos difieren demasiado para corregirlo. Cómo arreglarlo: mida de nuevo, por el centro de las líneas
+5618	el cuadrado está demasiado girado. Cómo arreglarlo: revise las respuestas del paso 3
+5619	el centro está demasiado desplazado. Cómo arreglarlo: mida desde donde debería estar el centro, en mm
+5620	Ajuste de la lente galvo
+5621	4. Medir
+5622	3. Orientación
+5623	2. Cuadrado de prueba
+5624	1. Lente
+5625	El cuadrado que cubre su lente está impreso en ella o lo indica el vendedor (por ejemplo 110 x 110 mm). Si solo conoce la distancia focal, empiece con un tamaño típico: el paso 4 corrige pequeñas diferencias.
+5626	Típico:
+5627	{n}: {f:.0} mm
+5628	Marque un cuadrado de prueba de {side:.0} mm en un retal, en el centro del campo. Una marca señala su lado superior y dos marcas su lado derecho, para que los pasos siguientes sepan cómo salió orientado.
+5629	Use una potencia baja que deje una línea fina y clara. Lo inicia usted, como cualquier trabajo (el láser nunca se pone en marcha solo).
+5630	Añadir el cuadrado de prueba al diseño
+5631	Lo añade en la capa actual, en el centro del campo de la lente
+5632	El cuadrado de prueba está en el diseño. Márquelo y pase al paso 3.
+5633	Mire el cuadrado marcado desde el frente del láser. ¿Dónde salieron las marcas?
+5634	El lado con UNA marca
+5635	El lado con DOS marcas
+5636	Estos dos lados son opuestos: una de las respuestas es incorrecta. En pantalla el lado con una marca es el superior y el de dos marcas es el derecho.
+5637	Salió bien orientado.
+5638	Siguiente: medir
+5639	Para corregirlo: Espejo X {}, Espejo Y {}, Intercambiar X/Y {}.
+5640	Aplicar
+5641	Cambia el espejo y el intercambio X/Y. Las demás correcciones de la lente vuelven a ninguna: mida de nuevo tras volver a marcar el cuadrado.
+5642	Aplicado. Marque de nuevo el cuadrado de prueba (paso 2) y compruebe que sale como en pantalla.
+5643	Mida el cuadrado marcado (debería medir {side:.0} mm), por el centro de cada línea:
+5644	Lado con una marca
+5645	Su longitud, de esquina a esquina
+5646	Lado opuesto
+5647	Lado con dos marcas
+5648	Cuánto más lejos de usted está el extremo derecho del lado con una marca que el izquierdo, medido desde una línea en escuadra con el láser. Negativo: más cerca.
+5649	Girado (opcional)
+5650	Cuánto hacia el fondo de donde lo quiere (negativo: más cerca)
+5651	Centro desplazado (opcional)
+5652	Cuánto a la derecha de donde lo quiere está la cruz central (negativo: a la izquierda)
+5653	Esperando las medidas: {e}.
+5654	Nuevas correcciones: escala {:.4} x {:.4}, trapecio {:.4} / {:.4}, giro {:.2} grados, desplazamiento {:.2} / {:.2} mm.
+5655	Aplicado. Marque de nuevo el cuadrado de prueba para comprobarlo: cada vuelta lo acerca más. Vuelva a conectar el galvo para usar los nuevos ajustes.
+5656	O, sin grabar: recórralo con la luz roja de guía y fíjese dónde están las marcas (y, aproximadamente, su tamaño).
+5657	La luz roja recorre el cuadrado de prueba varias veces; el láser sigue apagado
+5658	Recorrerlo con la luz roja
+5659	Recorriendo con la luz roja. Fíjese dónde están la marca sola y las dos marcas, y pase al paso 3.

@@ -4804,3 +4804,52 @@
 5608	Dopracovat po úloze
 5609	Dopracovat hned (ještě jeden průchod)
 5610	Vypálí tento díl ještě jednou, na stejném místě jako úloha. Jen pokud se materiál nepohnul.
+5611	Průvodce nastavením čočky...
+5612	Krok za krokem: velikost čočky, testovací čtverec vyznačený na odpadu, pak zrcadlení, prohození, měřítko, lichoběžník, natočení a posun vypočtené z toho, kde vyšly značky a co naměříte.
+5613	Nahoře (vzadu)
+5614	Dole (vpředu)
+5615	každá hrana by měla měřit asi {side:.0} mm. Jak to opravit: změřte všechny čtyři hrany vyznačeného čtverce, v mm
+5616	rozměry se liší od testovacího čtverce o víc než 20 %. Jak to opravit: nejdřív zkontrolujte velikost pole čočky v kroku 1
+5617	protilehlé hrany se liší příliš na opravu. Jak to opravit: změřte znovu, středem čar
+5618	čtverec je příliš natočený. Jak to opravit: zkontrolujte odpovědi v kroku 3
+5619	střed je posunutý příliš. Jak to opravit: měřte od místa, kde má být střed, v mm
+5620	Nastavení čočky galvo
+5621	4. Měření
+5622	3. Natočení
+5623	2. Testovací čtverec
+5624	1. Čočka
+5625	Čtverec, který čočka pokryje, je na ní vytištěný nebo ho uvádí prodejce (například 110 x 110 mm). Pokud znáte jen ohniskovou vzdálenost, začněte typickou velikostí: krok 4 opraví malé rozdíly.
+5626	Typicky:
+5627	{n}: {f:.0} mm
+5628	Vyznačte testovací čtverec {side:.0} mm na odpadní materiál, uprostřed pole. Jedna značka označuje jeho horní hranu a dvě značky pravou hranu, aby další kroky poznaly, jak je natočený.
+5629	Použijte nízký výkon, který zanechá tenkou, zřetelnou čáru. Spouštíte ho sami, jako každou úlohu (laser se nikdy nespustí sám).
+5630	Přidat testovací čtverec do návrhu
+5631	Přidá ho do aktuální vrstvy, doprostřed pole čočky
+5632	Testovací čtverec je v návrhu. Vyznačte ho a pak přejděte ke kroku 3.
+5633	Podívejte se na vyznačený čtverec zepředu laseru. Kde vyšly značky?
+5634	Hrana s JEDNOU značkou
+5635	Hrana se DVĚMA značkami
+5636	Tyto dvě hrany jsou proti sobě: jedna z odpovědí je špatně. Na obrazovce je hrana s jednou značkou nahoře a hrana se dvěma vpravo.
+5637	Vyšel správně natočený.
+5638	Dál: měření
+5639	Oprava: Zrcadlit X {}, Zrcadlit Y {}, Prohodit X/Y {}.
+5640	Použít
+5641	Změní zrcadlení a prohození X/Y. Ostatní opravy čočky se vrátí na žádné: po novém vyznačení čtverce měřte znovu.
+5642	Použito. Vyznačte testovací čtverec znovu (krok 2) a zkontrolujte, že vyjde jako na obrazovce.
+5643	Změřte vyznačený čtverec (má mít {side:.0} mm), středem každé čáry:
+5644	Hrana s jednou značkou
+5645	Její délka, od rohu k rohu
+5646	Hrana naproti ní
+5647	Hrana se dvěma značkami
+5648	O kolik dál od vás je pravý konec hrany s jednou značkou než levý, měřeno od čáry kolmé k laseru. Záporné: blíž.
+5649	Natočení (volitelné)
+5650	Jak daleko směrem dozadu od místa, kde ho chcete (záporné: blíž)
+5651	Posun středu (volitelné)
+5652	Jak daleko vpravo od místa, kde ho chcete, je středový kříž (záporné: vlevo)
+5653	Čeká se na měření: {e}.
+5654	Nové opravy: měřítko {:.4} x {:.4}, lichoběžník {:.4} / {:.4}, natočení {:.2} stupňů, posun {:.2} / {:.2} mm.
+5655	Použito. Pro kontrolu vyznačte testovací čtverec znovu: každé kolo ho zpřesní. Aby se nové nastavení použilo, připojte galvo znovu.
+5656	Nebo bez pálení: obkreslete ho červeným zaměřovacím světlem a sledujte, kde jsou značky (a zhruba jeho velikost).
+5657	Červené světlo několikrát obkrouží testovací čtverec; laser zůstane vypnutý
+5658	Obkreslit červeným světlem
+5659	Obkreslování červeným světlem. Všimněte si, kde je jedna značka a kde dvě, pak přejděte ke kroku 3.

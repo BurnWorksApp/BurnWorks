@@ -14,6 +14,16 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.93.0 (2026-12-24) - beta
+
+Galvo lens set-up wizard
+
+- Laser panel > Galvo laser > Lens set-up wizard: four steps from a new galvo laser to a lens that marks the right size, the right way round.
+- 1. Lens: the field size from the lens label, or a typical size for its focal length (F100 to F420), and the source.
+- 2. Test square: added to the design in the middle of the field, with one tick on its top edge and two on its right edge, so it can be told apart however the lens turns or mirrors it. You mark it on scrap yourself, or, on a galvo, trace it with the red aiming light (the laser stays off): enough to see which way round it is.
+- 3. Which way round: say where the ticks came out; Mirror X, Mirror Y and Swap X/Y are worked out and applied in one click.
+- 4. Measure: the four edges (and, if wanted, how far it is turned and how far its middle is off). Scale, keystone, rotation and offset are worked out; mark again to check, each round gets closer.
+
 ## 0.92.0 (2026-12-24) - beta
 
 Skip & Rework pieces

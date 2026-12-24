@@ -135,6 +135,8 @@ mod cc_setup;
 mod import_ask;
 #[path = "galvo_ui.rs"]
 mod galvo_ui;
+#[path = "galvo_wizard.rs"]
+pub mod galvo_wizard;
 pub use galvo_ui::GalvoPrefs;
 #[path = "pictures_ui.rs"]
 mod pictures_ui;
@@ -235,6 +237,8 @@ pub struct App {
     pieces_ready: Option<pieces_ui::PieceMade>,
     pieces: Option<pieces_ui::PieceRun>,
     piece_menu: Option<(usize, Pos2)>,
+    /// The galvo lens set-up wizard, while open (galvo_wizard.rs).
+    galvo_wizard: Option<galvo_wizard::Wizard>,
     pub ready: Option<CheckedJob>,
     checked: [bool; 3],
     /// Start window: the project notes were ticked as read (when they are set to show before Start).
@@ -568,7 +572,7 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, mv: Default::default(), kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, pieces_rx: None, pieces_ready: None, pieces: None, piece_menu: None, ready: None, checked: [false; 3], notes_read: false, message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, photolab: None, photolab_last: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, pieces_rx: None, pieces_ready: None, pieces: None, piece_menu: None, galvo_wizard: None, ready: None, checked: [false; 3], notes_read: false, message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, photolab: None, photolab_last: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -2723,6 +2727,7 @@ impl App {
 
     fn small_windows(&mut self, ctx: &egui::Context, s: &Snap) {
         self.tool_window(ctx);
+        self.galvo_wizard_window(ctx);
         self.text_window(ctx);
         self.machine_window(ctx, s);
         self.devices_window(ctx);

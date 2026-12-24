@@ -57,7 +57,7 @@ impl GalvoPrefs {
     }
 }
 
-const SOURCES: [&str; 4] = ["Fiber", "Fiber MOPA", "UV", "CO2 galvo"];
+pub(super) const SOURCES: [&str; 4] = ["Fiber", "Fiber MOPA", "UV", "CO2 galvo"];
 
 impl App {
     /// The galvo part of the connection block (only while nothing is connected).
@@ -80,6 +80,8 @@ impl App {
                 crate::ui::feel::num(ui, egui::DragValue::new(&mut g.repeat).range(1..=galvo::MAX_REPEAT).speed(0.2).suffix(" times")).on_hover_text("Marks the whole job this many times in one go, for deeper marks (engraving metal, for example) without making the job again. Each round takes as long as the first. 1: once.");
                 ui.end_row();
             });
+            if ui.button("Lens set-up wizard...").on_hover_text("Step by step: the lens size, a test square marked on scrap, then the mirror, swap, scale, keystone, turn and offset worked out from where the ticks came out and what you measure.").clicked() { self.galvo_wizard = Some(Default::default()); }
+            let g = &mut self.prefs.galvo;
             egui::CollapsingHeader::new("Lens correction").id_salt("galvo-corr").show(ui, |ui| {
                 ui.weak("Mark (or trace with the red light) a square of known size, measure it, and correct here.");
                 egui::Grid::new("galvo-corr-g").num_columns(3).show(ui, |ui| {
