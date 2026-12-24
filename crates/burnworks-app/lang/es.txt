@@ -4762,3 +4762,45 @@
 5565	{:.2} mm
 5566	fuera de alcance
 5567	Las marcas pueden llegar a {r:.1} mm sobre la superficie a cada lado de la línea superior ({:.0} grados). La superficie baja respecto a la línea superior: {} a 10 mm de ella, {} a 20 mm. Enfoque en la línea superior y mantenga el diseño dentro de la profundidad de foco de su lente (a menudo de 1 a 3 mm).
+5568	BLOQUEADO pausa tras cada pasada: {e}
+5569	BLOQUEADO omitir: {e}
+5570	Omitir: {n} de las {} partes pedidas no se grabarán (una ya empezada termina).
+5571	Omitir y repasar: {n} piezas
+5572	, omitidas {}
+5573	, repasar {}
+5574	, ahorrado aprox. {}
+5575	Omitir y repasar: {} piezas. Mientras graba, haga clic en una pieza del diseño para omitirla o repasarla.{}
+5576	 El láser espera tras cada pasada.
+5577	Repaso: una pasada más de la(s) pieza(s) {which}, en el mismo sitio que el trabajo.
+5578	Solo si el material no se ha movido desde el trabajo. Encuadre primero para comprobarlo.
+5579	Hacer el trabajo pieza a pieza (un contorno y todo lo que tiene dentro). Mientras graba, haga clic en una pieza del diseño para omitirla (termina lo que está haciendo y no recibe más pasadas) o repasarla (una pasada más tras el trabajo). Cada pasada sigue grabando todas las piezas antes de la siguiente. Solo láseres GRBL.
+5580	Omitir y repasar piezas
+5581	Pausa tras cada pasada
+5582	El láser se detiene tras cada pasada, apagado, para que compruebe qué piezas están hechas antes de la siguiente. Pulse Continuar para seguir.
+5583	Esperando entre pasadas (láser apagado). Revise las piezas, haga clic en cualquiera para omitirla o repasarla, y luego:
+5584	Grabar la siguiente pasada
+5585	Continuar
+5586	Piezas ({n}){}
+5587	: último trabajo
+5588	El repaso graba en el mismo sitio que el trabajo: solo si el material no se ha movido.
+5589	grabando, {done}/{all} pasadas
+5590	{}/{all} pasadas
+5591	#{}  {state}
+5592	Esta pieza termina lo que está haciendo y no recibe más pasadas
+5593	Repasar ✓
+5594	Repasar
+5595	Una pasada más de esta pieza tras el trabajo (clic de nuevo para cancelar)
+5596	Una pasada más de esta pieza ahora, en el mismo sitio
+5597	Terminado con estas piezas
+5598	Ocultar del diseño las piezas del último trabajo
+5599	#{} {}/{all} +repaso
+5600	#{} omitida
+5601	#{} {}/{all}
+5603	Pieza #{}
+5604	Termina lo que está haciendo y no recibe más pasadas
+5605	Omitir esta pieza
+5606	Cancelar repaso
+5607	Una pasada más de esta pieza al terminar el trabajo
+5608	Repasar tras el trabajo
+5609	Repasar ahora (una pasada más)
+5610	Graba esta pieza una vez más, en el mismo sitio que el trabajo. Solo si el material no se ha movido.

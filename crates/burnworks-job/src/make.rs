@@ -70,7 +70,39 @@ pub fn make(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options) -> Res
     checker::approve(g, &items, &lim).map_err(MakeError::Refused)
 }
 
+/// Skip & Rework pieces: the same job, made piece by piece in each pass (every pass of a layer still burns all the
+/// pieces before the next pass starts), with where each piece's chunks are. Checked like any job.
+pub fn make_pieces(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options) -> Result<(CheckedJob, crate::pieces::PieceMap), MakeError> {
+    let (g, items, lim, map) = build_with(shapes, layers, m, o, true)?;
+    Ok((checker::approve(g, &items, &lim).map_err(MakeError::Refused)?, map.unwrap_or_default()))
+}
+
+/// Rework: one more pass of these pieces (numbers from make_pieces on the same design and options), in the same
+/// place. Their cuts (Line layers) if they have any, otherwise everything in them except 3D slices; each layer once,
+/// at its last pass's settings. A new job, checked like any other.
+pub fn make_rework(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options, pick: &[usize]) -> Result<CheckedJob, MakeError> {
+    let on: Vec<&Shape> = shapes.iter().filter(|s| layers.get(s.layer).is_some_and(|l| l.output)).collect();
+    let b = bounds(&on).ok_or(MakeError::NothingToDo)?;
+    let (_, parts) = crate::pieces::find(&on);
+    let chosen: Vec<Shape> = parts.into_iter().flatten().filter(|(n, _)| pick.contains(n)).map(|(_, s)| s).collect();
+    let cuts = chosen.iter().any(|s| layers[s.layer].mode == Mode::Line);
+    let keep = |l: &Layer| if cuts { l.mode == Mode::Line } else { !(l.mode == Mode::Image && l.pic.dither == Dither::Sliced) };
+    let chosen: Vec<Shape> = chosen.into_iter().filter(|s| keep(&layers[s.layer])).collect();
+    if chosen.is_empty() { return Err(MakeError::NothingToDo); }
+    let once: Vec<Layer> = layers.iter().map(|l| {
+        let last = l.passes.saturating_sub(1) as f64;
+        Layer { passes: 1, z_offset: l.z_offset + l.z_step * last, angle: l.angle + l.angle_step * last, ..l.clone() }
+    }).collect();
+    // The same place as the whole job: its origin is worked out from the whole design, not from these pieces.
+    make(&chosen, &once, m, &Options { origin_box: o.origin_box.or(Some(b)), ..*o })
+}
+
 pub(crate) fn build(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options) -> Result<(String, Vec<Item>, Limits), MakeError> {
+    build_with(shapes, layers, m, o, false).map(|(g, i, l, _)| (g, i, l))
+}
+
+#[allow(clippy::type_complexity)]
+pub(crate) fn build_with(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options, in_pieces: bool) -> Result<(String, Vec<Item>, Limits, Option<crate::pieces::PieceMap>), MakeError> {
     let on: Vec<&Shape> = shapes.iter().filter(|s| layers.get(s.layer).is_some_and(|l| l.output)).collect();
     let b = bounds(&on).ok_or(MakeError::NothingToDo)?;
     let all_ok = on.iter().all(|s| match &s.body {
@@ -115,13 +147,57 @@ pub(crate) fn build(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options
     let mut at: Pt = (0.0, 0.0);
     let mut air = false;
     let mut z_now: Option<f64> = None;
+    // Skip & Rework pieces: each layer's shapes split by piece (in design millimetres, moved like the rest below).
+    let mut map = crate::pieces::PieceMap::default();
+    let parts: Vec<(usize, Shape)> = if in_pieces { let (p, parts) = crate::pieces::find(&on); map.pieces = p; parts.into_iter().flatten().collect() } else { vec![] };
+    let lines_in = |g: &str| g.bytes().filter(|&b| b == b'\n').count();
     for i in order {
         let lay = &layers[i];
         let mine: Vec<Shape> = on.iter().filter(|s| s.layer == i).map(|s| turned(moved(s, dx, dy), lay).map(|s| dots(s, lay))).collect::<Result<_, _>>()?;
         let s_max = m.max_s.s_for(lay.power);
         let s_min = m.max_s.s_for(lay.min_power);
         describe(&mine, lay, s_min, s_max, &mut items);
+        // This layer's shapes, piece by piece.
+        let mut by_piece: Vec<(usize, Vec<Shape>)> = vec![];
+        for (n, s) in parts.iter().filter(|(_, s)| s.layer == i) {
+            let s = turned(moved(s, dx, dy), lay).map(|s| dots(s, lay))?;
+            match by_piece.iter_mut().find(|b| b.0 == *n) { Some(b) => b.1.push(s), None => by_piece.push((*n, vec![s])) }
+        }
         for pass in 0..passes_of(lay) {
+            if in_pieces {
+                // Each piece's moves as one chunk, nearest piece next. A chunk starts with a travel move (laser off) and
+                // its own speed, so it does not depend on the chunk before it: a skipped chunk leaves nothing wrong.
+                let mut todo: Vec<&(usize, Vec<Shape>)> = by_piece.iter().collect();
+                let mut chunks: Vec<(usize, Vec<Move>)> = vec![];
+                while !todo.is_empty() {
+                    let near = |b: &(usize, Vec<Shape>)| { let bb = bounds(&b.1.iter().collect::<Vec<_>>()).unwrap_or([0.0; 4]); box_dist(&bb, at) };
+                    let k = (0..todo.len()).min_by(|&a, &b| near(todo[a]).total_cmp(&near(todo[b]))).unwrap_or(0);
+                    let (n, sh) = todo.swap_remove(k);
+                    let from = at;
+                    let mut mv = moves(sh, lay, pass, o, &lim, &mut at);
+                    if mv.is_empty() { continue; }
+                    if !matches!(mv[0], Move::Travel(_)) { mv.insert(0, Move::Travel(from)); }
+                    chunks.push((*n, mv));
+                }
+                if chunks.is_empty() { continue; }
+                map.passes.push(crate::pieces::PassStart { line: lines_in(&g), layer: i, pass });
+                if m.has_z {
+                    let z = o.material + lay.z_offset + lay.z_step * pass as f64;
+                    if z_now != Some(z) { g += &format!("G0 Z{}\n", num(z)); z_now = Some(z); }
+                }
+                if m.air_code != 0 && lay.air != air { if lay.air { g += &format!("M{}\n", m.air_code); } else { g += "M9\n"; } air = lay.air; }
+                g += if lay.constant_power { "M3 S0\n" } else { "M4 S0\n" };
+                let mut nl = lines_in(&g);
+                for (n, mv) in chunks {
+                    let (first, len) = (nl, g.len());
+                    g += &format!("F{}\n", num(lay.speed));
+                    emit(&mut g, &mv, lay, s_min, s_max, scale, &lim);
+                    nl += lines_in(&g[len..]);
+                    map.chunks.push(crate::pieces::Chunk { piece: n, layer: i, pass, first, end: nl });
+                }
+                g += "M5 S0\n";
+                continue;
+            }
             let mv = moves(&mine, lay, pass, o, &lim, &mut at);
             if mv.is_empty() { continue; }
             if m.has_z {
@@ -132,34 +208,39 @@ pub(crate) fn build(shapes: &[Shape], layers: &[Layer], m: &Machine, o: &Options
             if m.air_code != 0 && lay.air != air { if lay.air { g += &format!("M{}\n", m.air_code); } else { g += "M9\n"; } air = lay.air; }
             g += if lay.constant_power { "M3 S0\n" } else { "M4 S0\n" };
             g += &format!("F{}\n", num(lay.speed));
-            // Rotary: each feed move gets its own F, so the material moves at the layer's speed whatever the mix of
-            // X and turning (worked out from the numbers as written, rounded up: never slower).
-            let mut f_now = lay.speed;
-            let mut last: Option<(f64, f64)> = None;
-            for k in mv {
-                let (word, s) = match k { Move::Travel(_) => ("G0", 0.0), Move::Off(_) => ("G1", 0.0), Move::Burn(_, f) => ("G1", (s_min + (s_max - s_min) * f).clamp(0.0, s_max)) };
-                let p = k.end();
-                let (xs, ys) = (num(p.0), num(p.1 * scale));
-                let here = (xs.parse::<f64>().unwrap_or(p.0), ys.parse::<f64>().unwrap_or(p.1 * scale));
-                let mut feed = String::new();
-                if scale != 1.0 && word == "G1" {
-                    if let Some(a) = last {
-                        let axis = (here.0 - a.0).hypot(here.1 - a.1);
-                        let surf = (here.0 - a.0).hypot((here.1 - a.1) / scale);
-                        if surf > 1e-9 {
-                            let f = ((lay.speed * axis / surf) * 10_000.0).ceil() / 10_000.0;
-                            if f != f_now { feed = format!(" F{}", num(f)); f_now = f; }
-                        }
-                    }
-                }
-                last = Some(here);
-                g += &format!("{word} X{xs} {}{ys} S{}{feed}\n", lim.y_axis, num_down(s));
-            }
+            emit(&mut g, &mv, lay, s_min, s_max, scale, &lim);
             g += "M5 S0\n";
         }
     }
     g += "M5 S0\nM9\n";
-    Ok((g, items, lim))
+    Ok((g, items, lim, in_pieces.then_some(map)))
+}
+
+/// The moves as G-code lines, after an F line with the layer's speed.
+fn emit(g: &mut String, mv: &[Move], lay: &Layer, s_min: f64, s_max: f64, scale: f64, lim: &Limits) {
+    // Rotary: each feed move gets its own F, so the material moves at the layer's speed whatever the mix of
+    // X and turning (worked out from the numbers as written, rounded up: never slower).
+    let mut f_now = lay.speed;
+    let mut last: Option<(f64, f64)> = None;
+    for &k in mv {
+        let (word, s) = match k { Move::Travel(_) => ("G0", 0.0), Move::Off(_) => ("G1", 0.0), Move::Burn(_, f) => ("G1", (s_min + (s_max - s_min) * f).clamp(0.0, s_max)) };
+        let p = k.end();
+        let (xs, ys) = (num(p.0), num(p.1 * scale));
+        let here = (xs.parse::<f64>().unwrap_or(p.0), ys.parse::<f64>().unwrap_or(p.1 * scale));
+        let mut feed = String::new();
+        if scale != 1.0 && word == "G1" {
+            if let Some(a) = last {
+                let axis = (here.0 - a.0).hypot(here.1 - a.1);
+                let surf = (here.0 - a.0).hypot((here.1 - a.1) / scale);
+                if surf > 1e-9 {
+                    let f = ((lay.speed * axis / surf) * 10_000.0).ceil() / 10_000.0;
+                    if f != f_now { feed = format!(" F{}", num(f)); f_now = f; }
+                }
+            }
+        }
+        last = Some(here);
+        *g += &format!("{word} X{xs} {}{ys} S{}{feed}\n", lim.y_axis, num_down(s));
+    }
 }
 
 fn num(v: f64) -> String {

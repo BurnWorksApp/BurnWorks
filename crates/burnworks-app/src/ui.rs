@@ -168,6 +168,8 @@ mod release_notes; use feel::Fits;
 mod menu_places;
 #[path = "align_dots.rs"]
 mod align_dots;
+#[path = "pieces_ui.rs"]
+pub mod pieces_ui;
 pub use camera::{apply_h, homography};
 
 
@@ -227,6 +229,12 @@ pub struct App {
     pub tab_up: usize,
     pub tab_down: usize,
     working: Option<Receiver<Result<CheckedJob, MakeError>>>,
+    /// Skip & Rework pieces (pieces_ui.rs): the piece map on its way with the job being made, the one made with the
+    /// job in the Start window, the job burning (or last burned) in pieces, and the click menu on a piece.
+    pieces_rx: Option<Receiver<pieces_ui::PieceMade>>,
+    pieces_ready: Option<pieces_ui::PieceMade>,
+    pieces: Option<pieces_ui::PieceRun>,
+    piece_menu: Option<(usize, Pos2)>,
     pub ready: Option<CheckedJob>,
     checked: [bool; 3],
     /// Start window: the project notes were ticked as read (when they are set to show before Start).
@@ -560,7 +568,7 @@ impl Default for App {
     fn default() -> Self {
         let mut a = App {
             ed: Editor::default(), laser: None, tool: Tool::Select, layer: 0, edit_layer: None, port: String::new(), baud: 115200, port_list: ports(), center: (200.0, 200.0), zoom: 1.5, fitted: false, drag: None, mv: Default::default(), kept: false, pen: vec![], mouse: (0.0, 0.0), sides: 6,
-            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, ready: None, checked: [false; 3], notes_read: false, message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, photolab: None, photolab_last: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
+            start: 0, anchor: (0.0, 0.0), origin: (0.0, 0.0), only_sel: false, use_z: false, material: 0.0, air_code: 0, rotary: 0, rot_turn: 360.0, rot_dia: 50.0, rot_axis: 'Y', gc_start: String::new(), gc_end: String::new(), jog: 10.0, jog_speed: 1500.0, console: String::new(), tab_up: P_CUTS, tab_down: P_LASER, working: None, pieces_rx: None, pieces_ready: None, pieces: None, piece_menu: None, ready: None, checked: [false; 3], notes_read: false, message: None, num: [0.0; 5], file: None, browser: None, #[cfg(windows)] native: None, #[cfg(windows)] power_ask: None, dir: home(), ask: None, quit: false, s100: 0.0, textures: vec![], previews: vec![], adj_win: None, photolab: None, photolab_last: None, adj_kept: false, trace_win: None, trace_set: TraceSettings::default(), trace_prev: None, trace_ui: Default::default(), drop_at: None, align_dots: None, align_spots: vec![], cut: Default::default(), bars: BARS_ON, panels: PANELS_ON, side_hidden: false, title: String::new(),
             pan: false, flash: None, view: Vec2::new(800.0, 600.0), win_move: false, win_rotary: false, win_device: false, win_machine: false, move_by: (10.0, 0.0),
             lock_aspect: true, num_anchor: (0.5, 0.5), allow: [true; 3], show_all: false, recent: load_recent(), layer_clip: None, goto: (0.0, 0.0), rotary_kind: 1, zjog: (1.0, 300.0), filled: false, fill_cache: vec![], line_cache: vec![], tool_win: None, tp: ToolParams::default(), web_tools: load_web_tools(), new_tool: (String::new(), "https://".into()), tstyle: Default::default(), text_win: None, text_kept: false, font_find: String::new(), node_sel: None, node_drag: false, measure: None, measure_pick: None, measure_real: 50.0, arrange: false, arrange_drag: None, main_drag: None, pic_name: None, ai: Default::default(), import_ask: None, two: vec![], tab_size: 0.5, shear: false, bend: None, preview: None, preview_rx: None, inner_first: true, reduce_travel: true, last_frame: None, show_last: false, tpl_name: String::new(),
             library: panels::load_json("materials.json"), lib_sel: None, lib_form: ("Plywood".into(), 3.0, "Cut".into()), macros: panels::load_json("macros.json"), vt: Default::default(), browser_csv: false, prefs: panels::Prefs::load(), win_settings: false, agents: Default::default(), win_agents: false, sel_origin: false, page_name: String::new(), file_list: panels::load_json("filelist.json"), list_sel: None,
@@ -645,6 +653,7 @@ impl App {
         self.keys_stop(&ctx);
         let (typing, fresh) = feel::typing_number(&ctx); self.ed.typing(typing, fresh);
         self.after_job(&snap);
+        self.pieces_step(&snap);
         self.job_time(&ctx, &snap);
         self.debug_log(&snap);
         self.gather_notices(&snap);
@@ -664,6 +673,7 @@ impl App {
         if let Some(r) = &self.working {
             if let Ok(x) = r.try_recv() {
                 self.working = None;
+                self.pieces_ready = self.pieces_rx.take().and_then(|r| r.try_recv().ok());
                 match x { Ok(j) => { self.ready = Some(j); self.checked = [false; 3]; self.notes_read = false; self.extra_checked = vec![false; self.prefs.checklist.len()]; self.pump_on = false; self.step_ticks = [false; 4]; self.ready_framed = self.ready_info.is_none() && self.framed_now(); } Err(e) => self.message = Some(explain(&e)) }
             }
         }
@@ -1935,6 +1945,7 @@ impl App {
         if matches!(s.state, Some(State::Hold)) { self.pb(ui, Resume, s); }
         // Speed and power, changed while the job runs.
         self.live_adjust(ui, s);
+        self.pieces_panel(ui, s);
         if self.working.is_some() { ui.horizontal(|ui| { ui.spinner(); ui.label("Making and checking the job..."); }); }
         if self.frame_again.is_some() && ui.button("Stop framing").on_hover_text("Stop going round the frame (the current round finishes)").clicked() { self.frame_again = None; }
         ui.separator();
@@ -2008,7 +2019,16 @@ impl App {
         let o = self.options(s);
         let (tx, rx) = channel();
         self.ready_info = None;
-        std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(make(&shapes, &layers, &m, &o)); });
+        self.pieces_ready = None;
+        if self.prefs.pieces {
+            // Skip & Rework pieces: the job made piece by piece, its piece map sent first.
+            let (ptx, prx) = channel();
+            self.pieces_rx = Some(prx);
+            std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(match Self::make_piece_job(shapes, layers, m, o) { Ok((j, made)) => { let _ = ptx.send(made); Ok(j) } Err(e) => Err(e) }); });
+        } else {
+            self.pieces_rx = None;
+            std::thread::spawn(move || { let (shapes, layers) = plan.make(); let _ = tx.send(make(&shapes, &layers, &m, &o)); });
+        }
         self.working = Some(rx);
     }
 
@@ -2061,6 +2081,7 @@ impl App {
                 ui.label(RichText::new(format!("Cutting: {}", names[self.ed.doc.page.min(names.len() - 1)])).strong());
                 if names.iter().any(|n| n.starts_with("Plate ")) { ui.label(format!("Plates not cut yet: {}", if left.is_empty() { "none".to_string() } else { left.iter().map(|n| n.split(" (").next().unwrap_or(n).to_string()).collect::<Vec<_>>().join(", ") })); }
             }
+            self.pieces_start_info(ui, &j);
             if let Some(info) = &self.ready_info { ui.label(RichText::new(self.queue.heading().unwrap_or_else(|| "Test job (your design is not burned)".into())).strong()); for x in info { ui.label(x); } }
             else { for (i, l) in self.ed.doc.layers.iter().enumerate() { if l.output && self.ed.doc.objs.iter().any(|o| o.layer == i) {
                 ui.label(format!("Layer {:02}: {}, {:.1}% power, {}, {} pass(es){}", i, mode_name(l.mode), l.power.percent(), units::speed_text(l.speed), l.passes, if l.air { ", air" } else { "" }));
@@ -2109,13 +2130,14 @@ impl App {
             self.analyzer_started();
             self.queue_went(s);
             self.web_job_starting(&j, s);
+            self.pieces_begin(&j, s);
             if let Some(l) = &self.laser { l.cmd(Cmd::StartWith(j, self.gc_start.clone(), self.gc_end.clone())); }
             self.tune_armed = self.play_tune;            self.coach_done(coach::SEEN_START);
             self.job_clock = self.start_clock.take().map(|mut c| { c.start(std::time::Instant::now()); c });
             self.ready = None; self.ready_info = None;
             if self.vt.auto { self.vt.advance(1); crate::text::set_vars(self.vt.vars()); }
         }
-        if cancel { self.ready = None; self.ready_info = None; }
+        if cancel { self.ready = None; self.ready_info = None; self.pieces_ready = None; }
     }
 
     /// The Move panel: position, saved positions, move to a position, the jog pad, distances and speeds, origins.
@@ -3311,6 +3333,7 @@ impl App {
             pa.rect_filled(rr, 4.0, Color32::from_black_alpha(190));
             pa.galley(rr.min + Vec2::splat(4.0), g, Color32::WHITE);
         }
+        self.pieces_canvas(ui, &pa, &to, &from, &resp);
         self.draw_rulers(&pa, r, &to, &from, bed, resp.hover_pos());
     }
 

@@ -4762,3 +4762,45 @@
 5565	{:.2} mm
 5566	mimo dosah
 5567	Značky mohou sahat {r:.1} mm po povrchu na každou stranu od horní linie ({:.0} stupňů). Povrch klesá pod horní linii: {} ve vzdálenosti 10 mm, {} ve 20 mm. Zaostřete na horní linii a držte návrh v hloubce ostrosti vaší čočky (často 1 až 3 mm).
+5568	ZABLOKOVÁNO pozastavení po každém průchodu: {e}
+5569	ZABLOKOVÁNO přeskočení: {e}
+5570	Přeskočit: {n} z {} požadovaných částí se nevypálí (již započatá se dokončí).
+5571	Přeskočit a dopracovat: {n} dílů
+5572	, přeskočeno {}
+5573	, dopracovat {}
+5574	, ušetřeno asi {}
+5575	Přeskočit a dopracovat: {} dílů. Během pálení klikněte na díl v návrhu a přeskočte ho nebo dopracujte.{}
+5576	 Laser po každém průchodu počká.
+5577	Dopracování: ještě jeden průchod dílů {which}, na stejném místě jako úloha.
+5578	Jen pokud se materiál od úlohy nepohnul. Nejdřív to ověřte orámováním.
+5579	Vytvořit úlohu po dílech (obrys a vše uvnitř). Během pálení klikněte na díl v návrhu a přeskočte ho (dokončí, co právě dělá, a další průchody už nedostane) nebo ho dopracujte (ještě jeden průchod po úloze). Každý průchod stále vypálí všechny díly, než začne další. Jen lasery GRBL.
+5580	Přeskočit a dopracovat díly
+5581	Pozastavit po každém průchodu
+5582	Laser se po každém průchodu zastaví (laser vypnutý), abyste mohli zkontrolovat, které díly jsou hotové. Pokračujte tlačítkem Pokračovat.
+5583	Čekání mezi průchody (laser vypnutý). Zkontrolujte díly, kliknutím je přeskočte nebo dopracujte, pak:
+5584	Vypálit další průchod
+5585	Pokračovat
+5586	Díly ({n}){}
+5587	: poslední úloha
+5588	Dopracování pálí na stejném místě jako úloha: jen pokud se materiál nepohnul.
+5589	pálí se, {done}/{all} průchodů
+5590	{}/{all} průchodů
+5591	#{}  {state}
+5592	Tento díl dokončí, co právě dělá, a další průchody už nedostane
+5593	Dopracovat ✓
+5594	Dopracovat
+5595	Ještě jeden průchod tohoto dílu po úloze (dalším kliknutím zrušíte)
+5596	Ještě jeden průchod tohoto dílu hned, na stejném místě
+5597	Hotovo s těmito díly
+5598	Skrýt díly poslední úlohy z návrhu
+5599	#{} {}/{all} +dopracovat
+5600	#{} přeskočen
+5601	#{} {}/{all}
+5603	Díl #{}
+5604	Dokončí, co právě dělá, a další průchody už nedostane
+5605	Přeskočit tento díl
+5606	Zrušit dopracování
+5607	Ještě jeden průchod tohoto dílu po skončení úlohy
+5608	Dopracovat po úloze
+5609	Dopracovat hned (ještě jeden průchod)
+5610	Vypálí tento díl ještě jednou, na stejném místě jako úloha. Jen pokud se materiál nepohnul.

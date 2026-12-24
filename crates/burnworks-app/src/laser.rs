@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 /// Continue: the burn STOP interrupted, from a little before where it stopped (with an Align correction, if any).
 /// HomeHere: where the head stands now is X 0, Y 0 (nothing moves).
 /// Dot: the Align dot at X, Y and power S (it turns itself off after DOT_SECONDS); DotOff turns it off now.
-pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped, HomeHere, Adjust(burnworks_core::grbl::Adjust) }
+pub enum Cmd { Send(String), Start(CheckedJob), StartWith(CheckedJob, String, String), Stream(Vec<String>), Pause, Resume, CancelJog, ClearStop, Continue(Option<Fit>), Dot(f64, f64, f64), DotOff, ForgetStopped, HomeHere, Adjust(burnworks_core::grbl::Adjust), SkipChunks(Vec<(usize, usize)>), HoldAt(Option<usize>) }
 
 /// A burn that STOP interrupted and that can be continued.
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +73,8 @@ pub struct Snap {
     /// The controller software (GRBL 1.1h, grblHAL, FluidNC...), and its name when BurnWorks cannot control it.
     pub firmware: String,
     pub unsupported: Option<String>,
+    /// While a job made in pieces runs: the job line the laser has reached (see Controller::job_line).
+    pub job_line: Option<usize>,
 }
 
 struct Shared { stop: AtomicBool, stops_done: AtomicU64, snap: Mutex<Snap> }
@@ -197,6 +199,9 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
     let mut held: Option<(Cmd, Instant)> = None;
     let mut jog_at: Option<Instant> = None;
     let mut streaming = false;
+    // Pause after each pass, sent just before its job starts: applied the moment the job starts, before more than a
+    // few of its lines have gone out (a small job would otherwise be sent whole before the hold arrived).
+    let mut hold_next: Option<Option<usize>> = None;
     loop {
         if s.stop.swap(false, Ordering::SeqCst) { g.0.stop(); s.stops_done.fetch_add(1, Ordering::SeqCst); if held.take().is_some() { log.push("The job waiting for the head to stop moving was not started (STOP).".into()); } }
         let mut next: Option<Cmd> = None;
@@ -222,7 +227,14 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                 if let Cmd::Send(l) = &c { if l.trim_start().to_ascii_uppercase().starts_with("$J=") { jog_at = Some(Instant::now()); } }
                 match c {
                     Cmd::Send(l) => match g.0.send(&l) { Ok(()) => log.push(format!("> {l}")), Err(e) => log.push(format!("BLOCKED {l}: {e}")) },
-                    Cmd::StartWith(j, a, b) => match g.0.start_job_with(&j, &a, &b) { Ok(()) => { burning = true; log.push("Job started (with the device's start and end scripts).".into()) } Err(e) => log.push(format!("BLOCKED job: {e}")) },
+                    Cmd::StartWith(j, a, b) => match g.0.start_job_with(&j, &a, &b) {
+                        Ok(()) => {
+                            burning = true;
+                            log.push("Job started (with the device's start and end scripts).".into());
+                            if let Some(h) = hold_next.take() { if let Err(e) = g.0.hold_at(h) { log.push(format!("BLOCKED pause after each pass: {e}")) } }
+                        }
+                        Err(e) => { hold_next = None; log.push(format!("BLOCKED job: {e}")) }
+                    },
                     Cmd::Start(j) => match g.0.start_job(&j) { Ok(()) => { burning = false; log.push("Job started.".into()) } Err(e) => log.push(format!("BLOCKED job: {e}")) },
                     Cmd::Stream(f) => match g.0.start_stream(&f) { Ok(()) => { burning = true; log.push(format!("G-code file started ({} lines).", f.len())) } Err(e) => log.push(format!("BLOCKED file: {e}")) },
                     Cmd::Pause => g.0.pause(),
@@ -235,6 +247,8 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
                     Cmd::HomeHere => match g.0.home_here() { Ok(()) => log.push("Home set here: the head's place is now X 0, Y 0. Nothing moved.".into()), Err(e) => log.push(format!("BLOCKED Set Home Here: {e}")) },
                     Cmd::ForgetStopped => g.0.forget_stopped_job(),
                     Cmd::Adjust(a) => if let Err(e) = g.0.adjust(a) { log.push(format!("BLOCKED speed or power change: {e}")) },
+                    Cmd::SkipChunks(r) => match g.0.skip_chunks(&r) { Ok(n) => log.push(format!("Skip: {n} of the {} parts asked for will not be burned (one already started finishes).", r.len())), Err(e) => log.push(format!("BLOCKED skip: {e}")) },
+                    Cmd::HoldAt(at) => if g.0.status().job.is_none() { hold_next = Some(at); } else if let Err(e) = g.0.hold_at(at) { log.push(format!("BLOCKED pause after each pass: {e}")) },
                 }
             }
         }
@@ -284,7 +298,7 @@ fn run(link: Box<dyn Controller>, rx: Receiver<Cmd>, s: Arc<Shared>) {
         prev_len = log.len();
         let mut q = s.snap.lock().unwrap_or_else(|e| e.into_inner());
         let st = g.0.status();
-        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, home_set: st.home_set, ov: st.ov, finished_ov, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None } };
+        *q = Snap { connected: !lost, state: st.state.clone(), work: st.work, wco: st.wco, max_s: st.max_s, settings: st.settings.clone(), busy: st.busy, may_be_on: st.may_be_on, stopped: st.stopped, log: log.clone(), log_total: total, chatter: chatter[chatter.len().saturating_sub(100)..].to_vec(), job: st.job, quiet: st.quiet, awake: awake.is_some(), burns_done, resume: resume.clone(), dot_on: st.dot_on, position_ok: st.position_ok, home_set: st.home_set, ov: st.ov, finished_ov, firmware: st.firmware.name(), unsupported: match &st.firmware { burnworks_core::grbl::Firmware::NotSupported(n) => Some(n.clone()), _ => None }, job_line: g.0.job_line() };
     }
 }
 

@@ -313,6 +313,7 @@ impl App {
             let same = job.from == self.job_here().from;
             let ran = self.ran_at_after(s, same);
             if !ran.is_empty() { job.layers = format!("{} (ran at {ran})", job.layers); }
+            if let Some(p) = self.pieces_finished() { job.layers = format!("{}; {p}", job.layers); }
             self.tick_plate(&job);
             if self.prefs.job_log { self.log_job(&job); }
             self.analyzer_finished();

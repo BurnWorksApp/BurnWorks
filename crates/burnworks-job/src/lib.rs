@@ -6,6 +6,7 @@ pub mod make;
 pub mod model;
 pub mod nest;
 pub mod picture;
+pub mod pieces;
 pub mod shapeops;
 
 

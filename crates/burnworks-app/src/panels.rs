@@ -111,6 +111,9 @@ pub struct Prefs {
     pub kerfs: Vec<super::products::KerfNote>,
     /// Beginner Mode (beginner.rs): only the everyday commands and panels show. Off (Full Mode) unless chosen.
     pub beginner: bool,
+    /// Skip & Rework pieces (pieces_ui.rs): jobs are made piece by piece so pieces can be skipped or reworked while
+    /// they burn; and Pause after each pass. Both off unless chosen.
+    pub pieces: bool, pub pause_each_pass: bool,
     /// Automatic guidelines while shapes are dragged (guides.rs). On unless turned off.
     pub smart_guides: bool,
     /// Job steps the Start window asks about (jobsteps.rs): framed, focused, settings for the material, exhaust.
@@ -139,7 +142,7 @@ pub struct Prefs {
 }
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
+        Prefs { pieces: false, pause_each_pass: false, jog: 10.0, jog_speed: 6000.0, zjog: (10.0, 600.0), tab_size: 0.5, filled: false, inner_first: true, reduce_travel: true, text_height: 25.0, text_font: "Arial".into(),
             rulers: true, ruler_step: 10.0, grid: true, grid_step: 10.0, guide: true, snap: false, welcomed: false, tips: true,
             speed_per_sec: false, inches: false, move_small: 1.0, move_step: 5.0, move_big: 20.0, invert_wheel: false, cut_selected: false, use_sel_origin: false, theme: 0, select_after_draw: false, center_cross: false, split_guides: true, auto_home: false, checklist: vec![], default_device: String::new(), select_imported: true, group_imported: false, center_imported: false, checkup_after_import: true, fill_line_import: 0, pic_dots: false, align_to_last: false, hotkeys: vec![], frame_loop: false, frame_speed: 3000.0, frame_power: 0.0, tune: 0, tune_own: String::new(), job_log: false, page_tabs: true, grid_contrast: 1, autosave_min: 2, reopen_projects: true, svg_dpi: 0, dxf_unit: 1.0, dxf_auto: true, snap_objects: true, line_angle: true, line_length: true, coach_off: false, coach_seen: 0, update_check: true, update_skip: String::new(), ruida_ip: String::new(), k40_bed: burnworks_core::k40::DEFAULT_BED_MM, ai: Default::default(), galvo: Default::default(), tool_order: vec![], main_order: vec![], lang: String::new(), rot_motor: 200, rot_micro: 16, rot_gear: 1.0, rot_kept: None, pwm_set: 33, pwm_khz: false, pwm_kept: None, shape_measure: true, steady_release: true, move_hints: true, print_line: 0.1, print_fit: false, mcp_on: false, mcp_port: crate::mcp::PORT, mcp_key: String::new(), load_default_layers: false, kerfs: vec![], beginner: false, smart_guides: true, job_steps: [true; 4], bed_w: 0.0, bed_h: 0.0, notes_seen: String::new() }
     }

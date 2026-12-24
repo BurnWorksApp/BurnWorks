@@ -130,6 +130,11 @@ pub struct Link<P: Port> {
     sent: Vec<String>,
     /// The last job that was stopped part way, until another job starts.
     stopped_job: Option<Stopped>,
+    /// Skip & Rework pieces: for each line in `sent`, its line number in the checked job (usize::MAX for script
+    /// lines), whether this job may have chunks skipped, and the job line it waits before (Pause after each pass).
+    orig: Vec<usize>,
+    skippable: bool,
+    hold: Option<usize>,
     /// How many times STOP has kept a job (a STOP with no job running keeps nothing new).
     saves: u64,
     /// The Align dot is on, or about to be (see dot).
@@ -157,13 +162,16 @@ pub const DOT_SECONDS: u32 = 30;
 
 impl<P: Port> Link<P> {
     pub fn new(port: P) -> Self {
-        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false, home: None, reset_sent: None, ov: None }
+        Link { port, firmware: Firmware::Unknown, gate: Gate::new(), state: State::Unknown, mpos: [0.0; 3], wco: None, expected_wco: [0.0; 3], settings: Default::default(), queue: VecDeque::new(), in_flight: VecDeque::new(), rx: String::new(), job: false, job_total: 0, job_done: 0, events: vec![], stopped: false, heard: std::time::Instant::now(), sent: vec![], stopped_job: None, orig: vec![], skippable: false, hold: None, saves: 0, dot: false, dot_off_wanted: false, reset_at: None, alarm_since_stop: false, homed_since_stop: false, home: None, reset_sent: None, ov: None }
     }
 
     /// STOP. Drops everything waiting, then sends GRBL's reset byte. Never queued, never gated.
     /// Safe to call at any time and any number of times.
     pub fn stop(&mut self) {
         if self.job { self.stopped_job = Some(Stopped { lines: std::mem::take(&mut self.sent), done: self.job_done }); self.saves += 1; }
+        self.orig.clear();
+        self.skippable = false;
+        self.hold = None;
         self.dot = false;
         self.dot_off_wanted = false;
         self.alarm_since_stop = false;
@@ -325,8 +333,48 @@ impl<P: Port> Link<P> {
         for l in &start { crate::gate::script_line(l)?; lines.push(g.check(l)?); }
         for l in job.gcode().lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')) { lines.push(g.check(l)?); }
         for l in &end { crate::gate::script_line(l)?; lines.push(g.check(l)?); }
+        let n = lines.len();
         self.begin(g, lines);
+        // Job lines are numbered as in the checked job (the scripts round it are not part of any chunk).
+        self.orig = (0..n).map(|i| if i >= start.len() && i < n - end.len() { i - start.len() } else { usize::MAX }).collect();
+        self.skippable = true;
         Ok(())
+    }
+
+    /// Skip & Rework pieces: drops these chunks of the running job (job line ranges, as numbered in the checked job).
+    /// Only chunks not one line of which has been sent yet: a chunk already started finishes. Each chunk starts with
+    /// a travel move with the laser off, so what is left burns only what it would have burned anyway. Returns how
+    /// many chunks were dropped. The dropped lines are gone from the kept job too, so Continue after STOP skips them.
+    pub fn skip_chunks(&mut self, ranges: &[(usize, usize)]) -> Result<usize, Refusal> {
+        if !self.job || !self.skippable || self.stopped { return Err(Refusal::Unsupported("pieces can only be skipped while a job made in pieces is running".into())); }
+        let unsent = self.sent.len() - self.queue.len();
+        let mut drop: Vec<usize> = vec![];
+        let mut n = 0;
+        for &(a, b) in ranges {
+            let at: Vec<usize> = (0..self.sent.len()).filter(|&i| (a..b).contains(&self.orig[i])).collect();
+            if at.is_empty() || at[0] < unsent { continue; }
+            drop.extend(at);
+            n += 1;
+        }
+        drop.sort_unstable();
+        drop.dedup();
+        for &i in drop.iter().rev() { self.sent.remove(i); self.orig.remove(i); self.queue.remove(i - unsent); }
+        self.job_total = self.sent.len();
+        self.pump();
+        Ok(n)
+    }
+    /// Pause after each pass: nothing from job line `at` on is sent until this is called again (None: go on). The
+    /// laser finishes what it has, which ends with the laser off, and stands still.
+    pub fn hold_at(&mut self, at: Option<usize>) -> Result<(), Refusal> {
+        if !self.job || !self.skippable || self.stopped { return Err(Refusal::Unsupported("only a running job made in pieces can wait between passes".into())); }
+        self.hold = at;
+        self.pump();
+        Ok(())
+    }
+    /// The checked job's line number of the next line the laser has not yet answered (None: no job made in pieces).
+    pub fn job_line(&self) -> Option<usize> {
+        if !self.job || !self.skippable { return None; }
+        self.orig.get(self.job_done.min(self.orig.len())..).and_then(|r| r.iter().find(|&&o| o != usize::MAX).copied()).or(Some(usize::MAX))
     }
 
     /// Nothing may be running, and the bed-limit checks are only true for the expected zero point.
@@ -351,6 +399,9 @@ impl<P: Port> Link<P> {
         let _ = self.raw(0x99);
         self.ov = Some([100, self.ov.map_or(100, |o| o[1]), 100]);
         self.gate = g;
+        self.orig = vec![usize::MAX; lines.len()];
+        self.skippable = false;
+        self.hold = None;
         self.sent = lines.clone();
         self.stopped_job = None;
         self.job_total = lines.len();
@@ -404,6 +455,8 @@ impl<P: Port> Link<P> {
     fn pump(&mut self) {
         if self.supported().is_err() { self.queue.clear(); return; }
         while let Some(next) = self.queue.front() {
+            // Pause after each pass: the next pass waits.
+            if let (true, Some(h)) = (self.job, self.hold) { if self.orig.get(self.sent.len() - self.queue.len()).is_some_and(|&o| o != usize::MAX && o >= h) { break; } }
             let used: usize = self.in_flight.iter().map(|l| l.len() + 1).sum();
             if used + next.len() + 1 > RX_BUFFER { break; }
             let l = self.queue.pop_front().unwrap();
@@ -425,7 +478,7 @@ impl<P: Port> Link<P> {
         if !self.stopped { self.pump(); }
         self.keep_home();
         self.dot_off_now_if_still();
-        if self.job && self.queue.is_empty() && self.in_flight.is_empty() && self.state == State::Idle { self.job = false; self.sent.clear(); self.events.push(Event::Finished); }
+        if self.job && self.queue.is_empty() && self.in_flight.is_empty() && self.state == State::Idle { self.job = false; self.sent.clear(); self.orig.clear(); self.skippable = false; self.hold = None; self.events.push(Event::Finished); }
         if self.dot && self.queue.is_empty() && self.in_flight.is_empty() && self.state == State::Idle { self.dot = false; self.events.push(Event::Line(format!("Align dot off ({DOT_SECONDS} seconds are up)."))); }
     }
 

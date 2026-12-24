@@ -76,6 +76,12 @@ pub trait Controller: Send {
     /// After it recognised that the laser runs other controller software that BurnWorks also speaks, the
     /// controller for it (taking over the same connection). None: keep this one.
     fn hand_over(&mut self) -> Option<Box<dyn Controller>> { None }
+    /// Skip & Rework pieces: drop these not-yet-started chunks of the running job (job line ranges). How many went.
+    fn skip_chunks(&mut self, _r: &[(usize, usize)]) -> Result<usize, Refusal> { Err(Refusal::Unsupported("this laser is sent the whole job at once, so pieces cannot be skipped once it starts".into())) }
+    /// Pause after each pass: send nothing from job line `at` on (None: go on).
+    fn hold_at(&mut self, _at: Option<usize>) -> Result<(), Refusal> { Err(Refusal::Unsupported("this laser is sent the whole job at once, so it cannot wait between passes".into())) }
+    /// The checked job's line number of the next line not yet answered, while a job made in pieces runs.
+    fn job_line(&self) -> Option<usize> { None }
 }
 
 impl Controller for Box<dyn Controller> {
@@ -101,6 +107,9 @@ impl Controller for Box<dyn Controller> {
     fn forget_stopped_job(&mut self) { (**self).forget_stopped_job() }
     fn saves(&self) -> u64 { (**self).saves() }
     fn hand_over(&mut self) -> Option<Box<dyn Controller>> { (**self).hand_over() }
+    fn skip_chunks(&mut self, r: &[(usize, usize)]) -> Result<usize, Refusal> { (**self).skip_chunks(r) }
+    fn hold_at(&mut self, at: Option<usize>) -> Result<(), Refusal> { (**self).hold_at(at) }
+    fn job_line(&self) -> Option<usize> { (**self).job_line() }
 }
 
 impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
@@ -126,6 +135,9 @@ impl<P: crate::grbl::Port + Send> Controller for crate::grbl::Link<P> {
     fn stopped_job(&self) -> Option<&Stopped> { crate::grbl::Link::stopped_job(self) }
     fn forget_stopped_job(&mut self) { crate::grbl::Link::forget_stopped_job(self) }
     fn saves(&self) -> u64 { crate::grbl::Link::saves(self) }
+    fn skip_chunks(&mut self, r: &[(usize, usize)]) -> Result<usize, Refusal> { crate::grbl::Link::skip_chunks(self, r) }
+    fn hold_at(&mut self, at: Option<usize>) -> Result<(), Refusal> { crate::grbl::Link::hold_at(self, at) }
+    fn job_line(&self) -> Option<usize> { crate::grbl::Link::job_line(self) }
     /// A Marlin laser: its own controller takes over the same connection. If the connection cannot be shared, the
     /// laser is refused completely instead.
     fn hand_over(&mut self) -> Option<Box<dyn Controller>> {

@@ -5499,3 +5499,46 @@
 5565	{:.2} mm
 5566	out of reach
 5567	Marks may reach {r:.1} mm round the surface each side of the top line ({:.0} degrees). The surface drops below the top line: {} at 10 mm from it, {} at 20 mm. Focus on the top line and keep the design within your lens's depth of focus (often 1 to 3 mm).
+5568	BLOCKED pause after each pass: {e}
+5569	BLOCKED skip: {e}
+5570	Skip: {n} of the {} parts asked for will not be burned (one already started finishes).
+5571	Skip & Rework: {n} pieces
+5572	, skipped {}
+5573	, rework {}
+5574	, saved about {}
+5575	Skip & Rework: {} pieces. While it burns, click a piece on the design to skip it or rework it.{}
+5576	 The laser waits after each pass.
+5577	Rework: one more pass of piece(s) {which}, in the same place as the job.
+5578	Only if the material has not moved since the job. Frame first to check.
+5579	Make the job piece by piece (an outline and everything inside it). While it burns, click a piece on the design to skip it (it finishes what it is doing, then gets no more passes) or to rework it (one more pass after the job). Every pass still burns all the pieces before the next pass. GRBL lasers only.
+5580	Skip & Rework pieces
+5581	Pause after each pass
+5582	The laser stops after each pass, laser off, so you can check which pieces are done before the next pass. Press Continue to go on.
+5583	Waiting between passes (laser off). Check the pieces, click any to skip or rework, then:
+5584	Burn the next pass
+5585	Continue
+5586	Pieces ({n}){}
+5587	: last job
+5588	Rework burns in the same place as the job: only if the material has not moved.
+5589	burning, {done}/{all} passes
+5590	{}/{all} passes
+5591	#{}  {state}
+5592	This piece finishes what it is doing, then gets no more passes
+5593	Rework ✓
+5594	Rework
+5595	One more pass of this piece after the job (click again to cancel)
+5596	One more pass of this piece now, in the same place
+5597	Done with these pieces
+5598	Hide the pieces of the last job from the design
+5599	#{} {}/{all} +rework
+5600	#{} skipped
+5601	#{} {}/{all}
+5602	piece menu
+5603	Piece #{}
+5604	It finishes what it is doing, then gets no more passes
+5605	Skip this piece
+5606	Cancel rework
+5607	One more pass of this piece when the job ends
+5608	Rework after the job
+5609	Rework now (one more pass)
+5610	Burns this piece once more, in the same place as the job. Only if the material has not moved.

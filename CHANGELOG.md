@@ -14,6 +14,18 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.92.0 (2026-12-24) - beta
+
+Skip & Rework pieces
+
+- An idea from a BurnWorks user: Laser panel > Skip & Rework pieces. The job is made piece by piece (an outline and everything inside it, on any layer), and every pass still burns all the pieces before the next pass starts.
+- While it burns, each piece shows its number and passes on the design. Click a piece (or use the Pieces list in the Laser panel): Skip (it finishes what it is doing, then gets no more passes: for a piece that already cut through) or Rework after the job (one more pass: for a piece that did not, say where the wood is higher).
+- After the job, Rework now burns a piece once more in the same place (only if the material has not moved); it waits in the Start window like any burn.
+- Pause after each pass: the laser stops between passes with the laser off, so you can check the pieces, then press Continue.
+- Lines, fills and pictures can all be skipped. Each piece's part of every pass starts with a laser-off travel, so skipping can never leave a burn that is not in your design; the job checker approves the whole job as always, and Continue after STOP leaves skipped pieces out too.
+- The job log says how many pieces, which were skipped or reworked, and about how much time skipping saved.
+- GRBL lasers (and the practice laser): lasers that are sent the whole job at once (Ruida, galvo, K40) cannot skip once a job starts.
+
 ## 0.91.0 (2026-12-23) - beta
 
 Galvo cylinder correction
