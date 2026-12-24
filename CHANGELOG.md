@@ -14,6 +14,13 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.90.1 (2026-12-23) - beta
+
+Layers easy to bring back
+
+- A user report: the layers list (each colour's speed and power, the Cuts / Layers panel at the top right) had been closed, and the way back was at the bottom of a long Window menu. Now, while it is closed, the Laser panel says so and has a Show Layers (speed and power) button.
+- Window menu: the side panels are listed at the top, under Side Panels, so any closed panel is found at once.
+
 ## 0.90.0 (2026-12-23) - beta
 
 Galvo repeat marking

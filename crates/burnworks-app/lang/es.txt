@@ -4746,3 +4746,7 @@
 5549	Repetir marcado
 5550	 veces
 5551	Marca todo el trabajo esta cantidad de veces seguidas, para marcas más profundas (grabar metal, por ejemplo) sin volver a crear el trabajo. Cada vuelta tarda lo mismo que la primera. 1: una vez.
+5552	Paneles laterales:
+5553	La lista de capas (velocidad y potencia de cada color) está cerrada.
+5554	Mostrar capas (velocidad y potencia)
+5555	Volver a abrir el panel Cortes / Capas, arriba a la derecha (también en Ventana > Paneles laterales > Cortes / Capas)

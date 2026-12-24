@@ -4746,3 +4746,7 @@
 5549	Opakované značení
 5550	 ×
 5551	Označí celou úlohu tolikrát za sebou, pro hlubší značení (například gravírování kovu), bez nutnosti úlohu vytvářet znovu. Každé kolo trvá stejně dlouho jako první. 1: jednou.
+5552	Postranní panely:
+5553	Seznam vrstev (rychlost a výkon každé barvy) je zavřený.
+5554	Zobrazit vrstvy (rychlost a výkon)
+5555	Znovu otevřít panel Řezy / vrstvy vpravo nahoře (také v Okno > Postranní panely > Řezy / vrstvy)

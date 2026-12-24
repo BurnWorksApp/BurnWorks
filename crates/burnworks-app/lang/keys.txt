@@ -5483,3 +5483,7 @@
 5549	Repeat marking
 5550	 times
 5551	Marks the whole job this many times in one go, for deeper marks (engraving metal, for example) without making the job again. Each round takes as long as the first. 1: once.
+5552	Side Panels:
+5553	The layers list (each colour's speed and power) is closed.
+5554	Show Layers (speed and power)
+5555	Open the Cuts / Layers panel again, top right (also in Window > Side Panels > Cuts / Layers)

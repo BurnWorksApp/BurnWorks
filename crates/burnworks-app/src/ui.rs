@@ -1112,6 +1112,10 @@ impl App {
             }); }
             feel::menu(ui, "Window", |ui| {
                 self.items(ui, &[BeginnerMode], s); ui.separator();
+                // The side panels come first, so a closed Cuts / Layers or Laser panel is found at once.
+                ui.add_enabled(false, egui::Button::new("Side Panels:"));
+                self.panel_checkboxes(ui);
+                ui.separator();
                 self.items(ui, &[ResetLayout], s); if !self.prefs.beginner { self.tool_column_menu(ui); }
                 if ui.checkbox(&mut self.ai.place.show, "AI Chat bar").on_hover_text("Ask an AI (your own Claude, OpenAI-style or Ollama model) to change the design. It can never start, frame or fire the laser.").changed() { self.ai.save(); }
                 ui.separator();
@@ -1132,9 +1136,6 @@ impl App {
                 self.layout_menu(ui);
                 ui.menu_button("Toolbar Positions", |ui| for g in 0..bars::GROUPS.len() { ui.menu_button(bars::GROUPS[g], |ui| self.bar_edge_choices(ui, g)); });
                 }
-                // The side panels: Beginner Mode lists the ones it shows, so a closed Cuts / Layers or Laser panel can always come back.
-                ui.separator();
-                self.panel_checkboxes(ui);
             });
             feel::menu(ui, "Language", |ui| self.language_menu(ui));
             feel::menu(ui, "Help", |ui| {
@@ -1891,6 +1892,13 @@ impl App {
             Some(_) => state_word(&s),
         };
         ui.label(RichText::new(state).strong().size(16.0));
+        // Power and speed live in Cuts / Layers: when that panel is closed, say so here with a way back.
+        if !self.panels[P_CUTS] {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("The layers list (each colour's speed and power) is closed.").color(Color32::from_rgb(230, 170, 60)));
+                if ui.button("Show Layers (speed and power)").on_hover_text("Open the Cuts / Layers panel again, top right (also in Window > Side Panels > Cuts / Layers)").clicked() { self.show_panel(P_CUTS); }
+            });
+        }
         if self.laser.is_none() {
             ui.label("Connect your laser (or the practice laser) to start:");
             self.connection_block(ui, s);
