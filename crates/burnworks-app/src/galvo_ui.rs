@@ -22,30 +22,38 @@ pub struct GalvoPrefs {
     pub scale: [f64; 2], pub offset_mm: [f64; 2], pub rotate_deg: f64, pub keystone: [f64; 2], pub mirror: [bool; 2], pub swap_xy: bool,
     /// Repeat marking: how many times each job is marked (1: once).
     pub repeat: u32,
+    /// Cylinder correction (marking round objects without a rotary): on, diameter, lying along Y (else X), and its
+    /// top line across the field in mm (0: the middle).
+    pub cyl_on: bool, pub cyl_diameter_mm: f64, pub cyl_along_y: bool, pub cyl_top_mm: f64,
 }
 impl Default for GalvoPrefs {
     fn default() -> Self {
         let s = galvo::Setup::default();
         GalvoPrefs { field_mm: 0.0, source: 0, frequency_khz: s.frequency_khz, pulse_ns: s.pulse_ns, travel_mm_s: s.travel_mm_s, max_mark_mm_s: s.max_mark_mm_s,
             on_delay_us: s.laser_on_delay_us, off_delay_us: s.laser_off_delay_us, jump_delay_us: s.jump_delay_us, polygon_delay_us: s.polygon_delay_us,
-            scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false, repeat: 1 }
+            scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false, repeat: 1,
+            cyl_on: false, cyl_diameter_mm: 80.0, cyl_along_y: true, cyl_top_mm: 0.0 }
     }
 }
 impl GalvoPrefs {
     /// Every number is a real number (the ranges are checked by `galvo::Setup::check` when connecting).
     pub fn finite(&self) -> bool {
         [self.field_mm, self.frequency_khz, self.pulse_ns, self.travel_mm_s, self.max_mark_mm_s, self.on_delay_us, self.off_delay_us, self.jump_delay_us, self.polygon_delay_us,
-            self.scale[0], self.scale[1], self.offset_mm[0], self.offset_mm[1], self.rotate_deg, self.keystone[0], self.keystone[1]].iter().all(|v| v.is_finite()) && self.source <= 3 && (1..=galvo::MAX_REPEAT).contains(&self.repeat)
+            self.scale[0], self.scale[1], self.offset_mm[0], self.offset_mm[1], self.rotate_deg, self.keystone[0], self.keystone[1], self.cyl_diameter_mm, self.cyl_top_mm].iter().all(|v| v.is_finite()) && self.source <= 3 && (1..=galvo::MAX_REPEAT).contains(&self.repeat)
     }
     pub fn setup(&self) -> galvo::Setup {
         galvo::Setup {
             field_mm: (self.field_mm > 0.0).then_some(self.field_mm),
-            correction: galvo::Correction { scale: self.scale, offset_mm: self.offset_mm, rotate_deg: self.rotate_deg, keystone: self.keystone, mirror: self.mirror, swap_xy: self.swap_xy },
+            correction: galvo::Correction { scale: self.scale, offset_mm: self.offset_mm, rotate_deg: self.rotate_deg, keystone: self.keystone, mirror: self.mirror, swap_xy: self.swap_xy, cylinder: self.cylinder() },
             source: [galvo::Source::Fiber, galvo::Source::FiberMopa, galvo::Source::Uv, galvo::Source::Co2][self.source.min(3) as usize],
             frequency_khz: self.frequency_khz, pulse_ns: self.pulse_ns, travel_mm_s: self.travel_mm_s, max_mark_mm_s: self.max_mark_mm_s,
             laser_on_delay_us: self.on_delay_us, laser_off_delay_us: self.off_delay_us, jump_delay_us: self.jump_delay_us, polygon_delay_us: self.polygon_delay_us,
             repeat: self.repeat,
         }
+    }
+    /// The cylinder correction when it is on (top line 0: the middle of the field).
+    pub fn cylinder(&self) -> Option<galvo::Cylinder> {
+        self.cyl_on.then(|| galvo::Cylinder { diameter_mm: self.cyl_diameter_mm, along_y: self.cyl_along_y, top_mm: if self.cyl_top_mm > 0.0 { self.cyl_top_mm } else { self.field_mm / 2.0 } })
     }
 }
 
@@ -81,6 +89,23 @@ impl App {
                     ui.label("Keystone"); num(ui, &mut g.keystone[0], -0.2..=0.2, 0.001, " X", "How much wider the top is than the bottom."); num(ui, &mut g.keystone[1], -0.2..=0.2, 0.001, " Y", "How much taller the right is than the left."); ui.end_row();
                 });
                 ui.horizontal(|ui| { ui.checkbox(&mut g.mirror[0], "Mirror X"); ui.checkbox(&mut g.mirror[1], "Mirror Y"); ui.checkbox(&mut g.swap_xy, "Swap X/Y"); });
+            });
+            egui::CollapsingHeader::new("Cylinder (round objects, no rotary)").id_salt("galvo-cyl").show(ui, |ui| {
+                ui.checkbox(&mut g.cyl_on, "Mark on a cylinder").on_hover_text("For a tumbler, pen or bottle lying in the field. The design is wrapped round it, so text keeps its size instead of being squeezed towards the sides. Distances across the cylinder are measured along its surface.");
+                ui.add_enabled_ui(g.cyl_on, |ui| {
+                    egui::Grid::new("galvo-cyl-g").num_columns(2).show(ui, |ui| {
+                        ui.label("Diameter"); num(ui, &mut g.cyl_diameter_mm, 5.0..=1000.0, 0.5, " mm", "Measure the object where you will mark it."); ui.end_row();
+                        ui.label("Lies along");
+                        ui.horizontal(|ui| { ui.radio_value(&mut g.cyl_along_y, true, "Y (up and down)"); ui.radio_value(&mut g.cyl_along_y, false, "X (across)"); });
+                        ui.end_row();
+                        ui.label("Top line at"); num(ui, &mut g.cyl_top_mm, 0.0..=600.0, 0.5, " mm", "Where the highest line of the object is, across the field, in mm from the field's edge. 0: the middle of the field (centre the object under the lens)."); ui.end_row();
+                    });
+                    if let Some(cy) = g.cylinder() {
+                        let r = cy.reach_mm();
+                        let at = |d: f64| if d <= r { format!("{:.2} mm", cy.drop_mm(d)) } else { "out of reach".into() };
+                        ui.weak(format!("Marks may reach {r:.1} mm round the surface each side of the top line ({:.0} degrees). The surface drops below the top line: {} at 10 mm from it, {} at 20 mm. Focus on the top line and keep the design within your lens's depth of focus (often 1 to 3 mm).", galvo::CYLINDER_MAX_DEG, at(10.0), at(20.0)));
+                    }
+                });
             });
             egui::CollapsingHeader::new("Speeds and delays").id_salt("galvo-time").show(ui, |ui| {
                 egui::Grid::new("galvo-time-g").num_columns(2).show(ui, |ui| {

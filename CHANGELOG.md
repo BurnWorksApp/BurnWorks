@@ -14,6 +14,14 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.91.0 (2026-12-23) - beta
+
+Galvo cylinder correction
+
+- Galvo lasers: Cylinder (round objects, no rotary), in Laser panel > More laser types > Galvo laser. Mark a tumbler, pen or bottle lying in the field: the design is wrapped round it, so text keeps its size instead of being squeezed towards the sides. Type the diameter, whether it lies along X or Y, and where its top line is (0: the middle of the field).
+- Marks may reach 60 degrees round the surface each side of the top line; further out the job is refused, saying how far you may go. Long marks across the cylinder are cut into 1 mm pieces that follow the curve, and Frame traces the wrapped outline.
+- The settings show how far the surface drops below the top line at 10 and 20 mm from it, to compare with your lens's depth of focus.
+
 ## 0.90.1 (2026-12-23) - beta
 
 Layers easy to bring back

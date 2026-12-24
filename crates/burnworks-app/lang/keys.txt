@@ -5487,3 +5487,15 @@
 5553	The layers list (each colour's speed and power) is closed.
 5554	Show Layers (speed and power)
 5555	Open the Cuts / Layers panel again, top right (also in Window > Side Panels > Cuts / Layers)
+5556	Cylinder (round objects, no rotary)
+5557	For a tumbler, pen or bottle lying in the field. The design is wrapped round it, so text keeps its size instead of being squeezed towards the sides. Distances across the cylinder are measured along its surface.
+5558	Mark on a cylinder
+5559	Measure the object where you will mark it.
+5560	Lies along
+5561	X (across)
+5562	Y (up and down)
+5563	Where the highest line of the object is, across the field, in mm from the field's edge. 0: the middle of the field (centre the object under the lens).
+5564	Top line at
+5565	{:.2} mm
+5566	out of reach
+5567	Marks may reach {r:.1} mm round the surface each side of the top line ({:.0} degrees). The surface drops below the top line: {} at 10 mm from it, {} at 20 mm. Focus on the top line and keep the design within your lens's depth of focus (often 1 to 3 mm).

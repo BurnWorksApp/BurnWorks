@@ -4750,3 +4750,15 @@
 5553	Seznam vrstev (rychlost a výkon každé barvy) je zavřený.
 5554	Zobrazit vrstvy (rychlost a výkon)
 5555	Znovu otevřít panel Řezy / vrstvy vpravo nahoře (také v Okno > Postranní panely > Řezy / vrstvy)
+5556	Válec (kulaté předměty, bez rotační osy)
+5557	Pro hrnek, pero nebo láhev ležící v poli. Návrh se obtočí kolem předmětu, takže text si zachová velikost a nesmršťuje se ke stranám. Vzdálenosti napříč válcem se měří po jeho povrchu.
+5558	Značit na válec
+5559	Změřte předmět v místě, kde budete značit.
+5560	Leží podél
+5561	X (napříč)
+5562	Y (nahoru a dolů)
+5563	Kde je nejvyšší linie předmětu, napříč polem, v mm od okraje pole. 0: střed pole (předmět vystřeďte pod čočkou).
+5564	Horní linie na
+5565	{:.2} mm
+5566	mimo dosah
+5567	Značky mohou sahat {r:.1} mm po povrchu na každou stranu od horní linie ({:.0} stupňů). Povrch klesá pod horní linii: {} ve vzdálenosti 10 mm, {} ve 20 mm. Zaostřete na horní linii a držte návrh v hloubce ostrosti vaší čočky (často 1 až 3 mm).

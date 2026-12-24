@@ -195,9 +195,47 @@ pub struct Correction {
     pub keystone: [f64; 2],
     pub mirror: [bool; 2],
     pub swap_xy: bool,
+    /// Marking on a round object lying in the field (a tumbler, a pen) without a rotary. None: flat work.
+    pub cylinder: Option<Cylinder>,
 }
 impl Default for Correction {
-    fn default() -> Self { Correction { scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false } }
+    fn default() -> Self { Correction { scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false, cylinder: None } }
+}
+
+/// The furthest round a cylinder a mark may go from its top line, in degrees each way. Past this the surface is so
+/// steep that the spot smears and falls far out of focus.
+pub const CYLINDER_MAX_DEG: f64 = 60.0;
+
+/// Cylinder correction: the design is laid around a cylinder lying in the field, as if wrapped onto it. Distances
+/// across the cylinder in the design are measured along its surface, so text keeps its size instead of being
+/// squeezed towards the sides. Applied before the lens correction, in design millimetres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cylinder {
+    pub diameter_mm: f64,
+    /// true: the cylinder lies along Y (its top line runs up and down the field), so X is wrapped. false: along X.
+    pub along_y: bool,
+    /// Where its top line is, across the field, in mm from the field's edge (usually the middle).
+    pub top_mm: f64,
+}
+impl Cylinder {
+    pub fn radius(&self) -> f64 { self.diameter_mm / 2.0 }
+    /// The furthest a design may reach from the top line, measured along the surface.
+    pub fn reach_mm(&self) -> f64 { self.radius() * CYLINDER_MAX_DEG.to_radians() }
+    /// How far below the top line the surface is at `d` mm (along the surface) from it: the focus drop.
+    pub fn drop_mm(&self, d: f64) -> f64 { self.radius() * (1.0 - (d / self.radius()).cos()) }
+    /// Along-the-surface position to flat field position. None: past the reach.
+    pub fn flatten(&self, w: f64) -> Option<f64> {
+        let d = w - self.top_mm;
+        (d.abs() <= self.reach_mm() + 1e-9).then(|| self.top_mm + self.radius() * (d / self.radius()).sin())
+    }
+    /// Flat field position back to along-the-surface position.
+    pub fn unflatten(&self, x: f64) -> f64 { self.top_mm + self.radius() * ((x - self.top_mm) / self.radius()).clamp(-1.0, 1.0).asin() }
+    pub fn check(&self, field: f64) -> Result<(), String> {
+        let ok = |v: f64, lo: f64, hi: f64| v.is_finite() && (lo..=hi).contains(&v);
+        if !ok(self.diameter_mm, 5.0, 1000.0) { return Err(format!("a cylinder diameter of {} mm. How to fix it: measure the object and type a diameter from 5 to 1000 mm", self.diameter_mm)); }
+        if !ok(self.top_mm, 0.0, field) { return Err("a cylinder top line outside the lens field. How to fix it: put the top line inside the field (usually the middle)".into()); }
+        Ok(())
+    }
 }
 
 /// Which kind of laser source: it decides the power and frequency commands.
@@ -245,6 +283,7 @@ impl Setup {
         if !ok(self.pulse_ns, 1.0, 2000.0) { return Err("a pulse width outside 1 to 2000 ns".into()); }
         if !ok(self.travel_mm_s, 10.0, 20_000.0) || !ok(self.max_mark_mm_s, 10.0, 20_000.0) { return Err("a speed outside 10 to 20000 mm/s".into()); }
         for d in [self.laser_on_delay_us, self.laser_off_delay_us, self.jump_delay_us, self.polygon_delay_us] { if !ok(d, 0.0, 10_000.0) { return Err("a delay outside 0 to 10000 microseconds".into()); } }
+        if let Some(cy) = &c.cylinder { cy.check(f)?; }
         if !(1..=MAX_REPEAT).contains(&self.repeat) { return Err(format!("a repeat count of {}. How to fix it: mark from 1 to {MAX_REPEAT} times", self.repeat)); }
         Ok(())
     }
@@ -262,6 +301,7 @@ impl Field {
     /// Corrected position in mm from the middle, before it becomes galvo units.
     fn corrected(&self, x: f64, y: f64) -> (f64, f64) {
         let h = self.size / 2.0;
+        let (x, y) = self.flat(x, y).unwrap_or((x, y));
         let (u, v) = ((x - h) * self.c.scale[0], (y - h) * self.c.scale[1]);
         let (s, co) = self.c.rotate_deg.to_radians().sin_cos();
         let (u, v) = (u * co - v * s, u * s + v * co);
@@ -271,9 +311,16 @@ impl Field {
         if self.c.mirror[1] { v = -v; }
         if self.c.swap_xy { (v, u) } else { (u, v) }
     }
-    /// Galvo units for a point in mm. None: outside the field, or the correction pushes it past the galvo's reach.
+    /// Cylinder correction: the design point (across distances measured along the surface) to where it lies on the
+    /// flat field. None: past the cylinder's reach. Without a cylinder the point is unchanged.
+    pub fn flat(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let Some(cy) = &self.c.cylinder else { return Some((x, y)) };
+        if cy.along_y { Some((cy.flatten(x)?, y)) } else { Some((x, cy.flatten(y)?)) }
+    }
+    /// Galvo units for a point in mm. None: outside the field, past a cylinder's reach, or the correction pushes it
+    /// past the galvo's reach.
     pub fn to_galvo(&self, x: f64, y: f64) -> Option<[u16; 2]> {
-        if !self.contains(x, y) { return None; }
+        if !self.contains(x, y) || self.flat(x, y).is_none() { return None; }
         let (u, v) = self.corrected(x, y);
         let k = self.units_per_mm();
         // The far edge of the field is 65536 units from the near one: it is put on the last unit (0.002 mm or less off).
@@ -293,7 +340,8 @@ impl Field {
         for _ in 0..50 { u = ku / (1.0 + self.c.keystone[0] * v / h); v = kv / (1.0 + self.c.keystone[1] * u / h); }
         let (s, co) = self.c.rotate_deg.to_radians().sin_cos();
         let (u, v) = (u * co + v * s, -u * s + v * co);
-        (u / self.c.scale[0] + h, v / self.c.scale[1] + h)
+        let (x, y) = (u / self.c.scale[0] + h, v / self.c.scale[1] + h);
+        match &self.c.cylinder { Some(cy) if cy.along_y => (cy.unflatten(x), y), Some(cy) => (x, cy.unflatten(y)), None => (x, y) }
     }
 }
 
@@ -334,6 +382,9 @@ pub fn list_time(cmds: &[[u16; 6]], from: [u16; 2]) -> f64 { let mut t = Timing 
 
 fn no(why: impl Into<String>) -> Refusal { Refusal::Unsupported(why.into()) }
 fn galvo_at(f: &Field, x: f64, y: f64) -> Result<[u16; 2], Refusal> {
+    if let (Some(cy), true, None) = (&f.c.cylinder, f.contains(x, y), f.flat(x, y)) {
+        return Err(no(format!("X{x:.3} Y{y:.3} is more than {:.1} mm round the cylinder from its top line ({CYLINDER_MAX_DEG:.0} degrees each way on a {:.1} mm cylinder), where the surface is too steep to mark well. How to fix it: keep the design nearer the top line, or turn the object and mark the rest as a second job", cy.reach_mm(), cy.diameter_mm)));
+    }
     f.to_galvo(x, y).ok_or_else(|| no(format!("X{x:.3} Y{y:.3} is outside the galvo's field ({0:.0} x {0:.0} mm, or past it after the correction). How to fix it: move the design into the field", f.size)))
 }
 fn move_cmd(op: u16, from: [u16; 2], to: [u16; 2]) -> [u16; 6] {
@@ -376,8 +427,8 @@ pub fn build_job(lines: &[String], setup: &Setup, max_s: f64, from: [u16; 2]) ->
     let (mut speed, mut power): (Option<u16>, Option<u16>) = (None, None);
     let mut body = vec![];
     let mut fires = false;
-    // The keystone bends straight lines: long marks are cut into 1 mm pieces so they stay straight on the material.
-    let piece = if f.c.keystone != [0.0, 0.0] { 1.0 } else { f64::INFINITY };
+    // The keystone and a cylinder bend straight lines: long marks are cut into 1 mm pieces so they come out right.
+    let piece = if f.c.keystone != [0.0, 0.0] || f.c.cylinder.is_some() { 1.0 } else { f64::INFINITY };
     for line in lines {
         let (mut nx, mut ny, mut dwell) = (None, None, false);
         for (l, v) in words(line)? {

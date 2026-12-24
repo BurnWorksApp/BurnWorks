@@ -4750,3 +4750,15 @@
 5553	La lista de capas (velocidad y potencia de cada color) está cerrada.
 5554	Mostrar capas (velocidad y potencia)
 5555	Volver a abrir el panel Cortes / Capas, arriba a la derecha (también en Ventana > Paneles laterales > Cortes / Capas)
+5556	Cilindro (objetos redondos, sin rotativo)
+5557	Para un vaso, bolígrafo o botella tumbado en el campo. El diseño se envuelve alrededor, así el texto conserva su tamaño en lugar de estrecharse hacia los lados. Las distancias a lo ancho del cilindro se miden sobre su superficie.
+5558	Marcar sobre un cilindro
+5559	Mida el objeto donde lo va a marcar.
+5560	Tumbado a lo largo de
+5561	X (a lo ancho)
+5562	Y (arriba y abajo)
+5563	Dónde está la línea más alta del objeto, a lo ancho del campo, en mm desde el borde del campo. 0: el centro del campo (centre el objeto bajo la lente).
+5564	Línea superior en
+5565	{:.2} mm
+5566	fuera de alcance
+5567	Las marcas pueden llegar a {r:.1} mm sobre la superficie a cada lado de la línea superior ({:.0} grados). La superficie baja respecto a la línea superior: {} a 10 mm de ella, {} a 20 mm. Enfoque en la línea superior y mantenga el diseño dentro de la profundidad de foco de su lente (a menudo de 1 a 3 mm).
