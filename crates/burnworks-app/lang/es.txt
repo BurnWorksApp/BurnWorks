@@ -4740,3 +4740,6 @@
 5543	Probando la conexión...
 5544	Pregunta al láser quién es, su estado, dónde está el cabezal y qué tamaño tiene la cama, y luego dice lo que encontró. Solo lee: el haz sigue apagado y nada se mueve. Úselo para comprobar el cable y la dirección, o para enviar un informe que ayude a probar el soporte de Ruida.
 5545	Probar la conexión (el láser sigue apagado)
+5546	Los paneles laterales están ocultos. Vuelve a mostrarlos.
+5547	Mostrar paneles laterales (F12)
+5548	Pulse Muéstramelo para etiquetar cada parte en la pantalla.\n\nA  Menús: todos los comandos.\nB  Barra principal: archivos, deshacer, zoom, Vista previa, ajustes y organizar formas.\nC  Barra numérica: posición y tamaño de lo seleccionado.\nD  Herramientas: dibujo, edición y formas.\nE  Área de diseño: la cama del láser, con reglas en mm.\nF  Paneles: Cortes / Capas, Mover, Consola y más arriba; Láser abajo.\nG  Colores: uno por capa.\nH  Barra de estado: posición del ratón, estado del láser, avance del trabajo.\n\nPase el ratón sobre cualquier botón para ver qué hace. Ventana > Restablecer diseño de ventana lo devuelve todo a su sitio.\n\n¿Quiere menos botones mientras aprende? Ventana > Modo principiante muestra solo las herramientas de uso diario. Cambiar al modo completo, arriba a la derecha, lo devuelve todo.

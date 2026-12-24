@@ -5477,3 +5477,6 @@
 5543	Testing the connection...
 5544	Asks the laser who it is, its status, where the head is and how big the bed is, then says what it found. It only reads: the beam stays off and nothing moves. Use it to check the cable and address, or to send a report to help test Ruida support.
 5545	Test the connection (laser stays off)
+5546	The side panels are hidden. Show them again.
+5547	Show Side Panels (F12)
+5548	Press Show me to label each part on the screen.\n\nA  Menus: every command.\nB  Main toolbar: files, undo, zoom, Preview, settings, and arranging shapes.\nC  Numbers bar: position and size of what is selected.\nD  Tools: draw, edit and shape tools.\nE  Design area: the laser's bed, with rulers in mm.\nF  Panels: Cuts / Layers, Move, Console and more above; Laser below.\nG  Colours: one per layer.\nH  Status bar: mouse position, laser state, job progress.\n\nHover over any button to see what it does. Window > Reset to Default Layout puts everything back.\n\nWant fewer buttons while you learn? Window > Beginner Mode shows only the everyday tools. Switch to Full Mode, at the top right, brings everything back.

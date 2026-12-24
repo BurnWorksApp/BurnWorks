@@ -14,6 +14,23 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.89.0 (2026-12-23) - beta
+
+Full Mode for everyone
+
+- New installs now start in Full Mode, with every tool, menu and panel. The first-start question (Beginner Mode or Full Mode) is gone.
+- Beginner Mode is still there for anyone who wants it: Window > Beginner Mode, or search for "beginner". Getting Started > A tour of the window mentions it.
+- Anyone already in Beginner Mode stays there until they press Switch to Full Mode.
+- Translated into Czech, Spanish and Russian.
+
+## 0.88.1 (2026-12-23) - beta
+
+Beginner Mode panel fix
+
+- Fixed: in Beginner Mode, a closed Cuts / Layers panel (speed and power) or Laser panel could not be opened again, because the Window menu hid the list of panels. Window and the right-click Windows menu now list the panels Beginner Mode shows. Ticking one opens it and brings it to the front.
+- When F12 has hidden the side panels, both lists also offer Show Side Panels (F12).
+- Translated into Czech, Spanish and Russian.
+
 ## 0.88.0 (2026-12-23) - beta
 
 Laser-off connection test and supported lasers

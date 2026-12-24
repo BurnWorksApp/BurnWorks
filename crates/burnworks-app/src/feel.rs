@@ -467,7 +467,7 @@ impl App {
     /// click does not change the selection.
     pub(super) fn canvas_menu(&mut self, ui: &mut egui::Ui, s: &Snap) {
         use Act::*;
-        if !self.prefs.beginner { ui.menu_button("Windows", |ui| for i in 0..PANELS.len() { if ui.checkbox(&mut self.panels[i], PANELS[i].0).changed() && self.panels[i] { self.show_panel(i); } }); }
+        ui.menu_button("Windows", |ui| self.panel_checkboxes(ui));
         self.items(ui, &[Cut, Copy, Paste, PasteInPlace, Duplicate], s); ui.separator();
         self.items(ui, &[Delete], s); ui.separator();
         self.items(ui, &[SelectAll, Group, Ungroup], s);

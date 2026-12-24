@@ -1,8 +1,8 @@
 //! Beginner Mode: the same BurnWorks with only the everyday commands showing.
 //!
-//! What it is: a simpler screen for people new to laser software. A new install asks once, at the very first start,
-//! whether to begin in Beginner Mode or Full Mode. People who have used BurnWorks before are never asked and stay
-//! in Full Mode.
+//! What it is: a simpler screen for people new to laser software, only for those who choose it. Every install starts
+//! in Full Mode with every tool and feature; Beginner Mode is turned on only from Window > Beginner Mode (or by
+//! searching "beginner").
 //!
 //! What it does:
 //! - Menus, toolbars, the tool column and the right-click menus show only the commands in `KEEP`: new, open, save,
@@ -92,32 +92,25 @@ impl App {
         for (i, v) in h.bars { self.bars[i] = v; }
     }
 
+    /// The side panels that can show now, as checkboxes (Window menu and the right-click Windows menu). Beginner Mode
+    /// lists only the panels it does not hide, so a closed Cuts / Layers or Laser panel can always be opened again.
+    /// Turning one on also shows the side panels if F12 had hidden them.
+    pub(super) fn panel_checkboxes(&mut self, ui: &mut egui::Ui) {
+        for i in self.panel_choices() {
+            if ui.checkbox(&mut self.panels[i], PANELS[i].0).changed() && self.panels[i] { self.show_panel(i); }
+        }
+        if self.side_hidden && ui.button("Show Side Panels (F12)").on_hover_text("The side panels are hidden. Show them again.").clicked() { self.side_hidden = false; }
+    }
+    /// The panels the Windows lists offer: all of them, or in Beginner Mode those it does not hide.
+    pub(super) fn panel_choices(&self) -> Vec<usize> {
+        (0..PANELS.len()).filter(|i| !(self.prefs.beginner && HIDE_PANELS.contains(i))).collect()
+    }
+
     /// In Beginner Mode, at the right of the menu bar: the way out to Full Mode.
     pub(super) fn mode_badge(&mut self, ui: &mut egui::Ui) {
         if !self.prefs.beginner { return; }
         ui.add_space(10.0);
         ui.label(RichText::new("Beginner Mode").color(icons::ACCENT));
         if ui.button("Switch to Full Mode").on_hover_text("Show every tool, menu and panel. Window > Beginner Mode brings the simpler screen back.").clicked() { self.set_beginner(false); }
-    }
-
-    /// The first start of a new install: Beginner Mode or Full Mode.
-    pub(super) fn mode_window(&mut self, ctx: &egui::Context) {
-        if !self.mode_ask { return; }
-        let mut pick = None;
-        egui::Modal::new(egui::Id::unique("mode-ask")).show(ctx, |ui| {
-            ui.set_max_width(440.0);
-            ui.heading("Welcome to BurnWorks");
-            ui.label("How would you like to start?");
-            ui.add_space(8.0);
-            let big = |t: &str| egui::Button::new(RichText::new(t).size(17.0)).min_size(Vec2::new(420.0, 34.0));
-            if ui.add(big("Start in Beginner Mode")).clicked() { pick = Some(true); }
-            ui.weak("Only the everyday tools: draw, write text, add pictures, makers and templates, line things up and burn. Fewer buttons to learn.");
-            ui.add_space(8.0);
-            if ui.add(big("Start in Full Mode")).clicked() { pick = Some(false); }
-            ui.weak("Every tool, menu and panel, for people who know laser software.");
-            ui.add_space(10.0);
-            ui.label("You can switch any time: the Switch to Full Mode button at the top, or Window > Beginner Mode. Your designs and settings stay the same either way.");
-        });
-        if let Some(on) = pick { self.mode_ask = false; self.set_beginner(on); }
     }
 }
