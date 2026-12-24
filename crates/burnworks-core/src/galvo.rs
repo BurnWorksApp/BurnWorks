@@ -141,6 +141,10 @@ pub const UNVERIFIED: &[&str] = &[
 
 /// BurnWorks's power scale on galvo lasers: S1000 is 100%.
 pub const S_FULL: f64 = 1000.0;
+/// Repeat marking: the most rounds one job can be marked.
+pub const MAX_REPEAT: u32 = 1000;
+/// The most commands one job's list may hold (repeat marking multiplies it).
+pub const MAX_LIST_COMMANDS: usize = 4_000_000;
 
 /// Six words to the 12 bytes that go over USB (little-endian).
 pub fn encode(w: &[u16; 6]) -> [u8; COMMAND_BYTES] {
@@ -217,10 +221,13 @@ pub struct Setup {
     pub laser_off_delay_us: f64,
     pub jump_delay_us: f64,
     pub polygon_delay_us: f64,
+    /// Repeat marking: the whole job is marked this many times in one go (1: once), for deeper marks without making
+    /// the job again. Each round starts with a jump back to where the job began.
+    pub repeat: u32,
 }
 impl Default for Setup {
     fn default() -> Self {
-        Setup { field_mm: None, correction: Correction::default(), source: Source::Fiber, frequency_khz: 30.0, pulse_ns: 200.0, travel_mm_s: 3000.0, max_mark_mm_s: 5000.0, laser_on_delay_us: 100.0, laser_off_delay_us: 100.0, jump_delay_us: 200.0, polygon_delay_us: 100.0 }
+        Setup { field_mm: None, correction: Correction::default(), source: Source::Fiber, frequency_khz: 30.0, pulse_ns: 200.0, travel_mm_s: 3000.0, max_mark_mm_s: 5000.0, laser_on_delay_us: 100.0, laser_off_delay_us: 100.0, jump_delay_us: 200.0, polygon_delay_us: 100.0, repeat: 1 }
     }
 }
 impl Setup {
@@ -238,6 +245,7 @@ impl Setup {
         if !ok(self.pulse_ns, 1.0, 2000.0) { return Err("a pulse width outside 1 to 2000 ns".into()); }
         if !ok(self.travel_mm_s, 10.0, 20_000.0) || !ok(self.max_mark_mm_s, 10.0, 20_000.0) { return Err("a speed outside 10 to 20000 mm/s".into()); }
         for d in [self.laser_on_delay_us, self.laser_off_delay_us, self.jump_delay_us, self.polygon_delay_us] { if !ok(d, 0.0, 10_000.0) { return Err("a delay outside 0 to 10000 microseconds".into()); } }
+        if !(1..=MAX_REPEAT).contains(&self.repeat) { return Err(format!("a repeat count of {}. How to fix it: mark from 1 to {MAX_REPEAT} times", self.repeat)); }
         Ok(())
     }
     pub fn field(&self) -> Option<Field> { self.check().ok().map(|_| Field { size: self.field_mm.unwrap_or(0.0), c: self.correction.clone() }) }
@@ -426,7 +434,13 @@ pub fn build_job(lines: &[String], setup: &Setup, max_s: f64, from: [u16; 2]) ->
     }
     if body.is_empty() { return Err(no("a job with no moves. How to fix it: add something to burn")); }
     let mut cmds = header(setup, &f, fires);
-    cmds.extend(body);
+    // Repeat marking: the same marks again, each round starting with a jump back to where the job began.
+    let rounds = setup.repeat.clamp(1, MAX_REPEAT) as usize;
+    if body.len().saturating_mul(rounds) > MAX_LIST_COMMANDS { return Err(no(format!("a job marked {rounds} times is too long for the galvo board. How to fix it: mark fewer times"))); }
+    for r in 0..rounds {
+        if r > 0 { cmds.push(move_cmd(LIST_JUMP_TO, g_here, from)); }
+        cmds.extend_from_slice(&body);
+    }
     cmds.push(single(LIST_END, &[]));
     let ms = list_time(&cmds, from);
     Ok(JobList { cmds, fires, end: here, ms })

@@ -4743,3 +4743,6 @@
 5546	Postranní panely jsou skryté. Znovu je zobrazí.
 5547	Zobrazit postranní panely (F12)
 5548	Stiskněte Ukaž mi a každá část na obrazovce dostane popisek.\n\nA  Nabídky: všechny příkazy.\nB  Hlavní panel nástrojů: soubory, zpět, přiblížení, Náhled, nastavení a uspořádání tvarů.\nC  Číselný panel: poloha a velikost toho, co je vybráno.\nD  Nástroje: kreslicí, úpravové a tvarové nástroje.\nE  Plocha návrhu: pracovní plocha laseru s pravítky v mm.\nF  Panely: nahoře Řezy / vrstvy, Posun, Konzole a další; dole Laser.\nG  Barvy: jedna pro každou vrstvu.\nH  Stavový řádek: poloha myši, stav laseru, průběh úlohy.\n\nNajeďte myší na jakékoli tlačítko a uvidíte, co dělá. Okno > Obnovit výchozí rozložení vše vrátí.\n\nChcete při učení méně tlačítek? Okno > Režim pro začátečníky ukáže jen každodenní nástroje. Přepnout na úplný režim vpravo nahoře vrátí vše zpět.
+5549	Opakované značení
+5550	 ×
+5551	Označí celou úlohu tolikrát za sebou, pro hlubší značení (například gravírování kovu), bez nutnosti úlohu vytvářet znovu. Každé kolo trvá stejně dlouho jako první. 1: jednou.

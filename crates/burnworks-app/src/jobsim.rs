@@ -68,6 +68,9 @@ fn timed(g: &str, lim: &Limits, mut each: impl FnMut(Move)) -> (Vec<f64>, Vec<(u
     }
     let mut of = vec![];
     for (s, (k, xy)) in t.finish().into_iter().zip(owner) { lines[k] += s; if xy { of.push((k, s)); } }
+    // Galvo repeat marking: the controller runs the whole job `rounds` times, so every line takes that much longer.
+    let n = if lim.rounds.is_finite() && lim.rounds >= 1.0 { lim.rounds } else { 1.0 };
+    if n != 1.0 { for v in &mut lines { *v *= n; } for v in &mut of { v.1 *= n; } }
     (lines, of)
 }
 /// Follows the position, speed, units and laser state from line to line. `motion`: 0 travel, 1 line, 2 and 3 arcs.

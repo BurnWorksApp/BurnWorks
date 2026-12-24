@@ -14,6 +14,15 @@ Every installer handed out has its own number. The number is set in `Cargo.toml`
 
 When you report a problem, say which version you were using (title bar or Help > About).
 
+## 0.90.0 (2026-12-23) - beta
+
+Galvo repeat marking
+
+- Galvo lasers: Repeat marking, in Laser panel > More laser types > Galvo laser. It marks the whole job up to 1000 times in one go, for deeper marks, without making the job again. Each round starts with a jump back to where the job began, and the settings are sent once.
+- The time estimate and the time left count every round.
+- Settings saved before this version mark once.
+- Translated into Czech, Spanish and Russian.
+
 ## 0.89.0 (2026-12-23) - beta
 
 Full Mode for everyone

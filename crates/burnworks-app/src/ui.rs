@@ -1861,7 +1861,9 @@ impl App {
     /// told them. Galvo and K40 controllers do not report how they speed up, so they count as keeping one speed.
     pub(super) fn limits(&self, s: &Snap) -> burnworks_core::motion::Limits {
         let top = self.machine(s).unwrap_or_else(Machine::phecda_10w).max_speed;
-        if s.firmware.starts_with("Galvo ") || burnworks_core::k40::is_k40(&s.firmware) { return burnworks_core::motion::Limits::steady(top); }
+        // Galvo repeat marking runs the whole job again, so the estimate counts every round.
+        if s.firmware.starts_with("Galvo ") { return burnworks_core::motion::Limits { rounds: self.prefs.galvo.repeat.max(1) as f64, ..burnworks_core::motion::Limits::steady(top) }; }
+        if burnworks_core::k40::is_k40(&s.firmware) { return burnworks_core::motion::Limits::steady(top); }
         burnworks_core::motion::Limits::from_settings(|k| s.settings.get(&k).copied(), top)
     }
     /// How fast X and Y speed up, when the laser has said so (GRBL). Other controllers: not known.

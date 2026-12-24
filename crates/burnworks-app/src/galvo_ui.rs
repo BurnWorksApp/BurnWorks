@@ -20,20 +20,22 @@ pub struct GalvoPrefs {
     pub travel_mm_s: f64, pub max_mark_mm_s: f64,
     pub on_delay_us: f64, pub off_delay_us: f64, pub jump_delay_us: f64, pub polygon_delay_us: f64,
     pub scale: [f64; 2], pub offset_mm: [f64; 2], pub rotate_deg: f64, pub keystone: [f64; 2], pub mirror: [bool; 2], pub swap_xy: bool,
+    /// Repeat marking: how many times each job is marked (1: once).
+    pub repeat: u32,
 }
 impl Default for GalvoPrefs {
     fn default() -> Self {
         let s = galvo::Setup::default();
         GalvoPrefs { field_mm: 0.0, source: 0, frequency_khz: s.frequency_khz, pulse_ns: s.pulse_ns, travel_mm_s: s.travel_mm_s, max_mark_mm_s: s.max_mark_mm_s,
             on_delay_us: s.laser_on_delay_us, off_delay_us: s.laser_off_delay_us, jump_delay_us: s.jump_delay_us, polygon_delay_us: s.polygon_delay_us,
-            scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false }
+            scale: [1.0, 1.0], offset_mm: [0.0, 0.0], rotate_deg: 0.0, keystone: [0.0, 0.0], mirror: [false, false], swap_xy: false, repeat: 1 }
     }
 }
 impl GalvoPrefs {
     /// Every number is a real number (the ranges are checked by `galvo::Setup::check` when connecting).
     pub fn finite(&self) -> bool {
         [self.field_mm, self.frequency_khz, self.pulse_ns, self.travel_mm_s, self.max_mark_mm_s, self.on_delay_us, self.off_delay_us, self.jump_delay_us, self.polygon_delay_us,
-            self.scale[0], self.scale[1], self.offset_mm[0], self.offset_mm[1], self.rotate_deg, self.keystone[0], self.keystone[1]].iter().all(|v| v.is_finite()) && self.source <= 3
+            self.scale[0], self.scale[1], self.offset_mm[0], self.offset_mm[1], self.rotate_deg, self.keystone[0], self.keystone[1]].iter().all(|v| v.is_finite()) && self.source <= 3 && (1..=galvo::MAX_REPEAT).contains(&self.repeat)
     }
     pub fn setup(&self) -> galvo::Setup {
         galvo::Setup {
@@ -42,6 +44,7 @@ impl GalvoPrefs {
             source: [galvo::Source::Fiber, galvo::Source::FiberMopa, galvo::Source::Uv, galvo::Source::Co2][self.source.min(3) as usize],
             frequency_khz: self.frequency_khz, pulse_ns: self.pulse_ns, travel_mm_s: self.travel_mm_s, max_mark_mm_s: self.max_mark_mm_s,
             laser_on_delay_us: self.on_delay_us, laser_off_delay_us: self.off_delay_us, jump_delay_us: self.jump_delay_us, polygon_delay_us: self.polygon_delay_us,
+            repeat: self.repeat,
         }
     }
 }
@@ -65,6 +68,9 @@ impl App {
                 num(ui, &mut g.frequency_khz, 1.0..=4000.0, 0.5, " kHz", "The pulse frequency for marking (fiber lasers are often 20 to 60 kHz).");
                 ui.end_row();
                 if g.source == 1 { ui.label("Pulse width"); num(ui, &mut g.pulse_ns, 1.0..=2000.0, 1.0, " ns", "MOPA sources only."); ui.end_row(); }
+                ui.label("Repeat marking");
+                crate::ui::feel::num(ui, egui::DragValue::new(&mut g.repeat).range(1..=galvo::MAX_REPEAT).speed(0.2).suffix(" times")).on_hover_text("Marks the whole job this many times in one go, for deeper marks (engraving metal, for example) without making the job again. Each round takes as long as the first. 1: once.");
+                ui.end_row();
             });
             egui::CollapsingHeader::new("Lens correction").id_salt("galvo-corr").show(ui, |ui| {
                 ui.weak("Mark (or trace with the red light) a square of known size, measure it, and correct here.");

@@ -4743,3 +4743,6 @@
 5546	Los paneles laterales están ocultos. Vuelve a mostrarlos.
 5547	Mostrar paneles laterales (F12)
 5548	Pulse Muéstramelo para etiquetar cada parte en la pantalla.\n\nA  Menús: todos los comandos.\nB  Barra principal: archivos, deshacer, zoom, Vista previa, ajustes y organizar formas.\nC  Barra numérica: posición y tamaño de lo seleccionado.\nD  Herramientas: dibujo, edición y formas.\nE  Área de diseño: la cama del láser, con reglas en mm.\nF  Paneles: Cortes / Capas, Mover, Consola y más arriba; Láser abajo.\nG  Colores: uno por capa.\nH  Barra de estado: posición del ratón, estado del láser, avance del trabajo.\n\nPase el ratón sobre cualquier botón para ver qué hace. Ventana > Restablecer diseño de ventana lo devuelve todo a su sitio.\n\n¿Quiere menos botones mientras aprende? Ventana > Modo principiante muestra solo las herramientas de uso diario. Cambiar al modo completo, arriba a la derecha, lo devuelve todo.
+5549	Repetir marcado
+5550	 veces
+5551	Marca todo el trabajo esta cantidad de veces seguidas, para marcas más profundas (grabar metal, por ejemplo) sin volver a crear el trabajo. Cada vuelta tarda lo mismo que la primera. 1: una vez.

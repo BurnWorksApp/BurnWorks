@@ -10,8 +10,9 @@ pub const USUAL_ACCEL: f64 = 500.0;
 pub const USUAL_CORNER: f64 = 0.01;
 
 /// What limits the head: top speed (mm/min) and acceleration (mm/s2) of X, Y and Z, and the corner setting (mm).
+/// `rounds`: how many times the controller runs the whole job (galvo repeat marking; 1 for every other laser).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Limits { pub speed: [f64; 3], pub accel: [f64; 3], pub corner: f64 }
+pub struct Limits { pub speed: [f64; 3], pub accel: [f64; 3], pub corner: f64, pub rounds: f64 }
 
 impl Limits {
     /// From the laser's numbered settings. `speed` is used for an axis whose top speed it does not report.
@@ -22,10 +23,11 @@ impl Limits {
             speed: [x, g(111).unwrap_or(x), g(112).unwrap_or(x)],
             accel: [ax, g(121).unwrap_or(ax), g(122).unwrap_or(ax)],
             corner: g(11).unwrap_or(USUAL_CORNER),
+            rounds: 1.0,
         }
     }
     /// A laser that keeps one speed all the way (a galvo's mirrors, or a controller whose ramps are not known).
-    pub fn steady(speed: f64) -> Limits { Limits { speed: [speed; 3], accel: [f64::INFINITY; 3], corner: USUAL_CORNER } }
+    pub fn steady(speed: f64) -> Limits { Limits { speed: [speed; 3], accel: [f64::INFINITY; 3], corner: USUAL_CORNER, rounds: 1.0 } }
     /// The most an axis limit `l` allows along the direction `u`.
     fn along(l: &[f64; 3], u: &[f64; 3]) -> f64 { (0..3).filter(|&i| u[i].abs() > 1e-12).map(|i| l[i] / u[i].abs()).fold(f64::INFINITY, f64::min) }
 }
